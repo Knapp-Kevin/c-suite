@@ -42,7 +42,8 @@
         "advisory decision capture"
       ],
       "executable": false,
-      "qualification": "Imported upstream release; boardroom behavior NOT_RUN"
+      "qualification": "Upstream needs re-review; advisory candidate; behavior NOT_RUN",
+      "sourceRef": "https://github.com/Knapp-Kevin/skillz/pull/747"
     },
     {
       "id": "meddpicc-opportunity-assurance",
@@ -150,6 +151,94 @@
       ],
       "executable": false,
       "qualification": "Upstream needs re-review; boardroom runtime advisory candidate; behavior NOT_RUN"
+    },
+    {
+      "id": "research-methods-appraiser",
+      "version": "1.1.0",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "f03e113314fc80052ba992f4536578cf1c22216e",
+      "sourceRef": "https://github.com/Knapp-Kevin/skillz/pull/745",
+      "license": "MIT",
+      "path": "skills/packages/research-methods-appraiser/1.1.0",
+      "entrypoints": [
+        "SKILL.md",
+        "preferences.md"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "023abdb34298b27580d1d303084aca942050585e"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "5dc43649df30b5732edde002feb0624a3c100f82"
+        },
+        {
+          "path": "examples/synthetic-cases.md",
+          "gitBlobSha1": "6d3ff700ee96740d5dec533062b712acd3595658"
+        },
+        {
+          "path": "preferences.md",
+          "gitBlobSha1": "8b38f35987d1dc7954d91fae113c6e3565d682d0"
+        },
+        {
+          "path": "preferences/example.json",
+          "gitBlobSha1": "0a28d722e97a00d8681f754ba50e3b1fabe4ee00"
+        },
+        {
+          "path": "preferences/schema.json",
+          "gitBlobSha1": "a01a83f931fce7be794cdfa3bdc9bb02319cca3c"
+        }
+      ],
+      "capabilities": [
+        "research design and evidence critique"
+      ],
+      "executable": false,
+      "qualification": "Upstream needs re-review; advisory candidate; behavior NOT_RUN"
+    },
+    {
+      "id": "evidence-narrative-composer",
+      "version": "1.2.0",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "ec3e07ed89988d8b81641cc0f74eb4a5dfe45476",
+      "sourceRef": "https://github.com/Knapp-Kevin/skillz/pull/743; historical #1085 scope review",
+      "license": "MIT",
+      "path": "skills/packages/evidence-narrative-composer/1.2.0",
+      "entrypoints": [
+        "SKILL.md",
+        "preferences/README.md"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "023abdb34298b27580d1d303084aca942050585e"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "50e16a8d0023ea8fdb8f8c571493c84786676525"
+        },
+        {
+          "path": "examples/acceptance.md",
+          "gitBlobSha1": "803d0b69b46c1b90423fd26e4559b13851c0152d"
+        },
+        {
+          "path": "preferences/README.md",
+          "gitBlobSha1": "904e76f075dd10f45522140ccd4774c107f2955e"
+        },
+        {
+          "path": "preferences/example.json",
+          "gitBlobSha1": "afc2ef183ce123c4bc4b9bd10a52d537589c2203"
+        },
+        {
+          "path": "preferences/schema.json",
+          "gitBlobSha1": "7878cd5efd0a73caf946770d624027a2e1e3e4d7"
+        }
+      ],
+      "capabilities": [
+        "evidence-bound narrative and presentation planning"
+      ],
+      "executable": false,
+      "qualification": "Upstream needs re-review; advisory candidate; behavior NOT_RUN"
     }
   ]
 }

@@ -15,8 +15,20 @@
         "sourceTree": "65a809cb3ddb41de70672c7528be56c94d5a803f"
       }
     ],
-    "priya": [],
-    "elena": [],
+    "priya": [
+      {
+        "id": "research-methods-appraiser",
+        "version": "1.1.0",
+        "sourceTree": "f03e113314fc80052ba992f4536578cf1c22216e"
+      }
+    ],
+    "elena": [
+      {
+        "id": "evidence-narrative-composer",
+        "version": "1.2.0",
+        "sourceTree": "ec3e07ed89988d8b81641cc0f74eb4a5dfe45476"
+      }
+    ],
     "nadia": [],
     "adrian": [
       {
