@@ -21,7 +21,7 @@ test('browser bootstrap, price display, submission and reset regression (DOM fix
  const calls=[];
  const fetch=async(path,options)=>{
   calls.push({path,options});
-  return {ok:true,json:async()=>path==='/api/config'?{agents:[{id:'alex',name:'Alex Mercer',role:'CEO',version:'1',skills:[]},{id:'elena',name:'Elena Brooks',role:'CMO',version:'1',skills:[]}],allowPaid:true,hasKey:true}:path==='/api/models'?{models:[free,paid]}:{results:[{id:'alex',text:'fixture reply'}],receipts:[],errors:[],calls:1}};
+  return {ok:true,json:async()=>path==='/api/config'?{agents:[{id:'alex',name:'Alex Mercer',role:'CEO',version:'1',skills:[]},{id:'elena',name:'Elena Brooks',role:'CMO',version:'1',skills:[]}],allowPaid:true,hasKey:true}:path==='/api/models'?{models:[free,paid]}:{results:[{id:'alex',text:'fixture reply',assignment:'Fixture question',receipt:{phase:'response',actualModel:free.id}}],receipts:[],errors:[],calls:1}};
  };
  // Execute trusted checked-in browser source with isolated DOM/network fixtures.
  // The separate node --check gate validates actual module grammar.
@@ -37,6 +37,8 @@ test('browser bootstrap, price display, submission and reset regression (DOM fix
  $('prompt').value='Fixture question';await $('form').onsubmit({preventDefault(){}});
  assert.equal(calls.filter(x=>x.path==='/api/meeting').length,1);
  assert.equal(state.history.length,2);
+ assert.ok($('messages').children[1].children.some(x=>x.textContent==='Assignment: Fixture question'));
+ assert.deepEqual(state.receipts[0].assignments,[{id:'alex',assignment:'Fixture question',phase:'response'}]);
  state.preferences={alex:[{fixture:true}]};$('reset').onclick();
  assert.equal(state.history.length,0);assert.deepEqual(state.preferences,{});
 });
