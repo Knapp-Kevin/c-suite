@@ -1,10 +1,11 @@
 import {readFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {resolve,relative,sep} from 'node:path';
+import {strictJson} from './strict-json.mjs';
 const digest=(algorithm,value)=>createHash(algorithm).update(value).digest('hex');
 export const sha256=value=>digest('sha256',value);
 export function gitBlob(bytes){return digest('sha1',Buffer.concat([Buffer.from('blob '+bytes.length+'\0'),bytes]));}
-const json=async p=>JSON.parse(await readFile(p,'utf8'));
+const json=async p=>strictJson(await readFile(p,'utf8'));
 const slug=/^[a-z][a-z0-9-]{0,79}$/;
 function inside(root,p){const f=resolve(root,p),r=relative(root,f);if(!r||r==='..'||r.startsWith('..'+sep))throw Error('Unsafe path');return f}
 async function list(root,dir=root){let files=[];for(const e of await readdir(dir,{withFileTypes:true})){const p=resolve(dir,e.name);if(e.isDirectory())files.push(...await list(root,p));else if(e.isFile())files.push(relative(root,p).split(sep).join('/'));else throw Error('Nonregular package file')}return files.sort()}
@@ -20,7 +21,16 @@ export async function loadLibrary(root){
   for(const f of p.files)if(gitBlob(await readFile(inside(dir,f.path)))!==f.gitBlobSha1)throw Error('Skill integrity mismatch: '+f.path);
   if(!p.entrypoints.length||p.entrypoints.some(x=>!actual.includes(x)||!x.endsWith('.md')))throw Error('Invalid skill entrypoint');
   const content=(await Promise.all(p.entrypoints.map(x=>readFile(inside(dir,x),'utf8')))).join('\n\n');
-  packages.set(key,{...p,content,digest:sha256(content)});
+  const preferenceOptions={};
+  if(actual.includes('preferences/schema.json')){
+   const schema=await json(inside(dir,'preferences/schema.json')),props=schema.properties;
+   if(schema.type!=='object'||schema.additionalProperties!==false||props?.skill_id?.const!==p.id||props?.base_skill_version?.const!==p.version||props?.schema_version?.const!==1||props?.preferences?.additionalProperties!==false||!props.scope?.enum?.includes('user-local'))throw Error('Unsupported preference schema: '+key);
+   for(const [name,spec] of Object.entries(props.preferences.properties??{})){
+    if(!slug.test(name)||!Array.isArray(spec.enum)||!spec.enum.length||spec.enum.some(x=>typeof x!=='string'||x.length>100)||new Set(spec.enum).size!==spec.enum.length)throw Error('Unsupported preference field: '+key);
+    preferenceOptions[name]=spec.enum;
+   }
+  }
+  packages.set(key,{...p,content,digest:sha256(content),preferenceOptions});
  }
  for(const [id,refs] of Object.entries(stacks.agents)){
   if(!slug.test(id))throw Error('Invalid agent');
@@ -38,12 +48,19 @@ export function preference(agent,p){
  const keys=['schema_version','skill_id','base_skill_version','base_package_tree_sha1','scope','preferences'];
  if(typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==keys.length||keys.some(k=>!Object.hasOwn(p,k)))throw Error('Invalid preference schema');
  const s=agent.skills.find(x=>x.id===p.skill_id);
- if(!s||s.id!=='decision-record-steward'||s.version!=='1.1.0'||p.schema_version!==1||p.base_skill_version!==s.version||p.base_package_tree_sha1!==s.sourceTree||p.scope!=='user-local')throw Error('Unbound preference');
+ if(!s||!Object.keys(s.preferenceOptions).length||p.schema_version!==1||p.base_skill_version!==s.version||p.base_package_tree_sha1!==s.sourceTree||p.scope!=='user-local')throw Error('Unbound preference');
  const v=p.preferences;
- if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>k!=='revisit-view-order')||(Object.hasOwn(v,'revisit-view-order')&&!['overdue-first','upcoming-first'].includes(v['revisit-view-order'])))throw Error('Unsafe preference');
- return {skill:s.id,version:s.version,tree:s.sourceTree,values:{'revisit-view-order':v['revisit-view-order']??'overdue-first'},persistence:'NOT_SAVED'};
+ if(!v||typeof v!=='object'||Array.isArray(v)||Object.entries(v).some(([k,x])=>!Object.hasOwn(s.preferenceOptions,k)||!s.preferenceOptions[k].includes(x)))throw Error('Unsafe preference');
+ return {skill:s.id,version:s.version,tree:s.sourceTree,values:Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))),persistence:'NOT_SAVED'};
 }
-export function receipt(agent,pref){return {agentId:agent.id,personaVersion:agent.version,personaSha256:agent.coreDigest,skills:agent.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,promptSha256:s.digest})),preference:pref,authority:'advisory-only'}}
+export function preferenceSet(agent,overlays){
+ const values=overlays==null?[]:Array.isArray(overlays)?overlays:[overlays];
+ if(values.length>agent.skills.length||values.some(v=>v==null))throw Error('Invalid preference set');
+ const p=values.map(v=>preference(agent,v)).sort((a,b)=>a.skill.localeCompare(b.skill));
+ if(new Set(p.map(x=>x.skill)).size!==p.length)throw Error('Duplicate skill preference');
+ return p;
+}
+export function receipt(agent,pref){return {agentId:agent.id,personaVersion:agent.version,personaSha256:agent.coreDigest,skills:agent.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,promptSha256:s.digest})),preferenceDigest:sha256(JSON.stringify(pref??[])),preferencePersistence:'NOT_SAVED',authority:'advisory-only'}}
 export function validateTrial(t){
  const b=t?.baseline,c=t?.candidate;
  if(!['canonical','preference'].includes(t?.lane)||!['NOT_RUN','OBSERVED'].includes(t.state)||!t.caseId||!t.model||!t.harnessVersion||!Array.isArray(t.criteria)||!t.criteria.length||!b||!c||![b.tree,c.tree].every(x=>/^[a-f0-9]{40}$/.test(x))||![b.preferenceDigest,c.preferenceDigest].every(x=>typeof x==='string'))throw Error('Invalid trial');
