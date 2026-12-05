@@ -22,3 +22,34 @@ test('provider request uses explicit model, zero-price caps and no tools',async(
 
 test('external adaptation and preference layers stay separate',()=>{const a=library.agents.get('elena'),s=a.skills.find(s=>s.id==='gtm-positioning-advisor'),n=a.skills.find(s=>s.id==='evidence-narrative-composer');assert.ok(s&&n);assert.match(s.content,/No fixed duration/);assert.doesNotMatch(s.content,/Words that convert:/);const make=(p,k,v)=>({schema_version:1,skill_id:p.id,base_skill_version:p.version,base_package_tree_sha1:p.sourceTree,scope:'user-local',preferences:{[k]:v}});const overlays=[make(s,'positioning-view','alternative-first'),make(n,'ledger-layout','list')];assert.equal(preferenceSet(a,overlays).length,2);assert.throws(()=>preferenceSet(a,[overlays[0],overlays[0]]));assert.throws(()=>preferenceSet(a,[make(s,'threshold','20%')]));});
 test('strict JSON rejects duplicate preference fields and plan members',async()=>{const {strictJson}=await import('../src/strict-json.mjs');assert.throws(()=>strictJson('{"a":1,"\\u0061":2}'),/Duplicate/);assert.deepEqual(strictJson('{"a":[1,true,null,{"b":"x"}]}'),{a:[1,true,null,{b:'x'}]});assert.throws(()=>parsePlan('{"delegates":[],"delegates":[]}',library));});
+
+test('executive mandates route work products and retain missing assignments in synthesis',async()=>{
+ const {EXECUTIVE_MANDATES}=await import('../src/meeting.mjs');
+ assert.deepEqual(Object.keys(EXECUTIVE_MANDATES).sort(),[...library.agents.keys()].sort());
+ const req={...input,mode:'chair'};let calls=[];
+ const r=await invoke(req,async x=>{
+  calls.push(x);
+  const task=JSON.parse(x.messages[1].content);
+  if(calls.length===1){
+   assert.match(x.messages[0].content,/marcus: Revenue strategy/);
+   assert.match(x.messages[0].content,/daniel: Financial strategy/);
+   assert.match(x.messages[0].content,/concrete decision input or work product/);
+   return {text:JSON.stringify({delegates:[{id:'elena',question:'Draft positioning'},{id:'daniel',question:'Estimate runway'}]})};
+  }
+  if(calls.length===2){
+   assert.match(x.messages[0].content,/EXECUTIVE MANDATE: Marketing strategy/);
+   assert.match(x.messages[0].content,/Actual proposed positioning/);
+   assert.equal(task.task,'Draft positioning');assert.deepEqual(task.peerReturns,[]);
+   return {text:'Proposed positioning'};
+  }
+  if(calls.length===3){
+   assert.match(x.messages[0].content,/EXECUTIVE MANDATE: Financial strategy/);
+   assert.deepEqual(task.peerReturns,[]);
+   throw Error('fixture unavailable');
+  }
+  assert.deepEqual(task.peerReturns,[{id:'elena',question:'Draft positioning',text:'Proposed positioning'},{id:'daniel',question:'Estimate runway',error:'Officer inference failed'}]);
+  assert.match(x.messages[0].content,/Do not count missing or partial answers as consensus/);
+  return {text:'Decision brief with missing runway evidence'};
+ });
+ assert.equal(r.calls,4);assert.equal(r.results[0].assignment,'Draft positioning');assert.equal(r.errors[0].id,'daniel');
+});
