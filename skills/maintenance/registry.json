@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "id": "repository-readme-architect",
+      "version": "1.0.0",
+      "path": "skills/maintenance/repository-readme-architect/1.0.0",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "e63e3b2f05f5a828d274b7f49701c5b234aaebfd",
+      "sourceRef": "https://github.com/Knapp-Kevin/skillz/issues/1060",
+      "sourcePR": "https://github.com/Knapp-Kevin/skillz/pull/873",
+      "license": "MIT",
+      "purpose": "Development and documentation qualification only; never loaded into an officer harness or executed at runtime",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "023abdb34298b27580d1d303084aca942050585e"
+        },
+        {
+          "path": "README.md",
+          "gitBlobSha1": "a74ff56a4644416bbca705b79f84c267e6a85adf"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "fd3c836713c94df033b4935302a970901432822c"
+        },
+        {
+          "path": "examples/abstraction-portfolio-example.md",
+          "gitBlobSha1": "2f1aefd2353894ba02903625169bf2cf762028c1"
+        },
+        {
+          "path": "examples/audit-output.md",
+          "gitBlobSha1": "97ecf6f23f1360f1f69283b7001ed3214767e544"
+        },
+        {
+          "path": "examples/controlled-scenarios.md",
+          "gitBlobSha1": "b0efb3618eff3f9c3171b0e0f592d75159afe159"
+        },
+        {
+          "path": "examples/create-python-library-output.md",
+          "gitBlobSha1": "b353a6a513b4643f7c9eff60a89a08f21e2ea91b"
+        },
+        {
+          "path": "examples/empty-repository-output.md",
+          "gitBlobSha1": "dc1f42d4afe751d5baedcc920654de46dab3f28a"
+        },
+        {
+          "path": "examples/evidence-receipt.json",
+          "gitBlobSha1": "99a1ba29c1df61f61a1440872c27d8277f7ea9f4"
+        },
+        {
+          "path": "examples/gold-quality-profile.json",
+          "gitBlobSha1": "512e45300abe9af6d25aa296c309963184e231f0"
+        },
+        {
+          "path": "preferences/example.json",
+          "gitBlobSha1": "629f225b9b6c7953118e27debc82c639d56ef2f8"
+        },
+        {
+          "path": "preferences/schema.json",
+          "gitBlobSha1": "fb09a93bf8d21462625fd40010546efc589469a5"
+        },
+        {
+          "path": "procedure-contract.md",
+          "gitBlobSha1": "16c1eac88f4ec493f5431d725bf8ab8c1c79df7e"
+        },
+        {
+          "path": "references/evidence-receipt.md",
+          "gitBlobSha1": "7c40375653edf59dbc0dc92521b40fd3b707eb6d"
+        },
+        {
+          "path": "references/preference-lifecycle.md",
+          "gitBlobSha1": "907d2fbb547abbe02af0f5af2758783817445bab"
+        },
+        {
+          "path": "references/readme-quality-contract.md",
+          "gitBlobSha1": "377b8031b354ddeb03958ffb25178ecf23e41745"
+        },
+        {
+          "path": "scripts/check_readme.py",
+          "gitBlobSha1": "fd0943ce63595dcaaa628e6680739fb0af8001a0"
+        },
+        {
+          "path": "scripts/delivery_preflight.py",
+          "gitBlobSha1": "5be8c88aafec560fb3a25de69b8fdda1d419cae0"
+        },
+        {
+          "path": "scripts/evidence_receipt.py",
+          "gitBlobSha1": "3ede4acc40ec2bb83101c65f66cbaf842b0c89d0"
+        },
+        {
+          "path": "scripts/profile_acceptance.py",
+          "gitBlobSha1": "1a9c53db677d1df43d692fc46820265ecf011ffc"
+        },
+        {
+          "path": "tests/test_abstraction_portfolio.py",
+          "gitBlobSha1": "67a18c7248cc7137555671aa59d4a0d026690b6c"
+        },
+        {
+          "path": "tests/test_check_readme.py",
+          "gitBlobSha1": "3d8371422f06cd1f7d639c730c6a226585eccfa6"
+        },
+        {
+          "path": "tests/test_delivery_preflight.py",
+          "gitBlobSha1": "4bb0362b9283cc5b9120ae485681cba2aa79668c"
+        },
+        {
+          "path": "tests/test_evidence_receipt.py",
+          "gitBlobSha1": "24ee345d5bcea84f9c645736bbf697e6fe48fcbc"
+        },
+        {
+          "path": "tests/test_profile_acceptance.py",
+          "gitBlobSha1": "3a8e77b748e43fddeee5d4d75415e6265f046f71"
+        }
+      ],
+      "qualification": "Exact package import; boardroom README profile acceptance pending"
+    }
+  ]
+}
