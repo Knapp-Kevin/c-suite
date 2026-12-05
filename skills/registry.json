@@ -239,6 +239,49 @@
       ],
       "executable": false,
       "qualification": "Upstream needs re-review; advisory candidate; behavior NOT_RUN"
+    },
+    {
+      "id": "decision-tradeoff-workbench",
+      "version": "1.2.1",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "40ae4ae5cbf3ec9be4c77c2ad0169ec72b8c758a",
+      "sourceRef": "https://github.com/Knapp-Kevin/skillz/pull/741",
+      "license": "MIT",
+      "path": "skills/packages/decision-tradeoff-workbench/1.2.1",
+      "entrypoints": [
+        "SKILL.md"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "023abdb34298b27580d1d303084aca942050585e"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "409f03db70691591bdd7cf6bbd543343bb59b8a0"
+        },
+        {
+          "path": "examples/acceptance.md",
+          "gitBlobSha1": "321d449a9823b53c773a43c285895d3e6355b1d7"
+        },
+        {
+          "path": "examples/comparison-input.json",
+          "gitBlobSha1": "0aabd5dcd98598f8d34cc1004627734a27d4d752"
+        },
+        {
+          "path": "scripts/score.py",
+          "gitBlobSha1": "9eeed0fc3faaac708e6dc569b77d64da5921c80e"
+        },
+        {
+          "path": "tests/test_score.py",
+          "gitBlobSha1": "d83b5d8394dc2c36fbbede010f3ff6b6ed09a8c1"
+        }
+      ],
+      "capabilities": [
+        "strategic alternatives, product tradeoffs and decision briefs"
+      ],
+      "executable": false,
+      "qualification": "Upstream needs re-review; boardroom advisory candidate; behavior NOT_RUN"
     }
   ]
 }
