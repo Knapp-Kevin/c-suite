@@ -85,8 +85,10 @@ export function parsePlan(raw,lib){let p;try{p=strictJson(raw)}catch{bad('Invali
 export async function runMeeting(input,{library,models,complete,allowPaid=false}){
  const req=validate(input,library,allowPaid),model=models.find(x=>x.id===req.model);
  if(!textModel(model)||!knownPrice(model)||(!req.paid&&!isFree(model)))bad('Model unavailable or disallowed');
- const possible=req.mode==='direct'?[req.agentId]:req.mode==='council'?['alex',...req.participants]:[...library.agents.keys()];
- for(const id of possible)assertContext(model,messages(library.agents.get(id),req,req.message,'response'));
+ // Validate the actual entry call, not hypothetical specialist calls.
+ // Each chosen specialist and the final synthesis are independently checked by invoke.
+ const entryId=req.mode==='direct'?req.agentId:'alex',entryPhase=req.mode==='chair'?'plan':req.mode==='council'?'synthesis':'response';
+ assertContext(model,messages(library.agents.get(entryId),req,req.message,entryPhase),entryPhase==='plan'?500:MAX_OUTPUT);
  let calls=0,plan=null;const results=[],errors=[],receipts=[];
  async function invoke(id,task,phase,peers=[]){
   if(calls>=MAX_CALLS)bad('Call limit exceeded',429);

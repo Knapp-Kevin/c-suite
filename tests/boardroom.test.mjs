@@ -59,3 +59,13 @@ test('expanded skill stacks preserve role and preference boundaries',()=>{
  for(const [id,skill] of Object.entries(expected)){const a=library.agents.get(id),s=a.skills.find(x=>x.id===skill);assert.ok(s);assert.equal(s.executable,false);assert.ok(s.content.length>10000);if(id!=='samira')assert.deepEqual(s.preferenceOptions,{});else assert.deepEqual(s.preferenceOptions['ledger-order'],['claim-order','load-bearing-first']);}
  assert.match(messages(library.agents.get('marcus'),{prefs:{},organization:{},history:[],message:'test'},'test','response')[0].content,/CANONICAL_CANDIDATE/);
 });
+
+test('large unrelated specialist cannot block chair planning; selected oversized call fails closed',async()=>{
+ const constrained={...free,context_length:120000};let n=0;
+ const r=await runMeeting({...input,mode:'chair'},{library,models:[constrained],complete:async x=>{
+  n++;if(n===1)return {text:JSON.stringify({delegates:[{id:'marcus',question:'Revenue plan'},{id:'daniel',question:'Runway'}]})};
+  if(n===2)return {text:'Runway unknown'};
+  const peers=JSON.parse(x.messages[1].content).peerReturns;assert.ok(peers.some(p=>p.id==='marcus'&&p.question==='Revenue plan'&&/context too small/.test(p.error)));return {text:'Decision brief with explicit gap'};
+ }});
+ assert.equal(n,3);assert.equal(r.calls,3);assert.equal(r.errors[0].id,'marcus');assert.deepEqual(r.results.map(x=>x.id),['daniel','alex']);
+});
