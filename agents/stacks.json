@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "agents": {
+    "alex": [
+      {
+        "id": "decision-record-steward",
+        "version": "1.1.0",
+        "sourceTree": "9fd62e515fb11a9645f71a94f798586a0c669f52"
+      }
+    ],
+    "marcus": [],
+    "priya": [],
+    "elena": [],
+    "nadia": [],
+    "adrian": [],
+    "morgan": [
+      {
+        "id": "decision-record-steward",
+        "version": "1.1.0",
+        "sourceTree": "9fd62e515fb11a9645f71a94f798586a0c669f52"
+      }
+    ],
+    "daniel": [],
+    "samira": [
+      {
+        "id": "decision-record-steward",
+        "version": "1.1.0",
+        "sourceTree": "9fd62e515fb11a9645f71a94f798586a0c669f52"
+      }
+    ]
+  }
+}
