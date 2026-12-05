@@ -77,7 +77,7 @@ The names and portraits are fictional AI-generated executive identities, not cla
 
 | Mode | Behavior | Maximum inference calls per submitted turn |
 | --- | --- | ---: |
-| Direct | Ask the selected officer | 1 |
+| Direct | Ask an officer; optionally route methods or adapt context once | 1 default; 2 indexed; 3 adaptive |
 | Selected council | Invite up to four specialists, then receive Alex's synthesis | 5 |
 | CEO-led consultation | Alex chooses up to four specialists, receives their actual first passes, then synthesizes | 6 |
 
@@ -87,7 +87,7 @@ The meeting engine enforces a finite request limit. Missing or invalid responses
 
 ## Skills and continuous improvement
 
-The [runtime skill registry](skills/registry.json) pins complete packages, versions, provenance, licenses and file hashes. [Officer stacks](agents/stacks.json) select the packages available to each executive. The loader checks complete file inventories before activation. Direct chat defaults to the full core stack; for narrow tasks, select a specific core or crossover method. The opt-in indexed selector can choose a sufficient method subset with one additional inference call. The [crossover index](agents/crossover.json) makes adjacent skills discoverable without loading their full content by default. Alex may explicitly select relevant methods for delegated assignments, but never silently drop skills to fit a context limit. Inference receipts identify the complete methods actually supplied. Scripts, examples and tests are retained in packages, but never executed by the chat harness.
+The [runtime skill registry](skills/registry.json) pins complete packages, versions, provenance, licenses and file hashes. [Officer stacks](agents/stacks.json) select the packages available to each executive. The loader checks complete file inventories before activation. Direct chat defaults to the full core stack; for narrow tasks, select a specific core or crossover method. The opt-in indexed selector can choose a sufficient method subset with one additional inference call. Adaptive context can then expand once if the officer identifies a necessary unloaded method; missing business evidence remains explicit. The [crossover index](agents/crossover.json) makes adjacent skills discoverable without loading their full content by default. Alex may explicitly select relevant methods for delegated assignments, but never silently drop skills to fit a context limit. Inference receipts identify the complete methods actually supplied. Scripts, examples and tests are retained in packages, but never executed by the chat harness.
 
 Skill evolution has two distinct tracks:
 

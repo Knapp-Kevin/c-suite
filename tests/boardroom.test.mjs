@@ -137,3 +137,29 @@ test('CEO may request a pinned crossover but cannot activate an unindexed method
  assert.deepEqual(plan[0].skillIds,['meddpicc-opportunity-assurance']);
  assert.throws(()=>parsePlan(JSON.stringify({delegates:[{id:'daniel',question:'x',skillIds:['sandler-conversation-strategist']}]}),library),/Invalid CEO skill selection/);
 });
+
+test('adaptive context expands once, retains full persona and marks evidence gaps',async()=>{
+ const a=library.agents.get('daniel'),core=a.skills[0],cross=a.crossoverSkills.find(s=>s.id==='meddpicc-opportunity-assurance');let n=0;
+ const req={...input,agentId:'daniel',skillMode:'adaptive'};
+ const r=await invoke(req,async x=>{
+  n++;assert.equal(x.freeOnly,true);
+  if(n===1){assert.ok(!x.messages[0].content.includes(a.core));return {text:JSON.stringify({skillIds:[core.id]})}}
+  assert.ok(x.messages[0].content.includes(a.core));assert.ok(x.messages[0].content.includes(core.content));
+  if(n===2){assert.ok(!x.messages[0].content.includes('PINNED SKILL '+cross.id+'@'));return {text:JSON.stringify({answer:'',expandSkillIds:[cross.id],missingEvidence:[]})}}
+  assert.ok(x.messages[0].content.includes(cross.content));return {text:JSON.stringify({answer:'Provisional financial view',expandSkillIds:[],missingEvidence:['Actual signed revenue commitments']})};
+ });
+ assert.equal(r.calls,3);assert.equal(r.results.length,1);assert.equal(r.results[0].text,'Provisional financial view');assert.deepEqual(r.results[0].missingEvidence,['Actual signed revenue commitments']);assert.equal(r.receipts[0].adaptiveStatus,'EXPANSION_REQUESTED');assert.equal(r.receipts[1].adaptiveStatus,'ANSWER');assert.deepEqual(r.routing.expansionRequested,[cross.id]);
+});
+test('adaptive context contracts on narrow work and rejects repeated or unauthorized expansion',async()=>{
+ const a=library.agents.get('elena'),core=a.skills[0],cross=a.crossoverSkills[0],req={...input,skillMode:'adaptive'};
+ const route=JSON.stringify({skillIds:[core.id]});
+ const answer=JSON.stringify({answer:'Narrow result',expandSkillIds:[],missingEvidence:[]});
+ const narrow=await invoke(req,async x=>({text:x.maxTokens===350?route:answer}));
+ assert.equal(narrow.calls,2);assert.equal(narrow.results.length,1);assert.equal(narrow.receipts[0].skills.length,1);
+ for(const ids of [[core.id],['not-indexed']]){
+  const bad=await invoke(req,async x=>({text:x.maxTokens===350?route:JSON.stringify({answer:'',expandSkillIds:ids,missingEvidence:[]})}));
+  assert.equal(bad.calls,2);assert.equal(bad.results.length,0);assert.match(bad.errors[0].message,/Invalid adaptive expansion/);
+ }
+ let n=0;const repeated=await invoke(req,async()=>({text:++n===1?route:JSON.stringify({answer:'',expandSkillIds:[cross.id],missingEvidence:[]})}));
+ assert.equal(repeated.calls,3);assert.equal(repeated.results.length,0);assert.match(repeated.errors[0].message,/Invalid adaptive expansion/);
+});

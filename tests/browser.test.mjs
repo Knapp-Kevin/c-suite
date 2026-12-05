@@ -35,6 +35,7 @@ test('browser bootstrap, price display, submission and reset regression (DOM fix
  $('org').value='Fixture Co';$('apply').onclick();
  assert.equal(state.org.name,'Fixture Co');assert.equal($('send').disabled,false);
  assert.ok($('skillChoice').children.some(x=>x.value==='market'&&x.textContent.startsWith('Crossover')));
+ $('skillChoice').value='@adaptive';$('skillChoice').onchange();assert.match($('hint').textContent,/three inference calls/);
  $('skillChoice').value='@indexed';$('skillChoice').onchange();assert.match($('hint').textContent,/two inference calls/);
  $('skillChoice').value='decision-record';$('skillChoice').onchange();
  $('prompt').value='Fixture question';await $('form').onsubmit({preventDefault(){}});
@@ -43,6 +44,8 @@ test('browser bootstrap, price display, submission and reset regression (DOM fix
  assert.deepEqual(JSON.parse(calls.find(x=>x.path==='/api/meeting').options.body).skillIds,['decision-record']);
  assert.ok($('messages').children[1].children.some(x=>x.textContent==='Assignment: Fixture question'));
  assert.deepEqual(state.receipts[0].assignments,[{id:'alex',assignment:'Fixture question',phase:'response'}]);
+ $('skillChoice').value='@adaptive';$('skillChoice').onchange();$('prompt').value='Adaptive question';await $('form').onsubmit({preventDefault(){}});
+ assert.equal(JSON.parse(calls.filter(x=>x.path==='/api/meeting')[1].options.body).skillMode,'adaptive');
  state.preferences={alex:[{fixture:true}]};$('reset').onclick();
  assert.equal(state.history.length,0);assert.deepEqual(state.preferences,{});assert.deepEqual(state.skillChoice,{});
 });
