@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "profile": "gold",
+  "project_identity": "C-Suite",
+  "banner_path": "docs/assets/boardroom-banner.svg",
+  "required_badge_labels": [
+    "Node.js",
+    "Status",
+    "Mode"
+  ],
+  "allowed_badge_targets": [
+    "https://github.com/Knapp-Kevin/c-suite/blob/feat/boardroom-mvp/package.json",
+    "https://github.com/Knapp-Kevin/c-suite/issues/1",
+    "https://github.com/Knapp-Kevin/c-suite/issues/2"
+  ],
+  "journey_mode": "execute",
+  "exceptions": [],
+  "asset_inventory": [
+    {
+      "path": "docs/assets/boardroom-banner.svg",
+      "status": "newly-committed",
+      "owner": "Original C-Suite project vector design authored for this request; owner approval pending",
+      "purpose": "Project-specific README banner",
+      "alt": "Nine executive seats around a conference table for strategic business guidance",
+      "replacement": "Retain unless a verified C-Suite visual identity supersedes it",
+      "sha256": "1cc74adcee6575c28f37acb531d0693afb862e4e8c68584ee2aeb56bf6944396"
+    }
+  ]
+}

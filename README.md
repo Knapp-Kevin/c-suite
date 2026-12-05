@@ -1,5 +1,140 @@
 # C-Suite
 
-An organization-agnostic executive conference room for on-demand AI conversations. No autonomous action execution or background agents.
+![Nine executive seats around a conference table for strategic business guidance](docs/assets/boardroom-banner.svg)
 
-The application foundation is being developed in a separate branch.
+[![Node.js](https://img.shields.io/badge/Node.js-22%2B-35465a)](https://github.com/Knapp-Kevin/c-suite/blob/feat/boardroom-mvp/package.json) [![Status](https://img.shields.io/badge/status-source%20candidate-d2ae74)](https://github.com/Knapp-Kevin/c-suite/issues/1) [![Mode](https://img.shields.io/badge/mode-advisory%20only-35465a)](https://github.com/Knapp-Kevin/c-suite/issues/2)
+
+Good business decisions need more than a single opinion. A founder or executive needs to understand how a choice affects strategy, customers, revenue, operations, technology, finance and risk before committing resources.
+
+**C-Suite is a virtual conference room of AI executive advisors for strategic business guidance.** Each officer brings a portable professional identity, a distinct mandate and a stack of versioned skills. Consult one specialist directly or ask the CEO to coordinate a bounded discussion and synthesize the actual responses.
+
+Our mission is to build the ultimate boardroom of agentic advisors for strategic business guidance, without transferring decision authority or operational control away from the principal.
+
+The initial source candidate is organization-neutral. Supply your own business context and OpenRouter API key; the application does not include a particular company's business strategy or customer data.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Meet the board](#meet-the-board)
+- [How meetings work](#how-meetings-work)
+- [Skills and continuous improvement](#skills-and-continuous-improvement)
+- [Architecture](#architecture)
+- [Verification and limitations](#verification-and-limitations)
+- [Contributing](#contributing)
+
+## Quick start
+
+### Prerequisites
+
+- Node.js 22 or later.
+- Git access to this repository.
+- An OpenRouter API key for live inference. No API key or external service is required for the automated offline tests.
+
+For the initial unmerged candidate, check out its feature branch. After integration, use the default branch.
+
+```sh
+git clone --branch feat/boardroom-mvp https://github.com/Knapp-Kevin/c-suite.git
+cd c-suite
+npm test
+npm start
+```
+
+The server uses Node's standard library, so this source checkout does not require a dependency installation step. The expected first success is a local server and the nine-seat boardroom at [http://127.0.0.1:4173](http://127.0.0.1:4173). Without a key, the room should render but inference remains unavailable.
+
+### Connect inference
+
+1. Stop the local server.
+2. Copy `.env.example` to `.env` and set your own `OPENROUTER_API_KEY`. The file is ignored by Git. Do not put the key in an organization prompt or commit it.
+3. Keep `ALLOW_PAID_MODELS=0` for free-only mode. Paid inference requires both a server-side opt-in and a meeting-level selection.
+4. Run `npm start` again. Open the local room, enter a fictional company name and context, and start an organization session.
+5. Select a currently available eligible model with enough context and send a question to an officer.
+
+Example question:
+
+> We operate a small business-to-business software company. We have one engineer and limited sales capacity. Should we prioritize a narrower first offer or expand our product line? Identify what evidence would change your recommendation.
+
+A successful live turn displays the selected officer's response, actual model identity when reported, and an inference receipt. It does not execute the recommended action.
+
+OpenRouter is an external inference provider. Use a dedicated configuration with account-level tools, automatic plugins and prompt transformations disabled. The app requests free-only price restrictions by default and does not send action tools. Provider availability, account overrides, rate limits, actual retention and pricing require live verification. Do not submit confidential data unless you have independently established appropriate terms and permissions.
+
+## Meet the board
+
+The names and portraits are fictional AI-generated executive identities, not claims of real credentials or corporate appointments.
+
+| Officer | Advisory remit |
+| --- | --- |
+| [Alex Mercer](agents/alex/manifest.json) | CEO strategy, portfolio decisions and executive coordination |
+| [Marcus Vale](agents/marcus/manifest.json) | Revenue, buyer qualification and commercial offers |
+| [Elena Brooks](agents/elena/manifest.json) | Marketing, brand, positioning and evidence-grounded messaging |
+| [Priya Shah](agents/priya/manifest.json) | Growth, experiments and research methods |
+| [Nadia Chen](agents/nadia/manifest.json) | Product direction, customer outcomes and tradeoffs |
+| [Adrian Cross](agents/adrian/manifest.json) | Technology, architecture and delivery risk |
+| [Morgan Ellis](agents/morgan/manifest.json) | Operations, dependencies and operating capacity |
+| [Daniel Reed](agents/daniel/manifest.json) | Financial planning, financial evidence and capital allocation |
+| [Samira Holt](agents/samira/manifest.json) | Risk, controls, assurance and constructive challenge |
+
+## How meetings work
+
+| Mode | Behavior | Maximum inference calls per submitted turn |
+| --- | --- | ---: |
+| Direct | Ask the selected officer | 1 |
+| Selected council | Invite up to four specialists, then receive Alex's synthesis | 5 |
+| CEO-led consultation | Alex chooses up to four specialists, receives their actual first passes, then synthesizes | 6 |
+
+Specialists receive distinct role instructions and separate first-pass requests. They do not see other specialists' new responses until the synthesis phase. This is separation of inference contexts, not independent factual validation. A shared inference provider can still produce correlated errors.
+
+The meeting engine enforces a finite request limit. Missing or invalid responses remain visible; it does not invent peer replies. There is no heartbeat, background schedule, autonomous external action, recursive delegation or command execution. The principal owns all real-world commitments.
+
+## Skills and continuous improvement
+
+The [runtime skill registry](skills/registry.json) pins complete packages, versions, provenance, licenses and file hashes. [Officer stacks](agents/stacks.json) select the packages available to each executive. The loader checks complete file inventories before activation. Scripts, examples and tests are retained in packages, but never executed by the chat harness.
+
+Skill evolution has two distinct tracks:
+
+- **Canonical:** improve the shared method against protected and quality criteria while holding the preference constant.
+- **Preference:** improve the fit of an allowed presentation choice while holding the canonical package, evidence and authority constant.
+
+Current-session preferences are schema-bound and never overwrite the canonical skill. They are not durably saved. Paired observations can be assessed offline using the [trial comparison helper](tools/compare-trial.mjs):
+
+```sh
+node tools/compare-trial.mjs examples/trials/canonical.not-run.json
+node tools/compare-trial.mjs examples/trials/preference.not-run.json
+```
+
+These example records must report `NOT_RUN`, not manufactured improvements. See [skill discovery and evolution](docs/skill-evolution.md) for the package intake, comparison and promotion contracts.
+
+## Architecture
+
+```text
+Principal and organization context
+             |
+       Boardroom UI
+             |
+   bounded meeting coordinator
+      /         |         \
+ persona    skill stack    preferences
+             |
+      inference adapter
+             |
+          OpenRouter
+```
+
+The [architecture guide](docs/architecture.md) explains prompt assembly, organization boundaries, model policy and failure handling. Repository-specific maintenance skills, including the complete README Architect package, live in [skills/maintenance](skills/maintenance/registry.json) and are not exposed as officer action tools.
+
+## Verification and limitations
+
+Run the source qualification locally:
+
+```sh
+npm run check
+```
+
+The [qualification workflow](.github/workflows/qualification.yml) covers the source regression suite and local README link checks. These checks exercise simulated inference and local HTTP behavior; they do not authenticate the correctness of business recommendations.
+
+This is a candidate, not a production release. Live OpenRouter inference, rendered UI acceptance, model-specific advisory competency, persistent private preference storage, multi-user authorization, deployment and independent reader acceptance are separate qualification gates. The current local server is intended for a single principal on loopback, not a publicly exposed multi-tenant service.
+
+The original portraits are preserved; their source and content hashes are recorded in [the agent integrity manifest](agents/integrity.json). Imported skill licenses remain in their packages. A license for the application as a whole has not been declared.
+
+## Contributing
+
+Use the [boardroom implementation issue](https://github.com/Knapp-Kevin/c-suite/issues/1) and [skill qualification issue](https://github.com/Knapp-Kevin/c-suite/issues/2) as the initial delivery and refinement registers. Propose focused changes with exact evidence and regression coverage. Preserve the privacy, advisory-only, model-cost and authority boundaries. See [README qualification](docs/readme-qualification.md) for documentation evidence and outstanding acceptance gates.

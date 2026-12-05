@@ -1,0 +1,35 @@
+# Architecture
+
+C-Suite is a source-checkout, single-principal advisory application.
+
+## Components
+
+- `public/`: local browser experience and nine original fictional portraits.
+- `agents/<id>/`: full portable persona, manifest and professional instructions. Company facts do not belong here.
+- `agents/stacks.json`: explicit versioned role-to-skill bindings.
+- `skills/packages/`: complete immutable skill releases and their license/provenance.
+- `src/library.mjs`: validates package files, persona identity and preference schemas; composes the available method inventory.
+- `src/meeting.mjs`: validates requests, checks model context and pricing, and orchestrates a bounded turn. A specialist's first pass does not include another specialist's new answer.
+- `src/openrouter.mjs`: the first provider adapter. Sends only conversational messages, no callable action tools.
+- `src/server.mjs`: loopback HTTP server and static assets. Configuration and API key remain server-side.
+- `src/evolution.mjs`: offline paired-trial comparison, no network or automatic promotion.
+
+## Authority and isolation
+
+A role is an advisory perspective, not a legal appointment or autonomous worker. The principal supplies organization context, decides whether to act and remains responsible for real-world decisions. The provider may return text that claims action, consensus or evidence; such text is not proof of those events.
+
+Each turn sends the selected role's full portable persona and active skill stack with user-authorized context to the selected inference provider. Current-turn specialist outputs are collected separately and passed to the CEO for synthesis. Previous shared discussion can be in context; independent corroboration is not established.
+
+Organization context, transcript and run-local preferences reside in the browser session. Reset and organization switch clear session choices as implemented. Explicit transcript export is a local user action. Do not put secrets or restricted information into messages. There is no authenticated multi-user store, cross-device synchronization or organization-local persistent memory. Do not bind this server to a public interface.
+
+## Inference policy
+
+Free-only is the default. Eligible models must have known pricing and supported text input/output. Paid inference requires the server configuration and per-meeting opt-in. Free requests use zero price ceilings and no model fallback list; provider fallback is disabled. Account-level routing, plugins, forced overrides and pricing may differ outside the application boundary. Use a dedicated provider configuration; validate actual model identity, cost and behavior before relying on it.
+
+The conservative context guard reserves the complete persona and skills, input and output budget. It can reject a model that would fit under a specific tokenizer; it does not intentionally truncate the harness to make a request fit. A provider-side transformation or unknown reported model remains a qualification gap. Use the official [OpenRouter routing documentation](https://openrouter.ai/docs/guides/routing/provider-selection) for provider configuration, and the [plugin defaults documentation](https://openrouter.ai/docs/guides/features/plugins/overview) to ensure automatic external tools and transforms are disabled.
+
+## Failure and verification
+
+Invalid requests, unavailable models, unsupported pricing, insufficient context, malformed plans, missing specialist returns and provider errors must remain explicit. The CEO does not recursively delegate; at most four specialists and six calls per submitted turn are allowed.
+
+Offline qualification uses mock inference plus local HTTP checks. These are not evidence of external provider acceptance, privacy guarantees, business outcome accuracy or multi-agent independence. Live provider and visual acceptance remain separately required.
