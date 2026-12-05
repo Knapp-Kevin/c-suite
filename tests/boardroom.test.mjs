@@ -93,3 +93,20 @@ test('CEO narrowed assignment validates role-local methods and retains full defa
  assert.equal(r.calls,3);assert.equal(r.results[0].receipt.skillSelection,'ceo-selected');assert.deepEqual(r.results[0].receipt.skills.map(s=>s.id),[chosen.id]);assert.equal(r.results[1].receipt.skillSelection,'full-stack');
  assert.throws(()=>parsePlan(JSON.stringify({delegates:[{id:'marcus',question:'x',skillIds:['claim-evidence-adjudicator']}]}),library),/Invalid CEO skill selection/);
 });
+
+test('excluded preferences never enter a narrowed prompt or its applied preference receipt',async()=>{
+ const {sha256}=await import('../src/library.mjs');
+ const a=library.agents.get('elena'),selected=a.skills.find(s=>s.id==='evidence-narrative-composer'),excluded=a.skills.find(s=>s.id==='gtm-positioning-advisor');
+ const overlay={schema_version:1,skill_id:excluded.id,base_skill_version:excluded.version,base_package_tree_sha1:excluded.sourceTree,scope:'user-local',preferences:{'positioning-view':'alternative-first'}};
+ const narrowed=await invoke({...input,skillIds:[selected.id],preferences:{elena:[overlay]}},async x=>{
+  assert.match(x.messages[0].content,/RUN-LOCAL PREFERENCE \[\]/);
+  return {text:'narrow'};
+ });
+ assert.equal(narrowed.receipts[0].preferenceDigest,sha256('[]'));
+ const full=await invoke({...input,preferences:{elena:[overlay]}},async x=>{
+  assert.match(x.messages[0].content,/RUN-LOCAL PREFERENCE .*alternative-first/);
+  return {text:'full'};
+ });
+ assert.notEqual(full.receipts[0].preferenceDigest,narrowed.receipts[0].preferenceDigest);
+ assert.ok(full.receipts[0].promptBytes>narrowed.receipts[0].promptBytes);
+});
