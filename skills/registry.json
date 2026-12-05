@@ -282,6 +282,64 @@
       ],
       "executable": false,
       "qualification": "Upstream needs re-review; boardroom advisory candidate; behavior NOT_RUN"
+    },
+    {
+      "id": "gtm-positioning-advisor",
+      "version": "0.1.0",
+      "sourceRepository": "github/awesome-copilot",
+      "sourceRevision": "f11a4e441c5ff061b4f8ae37952be8c602e4034e",
+      "upstreamTree": "1c39e15a30bc35c16469719e569a33ce54df260a",
+      "sourceTree": "56cfbace7152905d3adabcb4c0ed6ed20cf8133d",
+      "sourceRef": "https://github.com/github/awesome-copilot/tree/f11a4e441c5ff061b4f8ae37952be8c602e4034e/skills/gtm-positioning-strategy",
+      "license": "MIT",
+      "path": "skills/packages/gtm-positioning-advisor/0.1.0",
+      "entrypoints": [
+        "SKILL.md",
+        "preferences.md"
+      ],
+      "files": [
+        {
+          "path": "EVOLUTION.md",
+          "gitBlobSha1": "ed85bfa25fecbd327ebb9cf8055d94cefd58c7be"
+        },
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "89bc5e962c9944cdb050887062afdaaf89be504a"
+        },
+        {
+          "path": "PROVENANCE.json",
+          "gitBlobSha1": "19f5a800f795adf60eb15d65644f3a8eb8f2160e"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "ddde39d810e5fffe555dcc3a5c02ee0b9c04b8ae"
+        },
+        {
+          "path": "examples/acceptance.md",
+          "gitBlobSha1": "4fe1be7af131e0dee8a94854587180b80a0f27fc"
+        },
+        {
+          "path": "preferences.md",
+          "gitBlobSha1": "620274097422249199b4bab27be9da69df9c39dd"
+        },
+        {
+          "path": "preferences/example.json",
+          "gitBlobSha1": "193f63dbc5f358b0cadb82aa635f0ef5ec151879"
+        },
+        {
+          "path": "preferences/schema.json",
+          "gitBlobSha1": "3410364d987d099863d618da1f75d539c3f7e18c"
+        },
+        {
+          "path": "upstream/SKILL.md",
+          "gitBlobSha1": "1bf94498936fee96e674477fedec15e2b9554f3c"
+        }
+      ],
+      "capabilities": [
+        "buyer-language positioning and evidence-bounded message validation"
+      ],
+      "executable": false,
+      "qualification": "Source-adapted candidate; boardroom paired trials NOT_RUN"
     }
   ]
 }

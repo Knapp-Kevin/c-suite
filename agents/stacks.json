@@ -32,6 +32,11 @@
         "id": "evidence-narrative-composer",
         "version": "1.2.0",
         "sourceTree": "ec3e07ed89988d8b81641cc0f74eb4a5dfe45476"
+      },
+      {
+        "id": "gtm-positioning-advisor",
+        "version": "0.1.0",
+        "sourceTree": "56cfbace7152905d3adabcb4c0ed6ed20cf8133d"
       }
     ],
     "nadia": [

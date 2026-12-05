@@ -1,0 +1,14 @@
+{
+  "sourceRepository": "github/awesome-copilot",
+  "revision": "f11a4e441c5ff061b4f8ae37952be8c602e4034e",
+  "sourceTree": "1c39e15a30bc35c16469719e569a33ce54df260a",
+  "sourcePath": "skills/gtm-positioning-strategy",
+  "originalSkillBlob": "1bf94498936fee96e674477fedec15e2b9554f3c",
+  "licenseBlob": "89bc5e962c9944cdb050887062afdaaf89be504a",
+  "author": "Smit Patel",
+  "license": "MIT",
+  "localVersion": "0.1.0",
+  "trackingIssue": 2,
+  "adaptation": "Correct unsupported fixed threshold/duration/sample prescriptions, preserve truthful claims, isolate preferences, advisory-only",
+  "qualification": "NOT_RUN"
+}
