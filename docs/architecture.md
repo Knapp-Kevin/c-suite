@@ -1,5 +1,7 @@
 # Architecture
 
+> Current runtime description. The proposed target architecture, staged delivery gates and individual issue links are maintained in the [architecture decision register](adr/README.md). In case of conflict, distinguish implemented behavior here from future target decisions there.
+
 C-Suite is a source-checkout, single-principal advisory application.
 
 ## Components

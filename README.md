@@ -12,6 +12,9 @@ Our mission is to build the ultimate boardroom of agentic advisors for strategic
 
 The initial source candidate is organization-neutral. Supply your own business context and OpenRouter API key; the application does not include a particular company's business strategy or customer data.
 
+
+**Architecture direction:** [staged workspace → conference → immersive boardroom, decision register and implementation issues](docs/adr/README.md). Target design only; see the current runtime evidence below.
+
 ## Contents
 
 - [Quick start](#quick-start)
