@@ -22,6 +22,10 @@ Each turn sends the selected role's full portable persona and active skill stack
 
 Organization context, transcript and run-local preferences reside in the browser session. Reset and organization switch clear session choices as implemented. Explicit transcript export is a local user action. Do not put secrets or restricted information into messages. There is no authenticated multi-user store, cross-device synchronization or organization-local persistent memory. Do not bind this server to a public interface.
 
+## Executive work products
+
+The runtime mandate table in `src/meeting.mjs` specifies each officer's strategic remit, expected deliverable and boundary with neighboring functions. It supplements the portable persona and skill stack without embedding company facts in either. Alex receives the full specialist remit roster during planning and requests concrete decision inputs or work products. Specialists receive their own assignment and do not receive other new specialist responses during the first pass. Synthesis receives each successful response or missing response together with its assignment. The conversation displays successful officer assignments; transcript export retains those assignments and the CEO plan when present. These are advisory work products, not evidence of real-world execution or approval.
+
 ## Inference policy
 
 Free-only is the default. Eligible models must have known pricing and supported text input/output. Paid inference requires the server configuration and per-meeting opt-in. Free requests use zero price ceilings and no model fallback list; provider fallback is disabled. Account-level routing, plugins, forced overrides and pricing may differ outside the application boundary. Use a dedicated provider configuration; validate actual model identity, cost and behavior before relying on it.
@@ -32,4 +36,4 @@ The conservative context guard reserves the complete persona and skills, input a
 
 Invalid requests, unavailable models, unsupported pricing, insufficient context, malformed plans, missing specialist returns and provider errors must remain explicit. The CEO does not recursively delegate; at most four specialists and six calls per submitted turn are allowed.
 
-Offline qualification uses mock inference plus local HTTP checks. These are not evidence of external provider acceptance, privacy guarantees, business outcome accuracy or multi-agent independence. Live provider and visual acceptance remain separately required.
+GitHub Actions are intentionally disabled by the repository owner; use the local `npm run check` suite and the README qualification commands. Offline qualification uses mock inference plus local HTTP checks. These are not evidence of external provider acceptance, privacy guarantees, business outcome accuracy or multi-agent independence. Live provider and visual acceptance remain separately required.
