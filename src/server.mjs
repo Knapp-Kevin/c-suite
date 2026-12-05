@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {loadLibrary} from './library.mjs';
-import {BoardError,isFree,textModel,runMeeting} from './meeting.mjs';
+import {BoardError,isFree,knownPrice,textModel,runMeeting} from './meeting.mjs';
 import {openRouter} from './openrouter.mjs';
 import {strictJson} from './strict-json.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),port=Number(process.env.PORT??4173);
@@ -22,7 +22,7 @@ const server=createServer(async(req,res)=>{
  try{
   if(req.method==='GET'&&assets.has(path)){const [p,m]=assets.get(path);let b;try{b=await readFile(resolve(root,p))}catch{return json(res,404,{error:'Not found'})}res.writeHead(200,{'Content-Type':m});return res.end(b)}
   if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,hasKey:!!process.env.OPENROUTER_API_KEY,agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions}))}))});
-  if(req.method==='GET'&&path==='/api/models'){const models=await router().models();return json(res,200,{models:models.filter(m=>textModel(m)&&(allowPaid||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:isFree(m)}))})}
+  if(req.method==='GET'&&path==='/api/models'){const models=await router().models();return json(res,200,{models:models.filter(m=>textModel(m)&&knownPrice(m)&&(allowPaid||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:isFree(m)}))})}
   if(req.method==='POST'&&path==='/api/meeting'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
    if(busy)return json(res,409,{error:'Meeting already in progress'});

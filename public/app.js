@@ -46,7 +46,7 @@ async function refresh(){try{const d=await api('/api/models');state.models=d.mod
 function clear(){state.history=[];state.receipts=[];$('messages').replaceChildren();error()}
 function append(kind,id,text,receipt){const b=el('article',null,'bubble '+kind);b.append(el('strong',kind==='user'?'You':agent(id)?.name??id),el('p',text));if(receipt)b.append(el('small',(receipt.actualModel??'unknown')+' · '+receipt.phase+' · '+(receipt.finishReason??'unknown')));$('messages').append(b);$('messages').scrollTop=$('messages').scrollHeight}
 $('apply').onclick=()=>{const name=$('org').value.trim();if(!name)return error('Enter an organization name.');if(state.history.length&&!confirm('Start a new organization session? Current conversation and preferences will be cleared. Export it first if needed.'))return;clear();state.preferences={};state.org={name,context:$('context').value.trim()};$('roomName').textContent=name+' boardroom';updateMode();controls()};
-$('reset').onclick=()=>{if(!state.history.length||confirm('Clear the current meeting?'))clear();controls()};
+$('reset').onclick=()=>{if(!state.history.length||confirm('Clear the current meeting and session preferences?')){clear();state.preferences={};updateMode()}controls()};
 $('mode').onchange=updateMode;$('paid').onchange=renderModels;$('refresh').onclick=refresh;
 
 $('export').onclick=()=>{const data=JSON.stringify({organization:state.org,history:state.history,receipts:state.receipts},null,2),url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=el('a');a.href=url;a.download='boardroom-transcript.json';a.click();URL.revokeObjectURL(url)};

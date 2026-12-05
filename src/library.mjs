@@ -12,6 +12,8 @@ async function list(root,dir=root){let files=[];for(const e of await readdir(dir
 export async function loadLibrary(root){
  const registry=await json(resolve(root,'skills/registry.json')),stacks=await json(resolve(root,'agents/stacks.json'));
  if(registry.schemaVersion!==1||stacks.schemaVersion!==1)throw Error('Unsupported manifest');
+ const integrity=await json(resolve(root,'agents/integrity.json'));
+ if(integrity.schemaVersion!==1)throw Error('Unsupported agent integrity manifest');
  const packages=new Map(),agents=new Map();
  for(const p of registry.packages){
   const key=p.id+'@'+p.version;
@@ -35,10 +37,10 @@ export async function loadLibrary(root){
  for(const [id,refs] of Object.entries(stacks.agents)){
   if(!slug.test(id))throw Error('Invalid agent');
   const meta=await json(resolve(root,'agents',id,'manifest.json')),core=await readFile(resolve(root,'agents',id,'persona.md'),'utf8');
-  if(meta.id!==id||core.length!==meta.coreChars||!core.startsWith('BEGIN AGENT CONFIGURATION\n')||!core.endsWith('END AGENT CONFIGURATION\n'))throw Error('Core integrity mismatch: '+id);
+  if(meta.id!==id||gitBlob(Buffer.from(core,'utf8'))!==integrity.agents[id]?.coreGitBlobSha1||core.length!==meta.coreChars||!core.startsWith('BEGIN AGENT CONFIGURATION\n')||!core.endsWith('END AGENT CONFIGURATION\n'))throw Error('Core integrity mismatch: '+id);
   const skills=refs.map(r=>{const p=packages.get(r.id+'@'+r.version);if(!p||p.sourceTree!==r.sourceTree)throw Error('Unpinned skill');return p});
   if(new Set(skills.map(p=>p.id)).size!==skills.length)throw Error('Duplicate active skill');
-  agents.set(id,{...meta,core,coreDigest:sha256(core),skills});
+  agents.set(id,{...meta,core,coreDigest:sha256(core),skills,portraitGitBlobSha1:integrity.agents[id].portraitGitBlobSha1});
  }
  if(!agents.has('alex')||agents.size!==9)throw Error('Incomplete board');
  return {agents,packages};

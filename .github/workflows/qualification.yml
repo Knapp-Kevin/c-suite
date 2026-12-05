@@ -18,3 +18,5 @@ jobs:
         with:
           node-version: '22'
       - run: npm run check
+      - name: README local navigation
+        run: python3 -B skills/maintenance/repository-readme-architect/1.0.0/scripts/check_readme.py --root . --readme README.md

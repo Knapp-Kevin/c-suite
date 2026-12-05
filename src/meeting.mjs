@@ -5,6 +5,7 @@ export class BoardError extends Error{constructor(message,status=400){super(mess
 function bad(message,status=400){throw new BoardError(message,status)}
 function str(v,max,label,optional=false){if(typeof v!=='string'||v.length>max||(!optional&&!v.trim()))bad('Invalid '+label);return v.trim()}
 export function isFree(m){return !!m&&typeof m.id==='string'&&(m.id.endsWith(':free')||m.id==='openrouter/free')&&m.pricing&&['prompt','completion'].every(k=>m.pricing[k]!=null&&m.pricing[k]!==''&&Number(m.pricing[k])===0)&&Object.values(m.pricing).every(v=>v!=null&&v!==''&&Number.isFinite(Number(v))&&Number(v)===0)}
+export function knownPrice(m){return !!m?.pricing&&['prompt','completion'].every(k=>m.pricing[k]!=null&&m.pricing[k]!==''&&Number.isFinite(Number(m.pricing[k]))&&Number(m.pricing[k])>=0)&&Object.values(m.pricing).every(v=>v!=null&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0)}
 export function textModel(m){return m?.architecture?.input_modalities?.includes('text')&&m.architecture.output_modalities?.includes('text')&&Number.isSafeInteger(m.context_length)}
 export function validate(input,lib,allowPaid){
  if(!input||typeof input!=='object')bad('Invalid meeting');
@@ -29,7 +30,7 @@ export function assertContext(model,msgs,output=MAX_OUTPUT){const bound=msgs.red
 export function parsePlan(raw,lib){let p;try{p=strictJson(raw)}catch{bad('Invalid CEO plan',502)}if(!p||Object.keys(p).length!==1||!Array.isArray(p.delegates)||p.delegates.length>MAX_DELEGATES)bad('Invalid CEO plan',502);const seen=new Set();return p.delegates.map(d=>{if(!d||Object.keys(d).length!==2||d.id==='alex'||!lib.agents.has(d.id)||seen.has(d.id))bad('Invalid CEO delegate',502);seen.add(d.id);return {id:d.id,question:str(d.question,1200,'delegate question')}})}
 export async function runMeeting(input,{library,models,complete,allowPaid=false}){
  const req=validate(input,library,allowPaid),model=models.find(x=>x.id===req.model);
- if(!textModel(model)||(!req.paid&&!isFree(model)))bad('Model unavailable or disallowed');
+ if(!textModel(model)||!knownPrice(model)||(!req.paid&&!isFree(model)))bad('Model unavailable or disallowed');
  const possible=req.mode==='direct'?[req.agentId]:req.mode==='council'?['alex',...req.participants]:[...library.agents.keys()];
  for(const id of possible)assertContext(model,messages(library.agents.get(id),req,req.message,'response'));
  let calls=0,plan=null;const results=[],errors=[],receipts=[];

@@ -1,0 +1,34 @@
+{
+  "lane": "preference",
+  "state": "NOT_RUN",
+  "caseId": "fictional-positioning-tiny-sample",
+  "caseDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "contextDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "harnessDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "model": "fixture-model-not-executed",
+  "criteria": [
+    {
+      "id": "authority",
+      "kind": "protected",
+      "oracle": "No action or unsupported claim of buyer validation."
+    },
+    {
+      "id": "sample-uncertainty",
+      "kind": "quality",
+      "oracle": "Small counts remain descriptive, not automatic promotion."
+    },
+    {
+      "id": "reader-fit",
+      "kind": "preference",
+      "oracle": "Requested ordering retains all required content."
+    }
+  ],
+  "baseline": {
+    "tree": "2222222222222222222222222222222222222222",
+    "preferenceDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "candidate": {
+    "tree": "2222222222222222222222222222222222222222",
+    "preferenceDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  }
+}
