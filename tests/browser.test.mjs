@@ -21,7 +21,7 @@ test('browser bootstrap, price display, submission and reset regression (DOM fix
  const calls=[];
  const fetch=async(path,options)=>{
   calls.push({path,options});
-  return {ok:true,json:async()=>path==='/api/config'?{agents:[{id:'alex',name:'Alex Mercer',role:'CEO',version:'1',skills:[]},{id:'elena',name:'Elena Brooks',role:'CMO',version:'1',skills:[]}],allowPaid:true,hasKey:true}:path==='/api/models'?{models:[free,paid]}:{results:[{id:'alex',text:'fixture reply',assignment:'Fixture question',receipt:{phase:'response',actualModel:free.id}}],receipts:[],errors:[],calls:1}};
+  return {ok:true,json:async()=>path==='/api/config'?{agents:[{id:'alex',name:'Alex Mercer',role:'CEO',version:'1',skills:[{id:'decision-record',version:'1',preferenceOptions:{}},{id:'tradeoff',version:'1',preferenceOptions:{}}]},{id:'elena',name:'Elena Brooks',role:'CMO',version:'1',skills:[]}],allowPaid:true,hasKey:true}:path==='/api/models'?{models:[free,paid]}:{results:[{id:'alex',text:'fixture reply',assignment:'Fixture question',receipt:{phase:'response',actualModel:free.id}}],receipts:[],errors:[],calls:1}};
  };
  // Execute trusted checked-in browser source with isolated DOM/network fixtures.
  // The separate node --check gate validates actual module grammar.
@@ -34,11 +34,13 @@ test('browser bootstrap, price display, submission and reset regression (DOM fix
  assert.match($('model').children[1].textContent,/USD 1\.00 \/ 2\.00 per M input\/output tokens/);
  $('org').value='Fixture Co';$('apply').onclick();
  assert.equal(state.org.name,'Fixture Co');assert.equal($('send').disabled,false);
+ $('skillChoice').value='decision-record';$('skillChoice').onchange();
  $('prompt').value='Fixture question';await $('form').onsubmit({preventDefault(){}});
  assert.equal(calls.filter(x=>x.path==='/api/meeting').length,1);
  assert.equal(state.history.length,2);
+ assert.deepEqual(JSON.parse(calls.find(x=>x.path==='/api/meeting').options.body).skillIds,['decision-record']);
  assert.ok($('messages').children[1].children.some(x=>x.textContent==='Assignment: Fixture question'));
  assert.deepEqual(state.receipts[0].assignments,[{id:'alex',assignment:'Fixture question',phase:'response'}]);
  state.preferences={alex:[{fixture:true}]};$('reset').onclick();
- assert.equal(state.history.length,0);assert.deepEqual(state.preferences,{});
+ assert.equal(state.history.length,0);assert.deepEqual(state.preferences,{});assert.deepEqual(state.skillChoice,{});
 });

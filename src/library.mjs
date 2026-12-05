@@ -62,7 +62,7 @@ export function preferenceSet(agent,overlays){
  if(new Set(p.map(x=>x.skill)).size!==p.length)throw Error('Duplicate skill preference');
  return p;
 }
-export function receipt(agent,pref){return {agentId:agent.id,personaVersion:agent.version,personaSha256:agent.coreDigest,skills:agent.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,promptSha256:s.digest})),preferenceDigest:sha256(JSON.stringify(pref??[])),preferencePersistence:'NOT_SAVED',authority:'advisory-only'}}
+export function receipt(agent,pref,skills=agent.skills){return {agentId:agent.id,personaVersion:agent.version,personaSha256:agent.coreDigest,skills:skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,promptSha256:s.digest})),availableSkills:agent.skills.map(s=>s.id),preferenceDigest:sha256(JSON.stringify(pref??[])),preferencePersistence:'NOT_SAVED',authority:'advisory-only'}}
 export function validateTrial(t){
  const b=t?.baseline,c=t?.candidate;
  if(!['canonical','preference'].includes(t?.lane)||!['NOT_RUN','OBSERVED'].includes(t.state)||!t.caseId||!t.model||!t.harnessVersion||!Array.isArray(t.criteria)||!t.criteria.length||!b||!c||![b.tree,c.tree].every(x=>/^[a-f0-9]{40}$/.test(x))||![b.preferenceDigest,c.preferenceDigest].every(x=>typeof x==='string'))throw Error('Invalid trial');

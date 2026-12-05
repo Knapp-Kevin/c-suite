@@ -69,3 +69,27 @@ test('large unrelated specialist cannot block chair planning; selected oversized
  }});
  assert.equal(n,3);assert.equal(r.calls,3);assert.equal(r.errors[0].id,'marcus');assert.deepEqual(r.results.map(x=>x.id),['daniel','alex']);
 });
+
+test('explicit method selection preserves full persona, scoped preference and actual receipt',async()=>{
+ const a=library.agents.get('elena'),chosen=a.skills[0],excluded=a.skills[1];
+ const r=await invoke({...input,skillIds:[chosen.id]},async x=>{
+  assert.ok(x.messages[0].content.includes(a.core));
+  assert.ok(x.messages[0].content.includes(chosen.content));
+  assert.ok(!x.messages[0].content.includes('PINNED SKILL '+excluded.id+'@'));
+  return {text:'draft'};
+ });
+ assert.equal(r.calls,1);assert.deepEqual(r.receipts[0].skills.map(s=>s.id),[chosen.id]);assert.deepEqual(r.receipts[0].availableSkills,a.skills.map(s=>s.id));assert.equal(r.receipts[0].skillSelection,'principal-selected');assert.ok(r.receipts[0].promptBytes>0);
+ for(const ids of [[],[chosen.id,chosen.id],['foreign-skill'],null])await assert.rejects(invoke({...input,skillIds:ids},async()=>{throw Error('must not call')}),/Invalid skill selection/);
+ await assert.rejects(invoke({...input,mode:'chair',skillIds:[chosen.id]},async()=>{throw Error('must not call')}),/direct-only/);
+});
+test('CEO narrowed assignment validates role-local methods and retains full default otherwise',async()=>{
+ const a=library.agents.get('marcus'),chosen=a.skills[0],excluded=a.skills[1];let calls=0;
+ const r=await invoke({...input,mode:'chair'},async x=>{
+  calls++;
+  if(calls===1){assert.match(x.messages[0].content,/available skills:/);return {text:JSON.stringify({delegates:[{id:'marcus',question:'Qualify opportunity',skillIds:[chosen.id]}]})}}
+  if(calls===2){assert.ok(x.messages[0].content.includes(chosen.content));assert.ok(!x.messages[0].content.includes('PINNED SKILL '+excluded.id+'@'));return {text:'Evidence missing'}}
+  return {text:'Decision brief'};
+ });
+ assert.equal(r.calls,3);assert.equal(r.results[0].receipt.skillSelection,'ceo-selected');assert.deepEqual(r.results[0].receipt.skills.map(s=>s.id),[chosen.id]);assert.equal(r.results[1].receipt.skillSelection,'full-stack');
+ assert.throws(()=>parsePlan(JSON.stringify({delegates:[{id:'marcus',question:'x',skillIds:['claim-evidence-adjudicator']}]}),library),/Invalid CEO skill selection/);
+});

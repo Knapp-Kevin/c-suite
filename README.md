@@ -87,7 +87,7 @@ The meeting engine enforces a finite request limit. Missing or invalid responses
 
 ## Skills and continuous improvement
 
-The [runtime skill registry](skills/registry.json) pins complete packages, versions, provenance, licenses and file hashes. [Officer stacks](agents/stacks.json) select the packages available to each executive. The loader checks complete file inventories before activation. Scripts, examples and tests are retained in packages, but never executed by the chat harness.
+The [runtime skill registry](skills/registry.json) pins complete packages, versions, provenance, licenses and file hashes. [Officer stacks](agents/stacks.json) select the packages available to each executive. The loader checks complete file inventories before activation. Direct chat defaults to the full stack; for narrow tasks, select a specific method. Alex may explicitly select relevant methods for delegated assignments, but never silently drop skills to fit a context limit. Inference receipts identify the complete methods actually supplied. Scripts, examples and tests are retained in packages, but never executed by the chat harness.
 
 Skill evolution has two distinct tracks:
 
