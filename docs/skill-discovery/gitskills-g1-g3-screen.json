@@ -1,0 +1,1181 @@
+{
+  "date": "2026-12-05",
+  "trackingIssue": 2,
+  "source": "Knapp-Kevin/skillz",
+  "method": "Path-name screening across pinned G1-G3 indexed identity records. Deduplication by source tree only for tree count; repository + tree for role leads. No claim of semantic review, license clearance, unique package identities, installation or qualification.",
+  "partFiles": [
+    {
+      "file": "gitskills-g1-package-identities-20261103-part-01.json",
+      "blob": "6b00656466fb1c069e7b169972ff15517151de06",
+      "count": 5000
+    },
+    {
+      "file": "gitskills-g1-package-identities-20261103-part-02.json",
+      "blob": "3e9f00d09f06ad1d7d4def23802e22589065af0f",
+      "count": 5000
+    },
+    {
+      "file": "gitskills-g1-package-identities-20261103-part-03.json",
+      "blob": "b4c6b19f75a994de1b385fe1ee436fa9dac3f296",
+      "count": 5000
+    },
+    {
+      "file": "gitskills-g1-package-identities-20261103-part-04.json",
+      "blob": "41acceff8d0a0a03e6552fd5f3c07ac2cea0a6d8",
+      "count": 5000
+    },
+    {
+      "file": "gitskills-g1-package-identities-20261103-part-05.json",
+      "blob": "fdad4019024687409b02b03d96e141253180bfeb",
+      "count": 5000
+    },
+    {
+      "file": "gitskills-g1-package-identities-20261103-part-06.json",
+      "blob": "9cab10e925d08cbbf67ed7e8e910cfe59363cce1",
+      "count": 2832
+    },
+    {
+      "file": "gitskills-g2-package-identities-20261103-part-01.json",
+      "blob": "ad898f6e81a2544c8b9dfc15c257c89162dbb1a0",
+      "count": 5000
+    },
+    {
+      "file": "gitskills-g2-package-identities-20261103-part-02.json",
+      "blob": "e032c30b2a6f9d0eb3fdda14587abaf1971836cd",
+      "count": 5000
+    },
+    {
+      "file": "gitskills-g2-package-identities-20261103-part-03.json",
+      "blob": "ac284ace9c397a9c14893440ecb2041694ec2638",
+      "count": 5000
+    },
+    {
+      "file": "gitskills-g2-package-identities-20261103-part-04.json",
+      "blob": "30342f36f1abeb562516d03a241b4a39dd86be57",
+      "count": 2939
+    },
+    {
+      "file": "gitskills-g3-package-identities-20261103-part-01.json",
+      "blob": "ba579981f5dc6ae3bdc8e820658bbc4b6d3ddd35",
+      "count": 5000
+    },
+    {
+      "file": "gitskills-g3-package-identities-20261103-part-02.json",
+      "blob": "1770ffee8baf485217582af8f3cd114f977c4378",
+      "count": 5000
+    },
+    {
+      "file": "gitskills-g3-package-identities-20261103-part-03.json",
+      "blob": "bd55635d654cea3cddb999d9d2e08da283cc9d0b",
+      "count": 5000
+    },
+    {
+      "file": "gitskills-g3-package-identities-20261103-part-04.json",
+      "blob": "1522f452f8a02f8c2f019b5692d3a2b2ff4e3a47",
+      "count": 555
+    }
+  ],
+  "failures": [],
+  "totalRecords": 61326,
+  "distinctNonemptyTreeHashes": 57715,
+  "distinctRepositories": 942,
+  "roles": {
+    "alex": {
+      "uniqueRepoTreeMatches": 22,
+      "leads": [
+        {
+          "repository": "tuanductran/hr-skills",
+          "revision": "078f2fb651f1090e73a8cc6ba96f323f8b00b171",
+          "path": "skills/hr-workforce-scenario-planning/SKILL.md",
+          "tree": "c6349944ebbb8589667b9b3d5aa9a49cefbf658f",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "chendongqi/OPB-Skills",
+          "revision": "d58788214d878cb6415be96fde8e7f1e46466557",
+          "path": "skills/strategic-planning-startup-mentor/SKILL.md",
+          "tree": "d5fc6fa40bd5037d83aa974b6231f8837e191095",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "business"
+        },
+        {
+          "repository": "chendongqi/OPB-Skills",
+          "revision": "d58788214d878cb6415be96fde8e7f1e46466557",
+          "path": "skills/strategic-planning-startup-simulator/SKILL.md",
+          "tree": "81a4dd34c28212310247b48e2d8acb0c5cede29d",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "business"
+        },
+        {
+          "repository": "tuanductran/hr-skills",
+          "revision": "078f2fb651f1090e73a8cc6ba96f323f8b00b171",
+          "path": "skills/hr-strategic-planning/SKILL.md",
+          "tree": "8162169496fd7ed4c7958e41844ce2a09bd73310",
+          "ownedFiles": 5,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "viethahong/business-skills",
+          "revision": "edcc5bff037e05c9b9b41265467c223d40847205",
+          "path": "skills/mindset/strategic-decision-making/SKILL.md",
+          "tree": "49c3ffb296e7fd72507643b06112c90da48b07a9",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "unclassified"
+        },
+        {
+          "repository": "GoldenZero/skills",
+          "revision": "b831b5d365cf911457a4ccb062a0e72b8b265ba6",
+          "path": "skills/scenario-planning-engine/SKILL.md",
+          "tree": "2e611efc5c51903c85e6987ff2fc44294c2cfc90",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "planning"
+        },
+        {
+          "repository": "itseffi/productize",
+          "revision": "f177680a573a242a81bd0a776f9681f620e6d74c",
+          "path": "skills/productize-business-strategy-creation-from-expert-strategic-thinking/SKILL.md",
+          "tree": "dbe4ec762e7e416fe53109495f617bc33ad859d3",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "business"
+        },
+        {
+          "repository": "itseffi/productize",
+          "revision": "f177680a573a242a81bd0a776f9681f620e6d74c",
+          "path": "skills/productize-decision-making-with-the-gut-check-protocol/SKILL.md",
+          "tree": "c04de32e62c741b6edf4762437727fe1a9bb33f8",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "software-engineering"
+        },
+        {
+          "repository": "itseffi/productize",
+          "revision": "f177680a573a242a81bd0a776f9681f620e6d74c",
+          "path": "skills/productize-group-decision-making-quality-review/SKILL.md",
+          "tree": "add1e021f22392bb4b7cb3fe645be06af2215a32",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "product"
+        },
+        {
+          "repository": "itseffi/productize",
+          "revision": "f177680a573a242a81bd0a776f9681f620e6d74c",
+          "path": "skills/productize-innovation-decision-making-heuristics/SKILL.md",
+          "tree": "04f277daf775a96ffde242e8de414376fae39a6a",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "unclassified"
+        },
+        {
+          "repository": "itseffi/productize",
+          "revision": "f177680a573a242a81bd0a776f9681f620e6d74c",
+          "path": "skills/productize-product-decision-analysis-from-anthropological-research/SKILL.md",
+          "tree": "8c283978a46b0f29ba660686178c6c72c23a03ce",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "business"
+        },
+        {
+          "repository": "itseffi/productize",
+          "revision": "f177680a573a242a81bd0a776f9681f620e6d74c",
+          "path": "skills/productize-role-identity-decision-making-map/SKILL.md",
+          "tree": "4e76146d167702edeee06540c794477dd2cd1636",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "unclassified"
+        }
+      ]
+    },
+    "marcus": {
+      "uniqueRepoTreeMatches": 31,
+      "leads": [
+        {
+          "repository": "iblai/vibe-marketing",
+          "revision": "875557e1a1729977c6fcad9f24288d6fab5ebfcc",
+          "path": "skills/iblai-marketing-pricing-strategy/SKILL.md",
+          "tree": "07a7fdb7c8a1bf6c56a652e364fc4b24701188d5",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "marketing"
+        },
+        {
+          "repository": "rvanshur/vertical-gtm-skills",
+          "revision": "a9ee9d3547e1df59fe5b170b7fefc4ecff57350b",
+          "path": "skills/09-meddpicc-analysis/SKILL.md",
+          "tree": "ff12a62937992a2198b71576ed54d3635c39a365",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "viethahong/business-skills",
+          "revision": "edcc5bff037e05c9b9b41265467c223d40847205",
+          "path": "skills/sales/crm-sales-strategy/SKILL.md",
+          "tree": "4463e9cfc024cde6f3d22a7cdd0717187166e4ad",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "sales"
+        },
+        {
+          "repository": "viethahong/business-skills",
+          "revision": "edcc5bff037e05c9b9b41265467c223d40847205",
+          "path": "skills/strategy/pricing-strategy/SKILL.md",
+          "tree": "7ed935d74908358f9ccf2b2a102dffcb5935bcff",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "business"
+        },
+        {
+          "repository": "Zoppy-crm/.github",
+          "revision": "9359a9e69a790e28a795077ee4106c7e88c5718b",
+          "path": "product/apoio/pricing-strategy/SKILL.md",
+          "tree": "db40792e18bea5f3b06342de360962baae677d41",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "Autter-dev/agentic-sales-skills",
+          "revision": "ed5191cb340be3100c9c7f33ed54584eea1f7823",
+          "path": "01-preparation/pricing/skills/pricing-strategy/SKILL.md",
+          "tree": "dc9bed866ece9ef8eb6d7b3d397e270e1311d1f4",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "business"
+        },
+        {
+          "repository": "Autter-dev/agentic-sales-skills",
+          "revision": "ed5191cb340be3100c9c7f33ed54584eea1f7823",
+          "path": "05-sales-leadership/skills/sales-forecast/SKILL.md",
+          "tree": "29c0d9d00fbef2b9642fd0c1f4df6f3b44564214",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "GoldenZero/skills",
+          "revision": "b831b5d365cf911457a4ccb062a0e72b8b265ba6",
+          "path": "skills/pricing-strategy-evaluation/SKILL.md",
+          "tree": "99c7bcd370e6b001fe39bf800a0cfec6a94d278e",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "finance"
+        },
+        {
+          "repository": "GoldenZero/skills",
+          "revision": "b831b5d365cf911457a4ccb062a0e72b8b265ba6",
+          "path": "skills/pricing-strategy-simulator/SKILL.md",
+          "tree": "bfaeb5d9df646a7d08e44c45ce4d7b23703ea2e0",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "business"
+        },
+        {
+          "repository": "itseffi/productize",
+          "revision": "f177680a573a242a81bd0a776f9681f620e6d74c",
+          "path": "skills/productize-pricing-strategy/SKILL.md",
+          "tree": "fd76ccda3070378fb91d104a5af1caae2fae6517",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "business"
+        },
+        {
+          "repository": "minicoohei/ai-agent-camp",
+          "revision": "048ba4cfff8eccbffc18e39e61b6ce7b681cb1ff",
+          "path": ".claude/skills/pricing-strategy/SKILL.md",
+          "tree": "571f016153d55d906dd5ebcb17021a86904674e8",
+          "ownedFiles": 6,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "business"
+        },
+        {
+          "repository": "nexscope-ai/eCommerce-Skills",
+          "revision": "ee0fb29433d02ccc22e3e6cea9ab4586d49fd42e",
+          "path": "competitive-pricing-strategy/SKILL.md",
+          "tree": "64917d324b3d224af8efcc93c77818898d949cf5",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        }
+      ]
+    },
+    "elena": {
+      "uniqueRepoTreeMatches": 26,
+      "leads": [
+        {
+          "repository": "valec3/Agents.skills.md",
+          "revision": "c58908a45e6b63b2373143631f3f69723ca35d36",
+          "path": ".agent/skills/brand-identity/SKILL.md",
+          "tree": "b9a32a1b939443faf561f5e1bae3c604f7332868",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "marketing"
+        },
+        {
+          "repository": "viethahong/business-skills",
+          "revision": "edcc5bff037e05c9b9b41265467c223d40847205",
+          "path": "skills/strategy/marketing-strategy/SKILL.md",
+          "tree": "e9619f3caac192acf6331986a39fe2fcd21d1e04",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "marketing"
+        },
+        {
+          "repository": "modu-ai/cowork-plugins",
+          "revision": "e438597ec9fb92bfd72f2cf390bd0a1d8afe8c75",
+          "path": "plugins/moai-coworker/skills/collab-brand-identity/SKILL.md",
+          "tree": "cf4e712e480e1b12be369fc3d5659863bc4c1923",
+          "ownedFiles": 5,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "Yoodaddy0311/artibot",
+          "revision": "6149446eb5fc88d0537f07cb04010ba5ce4aa2a1",
+          "path": "plugins/artibot-cowork/skills/marketing-strategy/SKILL.md",
+          "tree": "3e5057da95942d306ba00f6869c12bb914460f59",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "Yoodaddy0311/artibot",
+          "revision": "6149446eb5fc88d0537f07cb04010ba5ce4aa2a1",
+          "path": "plugins/artibot/skills/marketing-strategy/SKILL.md",
+          "tree": "ef5ae7ec9001bf178bc0e8f650069d76f37fc953",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "Mochocyang/QMAI",
+          "revision": "04fa564c7a951a685abe06291dbeb4db46700be0",
+          "path": "skills/SkillHub/SheDingSkill/idea-market-positioning/SKILL.md",
+          "tree": "6f1e259e1eb6fb3ee16cbf42ddc365bea0c7b5cf",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "rvanshur/vertical-gtm-skills",
+          "revision": "a9ee9d3547e1df59fe5b170b7fefc4ecff57350b",
+          "path": "operating/O14-gtm-positioning/SKILL.md",
+          "tree": "1a87db3281826d2c8321bc94fe3fcfbbf41fca3d",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "brainbytes-dev/everything-claude-marketing",
+          "revision": "35043d7f0ca19ebcdd6972286b87776c13560ece",
+          "path": "skills/brand/brand-positioning/SKILL.md",
+          "tree": "4c16ef4f198adc5a778a71f676109f8b7a996cfc",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "finance"
+        },
+        {
+          "repository": "brainbytes-dev/everything-claude-marketing",
+          "revision": "35043d7f0ca19ebcdd6972286b87776c13560ece",
+          "path": "skills/product-marketing/go-to-market/SKILL.md",
+          "tree": "372a8d2293b01e47b4d1e136bd9dba0c24064d97",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "planning"
+        },
+        {
+          "repository": "contentincubator2-ops/sowork-agents",
+          "revision": "8486600ad3b63499a66d79ae1f996732ce97f85e",
+          "path": "skills/sowork-brand-positioning-flow-live-fix/SKILL.md",
+          "tree": "20b6c848325124c2d3d39129d5ad455dae1523ff",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "cloud-devops"
+        },
+        {
+          "repository": "contentincubator2-ops/sowork-agents",
+          "revision": "8486600ad3b63499a66d79ae1f996732ce97f85e",
+          "path": "skills/sowork-brand-positioning-methodology/SKILL.md",
+          "tree": "3301358186dda4fe245d8095fdc6f9fa2affb916",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "marketing"
+        },
+        {
+          "repository": "contextgo/contextgo",
+          "revision": "45ed84337b66f5270eaf03e98be1e6c708335f81",
+          "path": "src/process/resources/skills/startup-strategist-pack/skills/startup-go-to-market-strategy/SKILL.md",
+          "tree": "945d6202ae4db1d980fe8d99f386563b6be8643d",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "business"
+        }
+      ]
+    },
+    "priya": {
+      "uniqueRepoTreeMatches": 45,
+      "leads": [
+        {
+          "repository": "18816132863/xiaoyi-claw-omega-final",
+          "revision": "91c520d10fe8d02154ae00eeb0a18cdd3d6d87f6",
+          "path": "skills/ab-test-setup/SKILL.md",
+          "tree": "1b92122cad50ade01fdf8b32d4882d2b06e4d955",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "testing"
+        },
+        {
+          "repository": "agrivisionai/claude-skills",
+          "revision": "da60e74c00b51f6a120de9ee496dfbac4e4d1860",
+          "path": "ab-testing/SKILL.md",
+          "tree": "f9d3b11d01ea9367d3b8635ec134b0691aefc853",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "testing"
+        },
+        {
+          "repository": "cengo33/hal-piyasa",
+          "revision": "d8f03941547cc5886877e58e38b04c7610948bbb",
+          "path": "_skills/ab-testing/SKILL.md",
+          "tree": "f9d3b11d01ea9367d3b8635ec134b0691aefc853",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "testing"
+        },
+        {
+          "repository": "iblai/vibe-marketing",
+          "revision": "875557e1a1729977c6fcad9f24288d6fab5ebfcc",
+          "path": "skills/iblai-marketing-ab-test-setup/SKILL.md",
+          "tree": "5403892f8001926a57c0611171852d9279a77a1a",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "testing"
+        },
+        {
+          "repository": "nguyenpv1980-wq/Project-Aegis",
+          "revision": "f69c6e9219335d1979b8ec9658cc86e0a7a5583a",
+          "path": ".claude/skills/ab-test-designer/SKILL.md",
+          "tree": "4356e210c287df1f920f126d54bf8139ff9714ef",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "Tribe-alSayahin/Tribe-alSayahin.github.io",
+          "revision": "adc9da10a61280569aba1162c0ab77ba778a5dd6",
+          "path": ".claude/skills/ab-testing/SKILL.md",
+          "tree": "f9d3b11d01ea9367d3b8635ec134b0691aefc853",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "uw-ssec/rse-plugins",
+          "revision": "1bca4bbdf05914539fe4145acbc6b541e97ef0e1",
+          "path": "plugins/uiux-design-team/skills/ab-testing-strategy/SKILL.md",
+          "tree": "338103d62712b27ddfd6bbf0f99ddcec94f121d1",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "viethahong/business-skills",
+          "revision": "edcc5bff037e05c9b9b41265467c223d40847205",
+          "path": "skills/research/ab-testing/SKILL.md",
+          "tree": "364fce77b4468b105508c887c264b542fe453bb3",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "testing"
+        },
+        {
+          "repository": "Yoodaddy0311/artibot",
+          "revision": "6149446eb5fc88d0537f07cb04010ba5ce4aa2a1",
+          "path": "plugins/artibot-cowork/skills/ab-testing/SKILL.md",
+          "tree": "5256869f53d3726263358214d5b87ee0e3b3d601",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "Yoodaddy0311/artibot",
+          "revision": "6149446eb5fc88d0537f07cb04010ba5ce4aa2a1",
+          "path": "plugins/artibot/skills/ab-testing/SKILL.md",
+          "tree": "233babeadf1f50fb7866d7b44554ca19fd713a3f",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "Zoppy-crm/.github",
+          "revision": "9359a9e69a790e28a795077ee4106c7e88c5718b",
+          "path": "product/apoio/growth-experimentation/SKILL.md",
+          "tree": "4a24cc937d678703f774c0ca5ef55c670b0589ee",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "Autter-dev/agentic-sales-skills",
+          "revision": "ed5191cb340be3100c9c7f33ed54584eea1f7823",
+          "path": "02-prospecting-and-outreach/outreach/skills/ab-test-generator/SKILL.md",
+          "tree": "25a1835f7e302a609bbd667fc0fbecc6dcf38d53",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "testing"
+        }
+      ]
+    },
+    "nadia": {
+      "uniqueRepoTreeMatches": 55,
+      "leads": [
+        {
+          "repository": "tuanductran/hr-skills",
+          "revision": "078f2fb651f1090e73a8cc6ba96f323f8b00b171",
+          "path": "skills/hr-product-management/SKILL.md",
+          "tree": "e919777a0cb21ac96fa2cf002f42b03bd297b084",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "agrivisionai/claude-skills",
+          "revision": "da60e74c00b51f6a120de9ee496dfbac4e4d1860",
+          "path": "customer-research/SKILL.md",
+          "tree": "5daeddb518800e0ef56762224f1e591ce753a0d8",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "marketing"
+        },
+        {
+          "repository": "agrivisionai/claude-skills",
+          "revision": "da60e74c00b51f6a120de9ee496dfbac4e4d1860",
+          "path": "jobs-to-be-done/SKILL.md",
+          "tree": "e0057a683dceb4eeb7883569817fa9434584bc00",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "product"
+        },
+        {
+          "repository": "agrivisionai/claude-skills",
+          "revision": "da60e74c00b51f6a120de9ee496dfbac4e4d1860",
+          "path": "product-strategy-session/SKILL.md",
+          "tree": "5fd510775304085e08a1f2b2b8f92425bea3e64d",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "testing"
+        },
+        {
+          "repository": "cengo33/hal-piyasa",
+          "revision": "d8f03941547cc5886877e58e38b04c7610948bbb",
+          "path": "_skills/customer-research/SKILL.md",
+          "tree": "a38da0c2c4c68747672695ac67de9f76be15053e",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "marketing"
+        },
+        {
+          "repository": "iblai/vibe-marketing",
+          "revision": "875557e1a1729977c6fcad9f24288d6fab5ebfcc",
+          "path": "skills/iblai-marketing-customer-research/SKILL.md",
+          "tree": "97a22f8dd58d2c79405929e1653d6afdc8c703bb",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "marketing"
+        },
+        {
+          "repository": "itseffi/productize",
+          "revision": "f177680a573a242a81bd0a776f9681f620e6d74c",
+          "path": "skills/productize-proto-persona-profiles-from-user-research-and-market-data/SKILL.md",
+          "tree": "262202f6ead176c14b7cea43a52b6c708f8b4f20",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "ux-ui"
+        },
+        {
+          "repository": "KirKruglov/claude-skills-kit",
+          "revision": "ff752e38891fe54389be1d70a33962f9701ce260",
+          "path": "skills/discovery-and-user-research/jobs-to-be-done-extractor/SKILL.md",
+          "tree": "86c4a40a4c64a37b69f0083b8967da30beefaee7",
+          "ownedFiles": 5,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "KirKruglov/claude-skills-kit",
+          "revision": "ff752e38891fe54389be1d70a33962f9701ce260",
+          "path": "skills/discovery-and-user-research/user-persona-synthesizer/SKILL.md",
+          "tree": "833d2e795ded88416376614c8109ca57195d78aa",
+          "ownedFiles": 5,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "Tribe-alSayahin/Tribe-alSayahin.github.io",
+          "revision": "adc9da10a61280569aba1162c0ab77ba778a5dd6",
+          "path": ".claude/skills/customer-research/SKILL.md",
+          "tree": "5daeddb518800e0ef56762224f1e591ce753a0d8",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "marketing"
+        },
+        {
+          "repository": "viethahong/business-skills",
+          "revision": "edcc5bff037e05c9b9b41265467c223d40847205",
+          "path": "skills/product/product-discovery/SKILL.md",
+          "tree": "f6db6148f68242a2fd6c6128a6f407c94e2034e1",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "finance"
+        },
+        {
+          "repository": "viethahong/business-skills",
+          "revision": "edcc5bff037e05c9b9b41265467c223d40847205",
+          "path": "skills/research/customer-research/SKILL.md",
+          "tree": "9696f3f2a6e344c8cb5c3ff29daf2ca95f58c4f5",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "audio-voice-sound"
+        }
+      ]
+    },
+    "adrian": {
+      "uniqueRepoTreeMatches": 99,
+      "leads": [
+        {
+          "repository": "FluxonLab/Skillry",
+          "revision": "c01a31311810c7badb0d06667dea570b1d5437ac",
+          "path": "plugins/core-operations/skills/06-release-readiness-check/SKILL.md",
+          "tree": "6dc5266225f1e95d2a820b2221847958be0b50a3",
+          "ownedFiles": 10,
+          "licenseFiles": [
+            "plugins/core-operations/skills/06-release-readiness-check/references/gamedev-hotfix/LICENSE",
+            "plugins/core-operations/skills/06-release-readiness-check/references/gamedev-release-checklist/LICENSE",
+            "plugins/core-operations/skills/06-release-readiness-check/references/gamedev-team-release/LICENSE"
+          ],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "FluxonLab/Skillry",
+          "revision": "c01a31311810c7badb0d06667dea570b1d5437ac",
+          "path": "plugins/gaming-interactive-media/skills/29-game-architecture-review/SKILL.md",
+          "tree": "c57ee8927e00fe2aeb450b87368574715a4477ca",
+          "ownedFiles": 15,
+          "licenseFiles": [
+            "plugins/gaming-interactive-media/skills/29-game-architecture-review/references/gamedev-code-review/LICENSE",
+            "plugins/gaming-interactive-media/skills/29-game-architecture-review/references/gamedev-perf-profile/LICENSE",
+            "plugins/gaming-interactive-media/skills/29-game-architecture-review/references/gamedev-team-polish/LICENSE",
+            "plugins/gaming-interactive-media/skills/29-game-architecture-review/references/gamedev-tech-debt/LICENSE"
+          ],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "nguyenpv1980-wq/Project-Aegis",
+          "revision": "f69c6e9219335d1979b8ec9658cc86e0a7a5583a",
+          "path": ".claude/skills/release-readiness-reviewer/SKILL.md",
+          "tree": "6efd89c5d6b77607b53d2030f1b29128836deba4",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "nguyenpv1980-wq/Project-Aegis",
+          "revision": "f69c6e9219335d1979b8ec9658cc86e0a7a5583a",
+          "path": ".claude/skills/resilience-architecture-reviewer/SKILL.md",
+          "tree": "b4233e2fe79478105de3590b03b47e52318ffd54",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "KevinBean/emptyos",
+          "revision": "135b2ef6e29257642a6e7d3018f48b10c4d112b5",
+          "path": ".agent-bus/skills/eos-architecture-review/SKILL.md",
+          "tree": "b0cededa880e318e4f3cfbce030252ee6e0972a7",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "FluxonLab/Skillry",
+          "revision": "c01a31311810c7badb0d06667dea570b1d5437ac",
+          "path": "plugins/core-operations/skills/03-architecture-review/SKILL.md",
+          "tree": "ed143d55e6a353066ea9d71c25269c8df8ede2cd",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "islee23520/lux",
+          "revision": "dd23e9d5699813e5587a0c5378090063297af399",
+          "path": "Skills/skills/architecture/architecture-decision/SKILL.md",
+          "tree": "b3fcc9918b7fb3b59610a56c771f8933fbec74dd",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "game-design"
+        },
+        {
+          "repository": "islee23520/lux",
+          "revision": "dd23e9d5699813e5587a0c5378090063297af399",
+          "path": "Skills/skills/architecture/architecture-review/SKILL.md",
+          "tree": "d6117607f8f0842e2bf5f77af67ca8b8fb9373d4",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "software-engineering"
+        },
+        {
+          "repository": "NDDev-it-com/rldyour-codex",
+          "revision": "9a83476b5bde03cb9fb5bb74953396e55a55f603",
+          "path": "plugins/rldyour-flow/skills/flow-architecture-review/SKILL.md",
+          "tree": "75f8388d9495acc0f3b01fabb65c6b3c1a944356",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "software-engineering"
+        },
+        {
+          "repository": "WangYao-GoGoGo/architecture-agent-skills",
+          "revision": "378d41b6c1afc855ce471285667ab76393898a90",
+          "path": "skills/core/architecture-decision-review/SKILL.md",
+          "tree": "8f6c986984ea7cac58c0483515f81d5202119a5c",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "business"
+        },
+        {
+          "repository": "WangYao-GoGoGo/architecture-agent-skills",
+          "revision": "378d41b6c1afc855ce471285667ab76393898a90",
+          "path": "skills/domains/backend/api-architecture-review/SKILL.md",
+          "tree": "7e349a6018711aad9fe31ece912d96bdecf9732a",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "software-engineering"
+        },
+        {
+          "repository": "WangYao-GoGoGo/architecture-agent-skills",
+          "revision": "378d41b6c1afc855ce471285667ab76393898a90",
+          "path": "skills/domains/data-pipeline/pipeline-architecture-review/SKILL.md",
+          "tree": "63be1e0080cb861878b992b4c54cda1dc63d9d62",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "cloud-devops"
+        }
+      ]
+    },
+    "morgan": {
+      "uniqueRepoTreeMatches": 8,
+      "leads": [
+        {
+          "repository": "nguyenpv1980-wq/Project-Aegis",
+          "revision": "f69c6e9219335d1979b8ec9658cc86e0a7a5583a",
+          "path": ".claude/skills/ai-sdlc-operating-model/SKILL.md",
+          "tree": "8c86c520b8ff8a42ba938bb60c3e20abe2137d39",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "tuanductran/hr-skills",
+          "revision": "078f2fb651f1090e73a8cc6ba96f323f8b00b171",
+          "path": "skills/hr-operating-model/SKILL.md",
+          "tree": "764ecbf5245332d380abd571feb7a37cf3990901",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "ivanshamaev/de-agent-skills",
+          "revision": "75f49e7bf30c9908a0921911755abb6cc6c01f7b",
+          "path": "group_skills/infra_dataops_group_skills/aiops_capacity_planning_agent/SKILL.md",
+          "tree": "9f644e74685cd9c692be39657efdbb0ae3ac0e34",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "kishorkukreja/awesome-supply-chain",
+          "revision": "397d95172e374225574f1fb580c1a77376fff836",
+          "path": "skills/capacity-planning/SKILL.md",
+          "tree": "ed9c79273fbe58725996d171a3a6db24a36fda1e",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "time-productivity"
+        },
+        {
+          "repository": "the-nam-shub/e5-real-skills",
+          "revision": "a5c43bee58a517704f2f82695c1a4863383e8c11",
+          "path": "skills/marketing-budget-and-resource-allocation/SKILL.md",
+          "tree": "031213ff81078e5314ebb736795583643a4750f5",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "finance"
+        },
+        {
+          "repository": "vaquarkhan/data-engineering-agent-skills",
+          "revision": "421ef57e8d42c464b29339193c18dd5bd2946bc2",
+          "path": "skills/data-platform-operating-model-and-service-ownership/SKILL.md",
+          "tree": "2236fc94ed6b35ed25c693316fe5650bcf6e16f8",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "sahiixx/agency-agents",
+          "revision": "6c5afaaa6f9bf38b4666b53ddfde6d1efcd91498",
+          "path": "skills/business-operations-agent/SKILL.md",
+          "tree": "9bbd9df6648ce32071bf6cd487877e7b2b00866a",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": true,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "swaylq/master-skill",
+          "revision": "3dd8a77bcf2d6c415a30e8d2093d3b09823ea136",
+          "path": "prototypes/amazon-operating-model-master/output/SKILL.md",
+          "tree": "1188fe434764749f00f3e216a5e55fbbada00037",
+          "ownedFiles": 10,
+          "licenseFiles": [],
+          "scripts": true,
+          "heuristicDomain": "cloud-devops"
+        }
+      ]
+    },
+    "daniel": {
+      "uniqueRepoTreeMatches": 28,
+      "leads": [
+        {
+          "repository": "tianfh080058-gif/financial-codex-workspace",
+          "revision": "1dc3dc52b8870b9bdce9ed23d4b1814ba0f6dce5",
+          "path": ".agents/skills/vertical-financial-analysis-skill-creator/SKILL.md",
+          "tree": "5a6c204611d8d2c2c734a04c16edb5e96e5c7126",
+          "ownedFiles": 7,
+          "licenseFiles": [
+            ".agents/skills/vertical-financial-analysis-skill-creator/LICENSE.txt"
+          ],
+          "scripts": true,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "tianfh080058-gif/financial-codex-workspace",
+          "revision": "1dc3dc52b8870b9bdce9ed23d4b1814ba0f6dce5",
+          "path": ".agents/skills/vertical-financial-analysis-3-statement-model/SKILL.md",
+          "tree": "68e87df9e99f5e2cd1fbe8132fc593a59b42038b",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "finance"
+        },
+        {
+          "repository": "tianfh080058-gif/financial-codex-workspace",
+          "revision": "1dc3dc52b8870b9bdce9ed23d4b1814ba0f6dce5",
+          "path": ".agents/skills/vertical-financial-analysis-competitive-analysis/SKILL.md",
+          "tree": "abb54a8530d9a567e3e86e20d0b091926642340f",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "finance"
+        },
+        {
+          "repository": "viethahong/business-skills",
+          "revision": "edcc5bff037e05c9b9b41265467c223d40847205",
+          "path": "skills/finance/financial-planning/SKILL.md",
+          "tree": "aac705cbeffeaec42244389c35d5a54b94dae7a3",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "finance"
+        },
+        {
+          "repository": "viethahong/business-skills",
+          "revision": "edcc5bff037e05c9b9b41265467c223d40847205",
+          "path": "skills/finance/unit-economics/SKILL.md",
+          "tree": "03afb6d44a0642f9deeaf6dd31bd8b39c84f8388",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "unclassified"
+        },
+        {
+          "repository": "Autter-dev/agentic-sales-skills",
+          "revision": "ed5191cb340be3100c9c7f33ed54584eea1f7823",
+          "path": "01-preparation/pricing/skills/saas-unit-economics/SKILL.md",
+          "tree": "9a3eb445e79e6732c4ded7d8c10a5ff3343cb658",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "software-engineering"
+        },
+        {
+          "repository": "GoldenZero/skills",
+          "revision": "b831b5d365cf911457a4ccb062a0e72b8b265ba6",
+          "path": "skills/cash-flow-variance-analysis/SKILL.md",
+          "tree": "e116f0eee10c7a7f8edbe632ed9910a1c4aec612",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "analytics"
+        },
+        {
+          "repository": "alexclowe/awesome-copilot-cowork-plugins",
+          "revision": "0034e15501791eb8702263d4fa709da7f3326893",
+          "path": "financial-advisor/skills/financial-planning/SKILL.md",
+          "tree": "3f77168c6d5ec4eb80ef671012e83b8698f664f0",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "finance"
+        },
+        {
+          "repository": "alexclowe/awesome-copilot-cowork-plugins",
+          "revision": "0034e15501791eb8702263d4fa709da7f3326893",
+          "path": "finops-practitioner/skills/ai-unit-economics/SKILL.md",
+          "tree": "c4137bfe60a6933ad6b00661822860555407d861",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "d-wwei/openclaw-financial-services",
+          "revision": "377ef57edf89277df06a2ff67dce09b40330423b",
+          "path": "skills/fsi-pe-cmd-unit-economics/SKILL.md",
+          "tree": "af962aaba659a953550d4874132333582916182e",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "unclassified"
+        },
+        {
+          "repository": "d-wwei/openclaw-financial-services",
+          "revision": "377ef57edf89277df06a2ff67dce09b40330423b",
+          "path": "skills/fsi-pe-unit-economics-analysis/SKILL.md",
+          "tree": "3e48de1cb0e4fb4103abc042eb4e29922752047f",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "unclassified"
+        },
+        {
+          "repository": "Deepleaper/leaper-agent",
+          "revision": "0a986ec254e29bbf8a45087078ab835439c9a438",
+          "path": "skills/skills/L2-role/cfo-financial-modeling/SKILL.md",
+          "tree": "9c49a6a9c34527cc610ced452291690edb9b9fa9",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "finance"
+        }
+      ]
+    },
+    "samira": {
+      "uniqueRepoTreeMatches": 40,
+      "leads": [
+        {
+          "repository": "judicialmind/legal-skills",
+          "revision": "916ec5a4328a893cc57b4e0ecb9958b761901ca1",
+          "path": "skills/due-diligence/SKILL.md",
+          "tree": "59fa181a64699ded6db7c40544ff6aafd8b454ca",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "unclassified"
+        },
+        {
+          "repository": "langcare/langcare-mcp-fhir",
+          "revision": "430598bb5a76619ef55fa34fb1fd90c65f3d4783",
+          "path": "skills/core/medication-management/opioid-risk-assessment/SKILL.md",
+          "tree": "1c4b6b97aad6d4d8ee27a88c9879aecf289c9a51",
+          "ownedFiles": 4,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "unclassified"
+        },
+        {
+          "repository": "chibus0368-pixel/om-analyzer",
+          "revision": "7ca65f32d606df48953f98a75b09fe0b66707c9d",
+          "path": "skills/climate-risk-assessment/SKILL.md",
+          "tree": "c451d8c479c5e7ad715924a7b79a76b483f3085f",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "finance"
+        },
+        {
+          "repository": "KirKruglov/claude-skills-kit",
+          "revision": "ff752e38891fe54389be1d70a33962f9701ce260",
+          "path": "skills/project-management/project-management-kit/generate-risk-register/SKILL.md",
+          "tree": "3f9c0c8af38b2073a61e4575fc0156bea9bf4980",
+          "ownedFiles": 5,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "planning"
+        },
+        {
+          "repository": "langcare/langcare-mcp-fhir",
+          "revision": "430598bb5a76619ef55fa34fb1fd90c65f3d4783",
+          "path": "skills/core/clinical-decision-support/cardiovascular-risk-assessment/SKILL.md",
+          "tree": "ac36c70449948e7e6f4a90195a9fc41e59d43577",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "unclassified"
+        },
+        {
+          "repository": "langcare/langcare-mcp-fhir",
+          "revision": "430598bb5a76619ef55fa34fb1fd90c65f3d4783",
+          "path": "skills/core/clinical-decision-support/fall-risk-assessment/SKILL.md",
+          "tree": "6d0dc42c4d54d0feb026cbab036b19aa50bd74c6",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "medicine"
+        },
+        {
+          "repository": "langcare/langcare-mcp-fhir",
+          "revision": "430598bb5a76619ef55fa34fb1fd90c65f3d4783",
+          "path": "skills/core/clinical-decision-support/vte-risk-assessment/SKILL.md",
+          "tree": "41bfe75ddc042182f463b5d2b3c5f8802ec1f188",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "medicine"
+        },
+        {
+          "repository": "mariourquia/cre-skills-plugin",
+          "revision": "e4597f1805d590629e68b6be045b3a37a6328136",
+          "path": "src/skills/climate-risk-assessment/SKILL.md",
+          "tree": "b0afec1ffba16f0b838314df948d0183f5044666",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "finance"
+        },
+        {
+          "repository": "s977043/river-review",
+          "revision": "46476ad0437868329cd62ca339e599492396b725",
+          "path": "plugin-dist/river-review/skills/upstream/architecture-risk-register/SKILL.md",
+          "tree": "7a01ab29e141e69bbabf34716d5f056f4d1f7794",
+          "ownedFiles": 3,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "tuanductran/hr-skills",
+          "revision": "078f2fb651f1090e73a8cc6ba96f323f8b00b171",
+          "path": "skills/hr-risk-management/SKILL.md",
+          "tree": "5c7f649c2ac29d63b45d8d81083cbfe7fd93fad8",
+          "ownedFiles": 5,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": null
+        },
+        {
+          "repository": "GoldenZero/skills",
+          "revision": "b831b5d365cf911457a4ccb062a0e72b8b265ba6",
+          "path": "skills/internal-control-effectiveness/SKILL.md",
+          "tree": "992c9f1cc98c8d6987f89bb56a5f3503056816de",
+          "ownedFiles": 2,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "finance"
+        },
+        {
+          "repository": "alexclowe/awesome-copilot-cowork-plugins",
+          "revision": "0034e15501791eb8702263d4fa709da7f3326893",
+          "path": "therapist/skills/suicide-risk-assessment-protocol/SKILL.md",
+          "tree": "96bce6fa1f12ceaa4fe92d3265ecd498cadc51c3",
+          "ownedFiles": 1,
+          "licenseFiles": [],
+          "scripts": false,
+          "heuristicDomain": "software-engineering"
+        }
+      ]
+    }
+  },
+  "disposition": "Leads only; inspect full pinned packages, rights, dependencies, capability fit and conflicting methods before importing. No automatic activation."
+}
