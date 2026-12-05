@@ -20,3 +20,5 @@ jobs:
       - run: npm run check
       - name: README local navigation
         run: python3 -B skills/maintenance/repository-readme-architect/1.0.0/scripts/check_readme.py --root . --readme README.md
+      - name: README Gold profile mechanical gates
+        run: python3 -B skills/maintenance/repository-readme-architect/1.0.0/scripts/profile_acceptance.py --root . --readme README.md --contract docs/readme-profile.json --profile gold
