@@ -43,6 +43,113 @@
       ],
       "executable": false,
       "qualification": "Imported upstream release; boardroom behavior NOT_RUN"
+    },
+    {
+      "id": "meddpicc-opportunity-assurance",
+      "version": "0.2.0",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "65a809cb3ddb41de70672c7528be56c94d5a803f",
+      "sourceRef": "Skillz registry/authored-skills-index.json; v0.2.0 handoff review",
+      "license": "MIT",
+      "path": "skills/packages/meddpicc-opportunity-assurance/0.2.0",
+      "entrypoints": [
+        "SKILL.md",
+        "qualification-protocol.md",
+        "references/advanced-practice.md"
+      ],
+      "files": [
+        {
+          "path": "CHANGELOG.md",
+          "gitBlobSha1": "57dccc70c4f109385c92af9afa5b08c74ea09eda"
+        },
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "023abdb34298b27580d1d303084aca942050585e"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "c1ab2990fa71d29283a5cba21ec012e443a48c28"
+        },
+        {
+          "path": "examples/acceptance.md",
+          "gitBlobSha1": "8f83fd2d71b5b929d0f1deef18a57a1d85b489d0"
+        },
+        {
+          "path": "qualification-protocol.md",
+          "gitBlobSha1": "c3f01e8fb93a55b07738080d7ec2820298b8b59a"
+        },
+        {
+          "path": "references/advanced-practice.md",
+          "gitBlobSha1": "47fede6cf89c8c9fbc210cdfd28bbe6bcd4eb84b"
+        }
+      ],
+      "capabilities": [
+        "complex B2B buying evidence, qualification, forecast challenge"
+      ],
+      "executable": false,
+      "qualification": "Upstream needs re-review; boardroom runtime advisory candidate; behavior NOT_RUN"
+    },
+    {
+      "id": "statement-variance-reviewer",
+      "version": "1.1.0",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "ab9d51c34bef67904a8319fc691815ca5b0e3fec",
+      "sourceRef": "https://github.com/Knapp-Kevin/skillz/pull/748",
+      "license": "MIT",
+      "path": "skills/packages/statement-variance-reviewer/1.1.0",
+      "entrypoints": [
+        "SKILL.md"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "023abdb34298b27580d1d303084aca942050585e"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "d2ba7039ff1462ac9bcb9854cc57d11f4c4b1fd3"
+        },
+        {
+          "path": "examples/acceptance.md",
+          "gitBlobSha1": "b8d2c0fa2ec15b2936c8770b3fd285b6391e4deb"
+        }
+      ],
+      "capabilities": [
+        "reconciled statement variance and financial evidence"
+      ],
+      "executable": false,
+      "qualification": "Upstream needs re-review; boardroom runtime advisory candidate; behavior NOT_RUN"
+    },
+    {
+      "id": "connector-capability-risk-review",
+      "version": "1.2.0",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "28dfce26c49fb81cdae743f1abb6513ec419a6a1",
+      "sourceRef": "https://github.com/Knapp-Kevin/skillz/pull/747",
+      "license": "MIT",
+      "path": "skills/packages/connector-capability-risk-review/1.2.0",
+      "entrypoints": [
+        "SKILL.md"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "023abdb34298b27580d1d303084aca942050585e"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "37f9303c79ca56a350073633492e1cda8eac8f91"
+        },
+        {
+          "path": "examples/synthetic-cases.md",
+          "gitBlobSha1": "2ca929e523a2b9b29e85479d73408378e379b03c"
+        }
+      ],
+      "capabilities": [
+        "connector scope, trust boundary, capability risk"
+      ],
+      "executable": false,
+      "qualification": "Upstream needs re-review; boardroom runtime advisory candidate; behavior NOT_RUN"
     }
   ]
 }
