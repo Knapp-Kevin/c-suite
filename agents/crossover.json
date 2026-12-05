@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "agents": {
+    "alex": [
+      {
+        "id": "statement-variance-reviewer",
+        "version": "1.1.0",
+        "sourceTree": "ab9d51c34bef67904a8319fc691815ca5b0e3fec",
+        "reason": "Understand financial constraints in portfolio decisions"
+      },
+      {
+        "id": "claim-evidence-adjudicator",
+        "version": "1.2.2",
+        "sourceTree": "ad2a2224df7f1a213a579a50b42b75250d9500f7",
+        "reason": "Challenge load-bearing strategic claims"
+      },
+      {
+        "id": "research-methods-appraiser",
+        "version": "1.1.0",
+        "sourceTree": "f03e113314fc80052ba992f4536578cf1c22216e",
+        "reason": "Assess decision evidence"
+      },
+      {
+        "id": "gtm-positioning-advisor",
+        "version": "0.1.0",
+        "sourceTree": "56cfbace7152905d3adabcb4c0ed6ed20cf8133d",
+        "reason": "Evaluate market strategy"
+      },
+      {
+        "id": "connector-capability-risk-review",
+        "version": "1.2.0",
+        "sourceTree": "28dfce26c49fb81cdae743f1abb6513ec419a6a1",
+        "reason": "Understand technical governance constraints"
+      }
+    ],
+    "marcus": [
+      {
+        "id": "gtm-positioning-advisor",
+        "version": "0.1.0",
+        "sourceTree": "56cfbace7152905d3adabcb4c0ed6ed20cf8133d",
+        "reason": "Align offers with buyer positioning"
+      },
+      {
+        "id": "statement-variance-reviewer",
+        "version": "1.1.0",
+        "sourceTree": "ab9d51c34bef67904a8319fc691815ca5b0e3fec",
+        "reason": "Understand commercial economics without owning financial controls"
+      },
+      {
+        "id": "decision-tradeoff-workbench",
+        "version": "1.2.1",
+        "sourceTree": "40ae4ae5cbf3ec9be4c77c2ad0169ec72b8c758a",
+        "reason": "Compare sales investment alternatives"
+      },
+      {
+        "id": "research-methods-appraiser",
+        "version": "1.1.0",
+        "sourceTree": "f03e113314fc80052ba992f4536578cf1c22216e",
+        "reason": "Test buyer evidence and segmentation"
+      }
+    ],
+    "priya": [
+      {
+        "id": "gtm-positioning-advisor",
+        "version": "0.1.0",
+        "sourceTree": "56cfbace7152905d3adabcb4c0ed6ed20cf8133d",
+        "reason": "Connect acquisition hypotheses with market positioning"
+      },
+      {
+        "id": "first-run-experience-validator",
+        "version": "1.0.0",
+        "sourceTree": "b9f52dff3052d090367cc8773a4f4c262a73ffe2",
+        "reason": "Understand activation and adoption"
+      },
+      {
+        "id": "claim-evidence-adjudicator",
+        "version": "1.2.2",
+        "sourceTree": "ad2a2224df7f1a213a579a50b42b75250d9500f7",
+        "reason": "Challenge causal growth claims"
+      },
+      {
+        "id": "decision-tradeoff-workbench",
+        "version": "1.2.1",
+        "sourceTree": "40ae4ae5cbf3ec9be4c77c2ad0169ec72b8c758a",
+        "reason": "Compare experiments and resource allocation"
+      }
+    ],
+    "elena": [
+      {
+        "id": "research-methods-appraiser",
+        "version": "1.1.0",
+        "sourceTree": "f03e113314fc80052ba992f4536578cf1c22216e",
+        "reason": "Assess market research"
+      },
+      {
+        "id": "meddpicc-opportunity-assurance",
+        "version": "0.2.0",
+        "sourceTree": "65a809cb3ddb41de70672c7528be56c94d5a803f",
+        "reason": "Understand sales buying evidence"
+      },
+      {
+        "id": "claim-evidence-adjudicator",
+        "version": "1.2.2",
+        "sourceTree": "ad2a2224df7f1a213a579a50b42b75250d9500f7",
+        "reason": "Challenge marketing claims"
+      },
+      {
+        "id": "first-run-experience-validator",
+        "version": "1.0.0",
+        "sourceTree": "b9f52dff3052d090367cc8773a4f4c262a73ffe2",
+        "reason": "Align messaging with actual onboarding outcomes"
+      }
+    ],
+    "nadia": [
+      {
+        "id": "research-methods-appraiser",
+        "version": "1.1.0",
+        "sourceTree": "f03e113314fc80052ba992f4536578cf1c22216e",
+        "reason": "Design product discovery and validation"
+      },
+      {
+        "id": "gtm-positioning-advisor",
+        "version": "0.1.0",
+        "sourceTree": "56cfbace7152905d3adabcb4c0ed6ed20cf8133d",
+        "reason": "Understand product-market positioning"
+      },
+      {
+        "id": "statement-variance-reviewer",
+        "version": "1.1.0",
+        "sourceTree": "ab9d51c34bef67904a8319fc691815ca5b0e3fec",
+        "reason": "Understand product investment economics"
+      },
+      {
+        "id": "connector-capability-risk-review",
+        "version": "1.2.0",
+        "sourceTree": "28dfce26c49fb81cdae743f1abb6513ec419a6a1",
+        "reason": "Evaluate technical and integration constraints"
+      }
+    ],
+    "adrian": [
+      {
+        "id": "decision-tradeoff-workbench",
+        "version": "1.2.1",
+        "sourceTree": "40ae4ae5cbf3ec9be4c77c2ad0169ec72b8c758a",
+        "reason": "Compare technical investments and architecture options"
+      },
+      {
+        "id": "first-run-experience-validator",
+        "version": "1.0.0",
+        "sourceTree": "b9f52dff3052d090367cc8773a4f4c262a73ffe2",
+        "reason": "Connect delivery with actual first value"
+      },
+      {
+        "id": "statement-variance-reviewer",
+        "version": "1.1.0",
+        "sourceTree": "ab9d51c34bef67904a8319fc691815ca5b0e3fec",
+        "reason": "Understand technical cost evidence"
+      },
+      {
+        "id": "claim-evidence-adjudicator",
+        "version": "1.2.2",
+        "sourceTree": "ad2a2224df7f1a213a579a50b42b75250d9500f7",
+        "reason": "Challenge technical and vendor claims"
+      }
+    ],
+    "morgan": [
+      {
+        "id": "decision-tradeoff-workbench",
+        "version": "1.2.1",
+        "sourceTree": "40ae4ae5cbf3ec9be4c77c2ad0169ec72b8c758a",
+        "reason": "Compare operating and capacity alternatives"
+      },
+      {
+        "id": "statement-variance-reviewer",
+        "version": "1.1.0",
+        "sourceTree": "ab9d51c34bef67904a8319fc691815ca5b0e3fec",
+        "reason": "Understand operating financial variance"
+      },
+      {
+        "id": "first-run-experience-validator",
+        "version": "1.0.0",
+        "sourceTree": "b9f52dff3052d090367cc8773a4f4c262a73ffe2",
+        "reason": "Evaluate process and onboarding outcomes"
+      },
+      {
+        "id": "connector-capability-risk-review",
+        "version": "1.2.0",
+        "sourceTree": "28dfce26c49fb81cdae743f1abb6513ec419a6a1",
+        "reason": "Understand operational technology boundaries"
+      }
+    ],
+    "daniel": [
+      {
+        "id": "decision-tradeoff-workbench",
+        "version": "1.2.1",
+        "sourceTree": "40ae4ae5cbf3ec9be4c77c2ad0169ec72b8c758a",
+        "reason": "Compare capital allocation alternatives"
+      },
+      {
+        "id": "meddpicc-opportunity-assurance",
+        "version": "0.2.0",
+        "sourceTree": "65a809cb3ddb41de70672c7528be56c94d5a803f",
+        "reason": "Challenge revenue forecast assumptions"
+      },
+      {
+        "id": "research-methods-appraiser",
+        "version": "1.1.0",
+        "sourceTree": "f03e113314fc80052ba992f4536578cf1c22216e",
+        "reason": "Evaluate financial evidence quality"
+      },
+      {
+        "id": "claim-evidence-adjudicator",
+        "version": "1.2.2",
+        "sourceTree": "ad2a2224df7f1a213a579a50b42b75250d9500f7",
+        "reason": "Challenge unsupported financial claims"
+      }
+    ],
+    "samira": [
+      {
+        "id": "research-methods-appraiser",
+        "version": "1.1.0",
+        "sourceTree": "f03e113314fc80052ba992f4536578cf1c22216e",
+        "reason": "Evaluate assurance and audit evidence"
+      },
+      {
+        "id": "decision-tradeoff-workbench",
+        "version": "1.2.1",
+        "sourceTree": "40ae4ae5cbf3ec9be4c77c2ad0169ec72b8c758a",
+        "reason": "Compare risk responses"
+      },
+      {
+        "id": "statement-variance-reviewer",
+        "version": "1.1.0",
+        "sourceTree": "ab9d51c34bef67904a8319fc691815ca5b0e3fec",
+        "reason": "Understand financial control evidence"
+      },
+      {
+        "id": "first-run-experience-validator",
+        "version": "1.0.0",
+        "sourceTree": "b9f52dff3052d090367cc8773a4f4c262a73ffe2",
+        "reason": "Assess release and adoption evidence"
+      }
+    ]
+  }
+}

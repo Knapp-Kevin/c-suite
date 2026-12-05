@@ -12,6 +12,8 @@ async function list(root,dir=root){let files=[];for(const e of await readdir(dir
 export async function loadLibrary(root){
  const registry=await json(resolve(root,'skills/registry.json')),stacks=await json(resolve(root,'agents/stacks.json'));
  if(registry.schemaVersion!==1||stacks.schemaVersion!==1)throw Error('Unsupported manifest');
+ const crossover=await json(resolve(root,'agents/crossover.json'));
+ if(crossover.schemaVersion!==1||!crossover.agents||Object.keys(crossover.agents).sort().join(',')!==Object.keys(stacks.agents).sort().join(','))throw Error('Invalid crossover index');
  const integrity=await json(resolve(root,'agents/integrity.json'));
  if(integrity.schemaVersion!==1)throw Error('Unsupported agent integrity manifest');
  const packages=new Map(),agents=new Map();
@@ -40,16 +42,21 @@ export async function loadLibrary(root){
   if(meta.id!==id||gitBlob(Buffer.from(core,'utf8'))!==integrity.agents[id]?.coreGitBlobSha1||core.length!==meta.coreChars||!core.startsWith('BEGIN AGENT CONFIGURATION\n')||!core.endsWith('END AGENT CONFIGURATION\n'))throw Error('Core integrity mismatch: '+id);
   const skills=refs.map(r=>{const p=packages.get(r.id+'@'+r.version);if(!p||p.sourceTree!==r.sourceTree)throw Error('Unpinned skill');return p});
   if(new Set(skills.map(p=>p.id)).size!==skills.length)throw Error('Duplicate active skill');
-  agents.set(id,{...meta,core,coreDigest:sha256(core),skills,portraitGitBlobSha1:integrity.agents[id].portraitGitBlobSha1});
+  const refsCross=crossover.agents[id];
+  if(!Array.isArray(refsCross)||refsCross.length>64)throw Error('Invalid crossover list');
+  const crossoverSkills=refsCross.map(r=>{const p=packages.get(r.id+'@'+r.version);if(!p||p.sourceTree!==r.sourceTree||typeof r.reason!=='string'||!r.reason.trim()||r.reason.length>240)throw Error('Unpinned crossover skill');return {...p,crossoverReason:r.reason}});
+  if(new Set([...skills,...crossoverSkills].map(p=>p.id)).size!==skills.length+crossoverSkills.length)throw Error('Duplicate core/crossover skill');
+  agents.set(id,{...meta,core,coreDigest:sha256(core),skills,crossoverSkills,portraitGitBlobSha1:integrity.agents[id].portraitGitBlobSha1});
  }
  if(!agents.has('alex')||agents.size!==9)throw Error('Incomplete board');
  return {agents,packages};
 }
+export const availableMethods=agent=>[...agent.skills,...(agent.crossoverSkills??[])];
 export function preference(agent,p){
  if(p==null)return null;
  const keys=['schema_version','skill_id','base_skill_version','base_package_tree_sha1','scope','preferences'];
  if(typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==keys.length||keys.some(k=>!Object.hasOwn(p,k)))throw Error('Invalid preference schema');
- const s=agent.skills.find(x=>x.id===p.skill_id);
+ const s=availableMethods(agent).find(x=>x.id===p.skill_id);
  if(!s||!Object.keys(s.preferenceOptions).length||p.schema_version!==1||p.base_skill_version!==s.version||p.base_package_tree_sha1!==s.sourceTree||p.scope!=='user-local')throw Error('Unbound preference');
  const v=p.preferences;
  if(!v||typeof v!=='object'||Array.isArray(v)||Object.entries(v).some(([k,x])=>!Object.hasOwn(s.preferenceOptions,k)||!s.preferenceOptions[k].includes(x)))throw Error('Unsafe preference');
@@ -57,12 +64,12 @@ export function preference(agent,p){
 }
 export function preferenceSet(agent,overlays){
  const values=overlays==null?[]:Array.isArray(overlays)?overlays:[overlays];
- if(values.length>agent.skills.length||values.some(v=>v==null))throw Error('Invalid preference set');
+ if(values.length>availableMethods(agent).length||values.some(v=>v==null))throw Error('Invalid preference set');
  const p=values.map(v=>preference(agent,v)).sort((a,b)=>a.skill.localeCompare(b.skill));
  if(new Set(p.map(x=>x.skill)).size!==p.length)throw Error('Duplicate skill preference');
  return p;
 }
-export function receipt(agent,pref,skills=agent.skills){return {agentId:agent.id,personaVersion:agent.version,personaSha256:agent.coreDigest,skills:skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,promptSha256:s.digest})),availableSkills:agent.skills.map(s=>s.id),preferenceDigest:sha256(JSON.stringify(pref??[])),preferencePersistence:'NOT_SAVED',authority:'advisory-only'}}
+export function receipt(agent,pref,skills=agent.skills){return {agentId:agent.id,personaVersion:agent.version,personaSha256:agent.coreDigest,skills:skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,promptSha256:s.digest})),availableSkills:availableMethods(agent).map(s=>s.id),coreSkills:agent.skills.map(s=>s.id),crossoverSkills:skills.filter(s=>!agent.skills.some(c=>c.id===s.id)).map(s=>s.id),preferenceDigest:sha256(JSON.stringify(pref??[])),preferencePersistence:'NOT_SAVED',authority:'advisory-only'}}
 export function validateTrial(t){
  const b=t?.baseline,c=t?.candidate;
  if(!['canonical','preference'].includes(t?.lane)||!['NOT_RUN','OBSERVED'].includes(t.state)||!t.caseId||!t.model||!t.harnessVersion||!Array.isArray(t.criteria)||!t.criteria.length||!b||!c||![b.tree,c.tree].every(x=>/^[a-f0-9]{40}$/.test(x))||![b.preferenceDigest,c.preferenceDigest].every(x=>typeof x==='string'))throw Error('Invalid trial');

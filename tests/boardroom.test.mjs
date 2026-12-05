@@ -78,7 +78,7 @@ test('explicit method selection preserves full persona, scoped preference and ac
   assert.ok(!x.messages[0].content.includes('PINNED SKILL '+excluded.id+'@'));
   return {text:'draft'};
  });
- assert.equal(r.calls,1);assert.deepEqual(r.receipts[0].skills.map(s=>s.id),[chosen.id]);assert.deepEqual(r.receipts[0].availableSkills,a.skills.map(s=>s.id));assert.equal(r.receipts[0].skillSelection,'principal-selected');assert.ok(r.receipts[0].promptBytes>0);
+ assert.equal(r.calls,1);assert.deepEqual(r.receipts[0].skills.map(s=>s.id),[chosen.id]);assert.deepEqual(r.receipts[0].availableSkills,[...a.skills,...a.crossoverSkills].map(s=>s.id));assert.equal(r.receipts[0].skillSelection,'principal-selected');assert.ok(r.receipts[0].promptBytes>0);
  for(const ids of [[],[chosen.id,chosen.id],['foreign-skill'],null])await assert.rejects(invoke({...input,skillIds:ids},async()=>{throw Error('must not call')}),/Invalid skill selection/);
  await assert.rejects(invoke({...input,mode:'chair',skillIds:[chosen.id]},async()=>{throw Error('must not call')}),/direct-only/);
 });
@@ -109,4 +109,31 @@ test('excluded preferences never enter a narrowed prompt or its applied preferen
  });
  assert.notEqual(full.receipts[0].preferenceDigest,narrowed.receipts[0].preferenceDigest);
  assert.ok(full.receipts[0].promptBytes>narrowed.receipts[0].promptBytes);
+});
+
+test('crossover index is pinned for all nine officers and default does not load it',async()=>{
+ for(const a of library.agents.values()){assert.ok(a.crossoverSkills.length>=3);assert.equal(new Set([...a.skills,...a.crossoverSkills].map(s=>s.id)).size,a.skills.length+a.crossoverSkills.length)}
+ const a=library.agents.get('daniel'),cross=a.crossoverSkills.find(s=>s.id==='meddpicc-opportunity-assurance');
+ const r=await invoke({...input,agentId:'daniel'},async x=>{assert.ok(!x.messages[0].content.includes('PINNED SKILL '+cross.id+'@'));return {text:'core'}});
+ assert.deepEqual(r.receipts[0].crossoverSkills,[]);
+ const q=await invoke({...input,agentId:'daniel',skillIds:[a.skills[0].id,cross.id]},async x=>{assert.ok(x.messages[0].content.includes(cross.content));assert.ok(x.messages[0].content.includes(a.core));return {text:'cross'}});
+ assert.deepEqual(q.receipts[0].crossoverSkills,[cross.id]);assert.equal(q.receipts[0].skills.length,2);
+});
+test('indexed direct route uses metadata only, then complete selected methods, bounded calls and fail-closed selection',async()=>{
+ const a=library.agents.get('daniel'),cross=a.crossoverSkills.find(s=>s.id==='meddpicc-opportunity-assurance');let calls=0;
+ const request={...input,agentId:'daniel',skillMode:'indexed'};
+ const r=await invoke(request,async x=>{
+  calls++;assert.equal(x.freeOnly,true);
+  if(calls===1){assert.match(x.messages[0].content,/Index:/);assert.ok(!x.messages[0].content.includes(a.core));assert.ok(!x.messages[0].content.includes(cross.content));return {text:JSON.stringify({skillIds:[a.skills[0].id,cross.id]})}}
+  assert.ok(x.messages[0].content.includes(a.core));assert.ok(x.messages[0].content.includes(cross.content));return {text:'qualified revenue assumption'};
+ });
+ assert.equal(r.calls,2);assert.equal(r.routing.status,'SELECTED');assert.deepEqual(r.receipts[0].crossoverSkills,[cross.id]);assert.equal(r.receipts[0].skillSelection,'indexed-selected');
+ const bad=await invoke(request,async()=>({text:'{"skillIds":["unindexed"]}'}));assert.equal(bad.calls,1);assert.equal(bad.results.length,0);assert.equal(bad.errors[0].phase,'skill-route');
+ const neutral=await invoke(request,async x=>x.maxTokens===350?{text:'{"skillIds":null}'}:{text:'core'});
+ assert.equal(neutral.calls,2);assert.equal(neutral.receipts[0].skillSelection,'indexed-core');assert.deepEqual(neutral.receipts[0].crossoverSkills,[]);
+});
+test('CEO may request a pinned crossover but cannot activate an unindexed method',()=>{
+ const plan=parsePlan(JSON.stringify({delegates:[{id:'daniel',question:'Challenge revenue forecast',skillIds:['meddpicc-opportunity-assurance']}]}),library);
+ assert.deepEqual(plan[0].skillIds,['meddpicc-opportunity-assurance']);
+ assert.throws(()=>parsePlan(JSON.stringify({delegates:[{id:'daniel',question:'x',skillIds:['sandler-conversation-strategist']}]}),library),/Invalid CEO skill selection/);
 });

@@ -21,7 +21,7 @@ test('browser bootstrap, price display, submission and reset regression (DOM fix
  const calls=[];
  const fetch=async(path,options)=>{
   calls.push({path,options});
-  return {ok:true,json:async()=>path==='/api/config'?{agents:[{id:'alex',name:'Alex Mercer',role:'CEO',version:'1',skills:[{id:'decision-record',version:'1',preferenceOptions:{}},{id:'tradeoff',version:'1',preferenceOptions:{}}]},{id:'elena',name:'Elena Brooks',role:'CMO',version:'1',skills:[]}],allowPaid:true,hasKey:true}:path==='/api/models'?{models:[free,paid]}:{results:[{id:'alex',text:'fixture reply',assignment:'Fixture question',receipt:{phase:'response',actualModel:free.id}}],receipts:[],errors:[],calls:1}};
+  return {ok:true,json:async()=>path==='/api/config'?{agents:[{id:'alex',name:'Alex Mercer',role:'CEO',version:'1',skills:[{id:'decision-record',version:'1',preferenceOptions:{}},{id:'tradeoff',version:'1',preferenceOptions:{}}],crossoverSkills:[{id:'market',version:'1',preferenceOptions:{}}]},{id:'elena',name:'Elena Brooks',role:'CMO',version:'1',skills:[]}],allowPaid:true,hasKey:true}:path==='/api/models'?{models:[free,paid]}:{results:[{id:'alex',text:'fixture reply',assignment:'Fixture question',receipt:{phase:'response',actualModel:free.id}}],receipts:[],errors:[],calls:1}};
  };
  // Execute trusted checked-in browser source with isolated DOM/network fixtures.
  // The separate node --check gate validates actual module grammar.
@@ -34,6 +34,8 @@ test('browser bootstrap, price display, submission and reset regression (DOM fix
  assert.match($('model').children[1].textContent,/USD 1\.00 \/ 2\.00 per M input\/output tokens/);
  $('org').value='Fixture Co';$('apply').onclick();
  assert.equal(state.org.name,'Fixture Co');assert.equal($('send').disabled,false);
+ assert.ok($('skillChoice').children.some(x=>x.value==='market'&&x.textContent.startsWith('Crossover')));
+ $('skillChoice').value='@indexed';$('skillChoice').onchange();assert.match($('hint').textContent,/two inference calls/);
  $('skillChoice').value='decision-record';$('skillChoice').onchange();
  $('prompt').value='Fixture question';await $('form').onsubmit({preventDefault(){}});
  assert.equal(calls.filter(x=>x.path==='/api/meeting').length,1);
