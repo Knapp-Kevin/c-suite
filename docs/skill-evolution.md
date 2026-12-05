@@ -31,6 +31,12 @@ Do not send private transcripts or preferences to upstream feedback issues. A ge
 
 ## Installed candidate methods
 
-The [runtime registry](../skills/registry.json) is the canonical inventory. Seven Skillz-authored advisory packages and one external positioning adaptation are included; every officer has at least one pinned additional package. The external [GTM Positioning Advisor](../skills/packages/gtm-positioning-advisor/0.1.0/SKILL.md) preserves its original upstream packet, provenance, MIT license, corrected method, evolution contract, preference schema and negative cases.
+The [runtime registry](../skills/registry.json) is the canonical inventory. Ten Skillz-authored advisory packages and one external positioning adaptation are included; every officer has at least one pinned additional package. The external [GTM Positioning Advisor](../skills/packages/gtm-positioning-advisor/0.1.0/SKILL.md) preserves its original upstream packet, provenance, MIT license, corrected method, evolution contract, preference schema and negative cases.
 
 The full [README Architect maintenance package](../skills/maintenance/repository-readme-architect/1.0.0/SKILL.md) is kept outside the runtime. Other skill candidates remain discovery leads until the relevant package-level review supports their intake.
+
+### Executive specialization expansion
+
+Marcus receives Sandler Conversation Strategist (buyer evidence, ethical discovery and proposal readiness); Samira receives Claim Evidence Adjudicator (contested claims and evidence independence); Nadia receives First-Run Experience Validator (first value and adoption evidence). Full original package trees, MIT notices and required advisory references are retained. The runtime applies the canonical/preference closeout distinction to every skill; only Claim Evidence Adjudicator of these three exposes a permitted overlay (`ledger-order`). No inferred preferences or scripts are executed. Live behavior is NOT_RUN.
+
+External comparator: [sales-forecast at pinned revision](https://github.com/Autter-dev/agentic-sales-skills/blob/ed5191cb340be3100c9c7f33ed54584eea1f7823/05-sales-leadership/skills/sales-forecast/SKILL.md), existing G1–G3 lead. MIT root license inspected. HOLD unchanged: fixed stage probability bands and a 30% concentration flag lack calibration evidence; no original probability is treated as a canonical fact. A distinct licensed adaptation may use evidence-calibrated scenarios, mutually exclusive deal counts and explicit uncertainty, after full package review. No external package was imported in this pass.

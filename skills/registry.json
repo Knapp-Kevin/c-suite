@@ -340,6 +340,157 @@
       ],
       "executable": false,
       "qualification": "Source-adapted candidate; boardroom paired trials NOT_RUN"
+    },
+    {
+      "id": "sandler-conversation-strategist",
+      "version": "0.2.0",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "0de2fdc88f7f703bd53c2687ea82d33e5892dd79",
+      "sourceRef": "https://api.github.com/repos/Knapp-Kevin/skillz/git/trees/0de2fdc88f7f703bd53c2687ea82d33e5892dd79",
+      "license": "MIT",
+      "path": "skills/packages/sandler-conversation-strategist/0.2.0",
+      "entrypoints": [
+        "SKILL.md",
+        "conversation-protocol.md",
+        "references/advanced-practice.md"
+      ],
+      "capabilities": [
+        "buyer-centered sales conversation strategy, revenue leadership coaching and proposal readiness"
+      ],
+      "executable": false,
+      "qualification": "Exact whole-package source import; boardroom behavior NOT_RUN; no tool execution",
+      "files": [
+        {
+          "path": "CHANGELOG.md",
+          "gitBlobSha1": "2ff8748030491bc3ea6a7f3a9592b1a8574bc750"
+        },
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "023abdb34298b27580d1d303084aca942050585e"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "4bab4ca1f5ac1a184ed4f38bb3f87d1fb5479ed6"
+        },
+        {
+          "path": "conversation-protocol.md",
+          "gitBlobSha1": "973e00380f39441b179d66e4123451e92e0e7d00"
+        },
+        {
+          "path": "examples/acceptance.md",
+          "gitBlobSha1": "0d0a6ede8abc4a1879f03a9d13b0e23c258d6d56"
+        },
+        {
+          "path": "references/advanced-practice.md",
+          "gitBlobSha1": "196ae377654c3e56644181fdcbdf5ce1e9f6e008"
+        }
+      ]
+    },
+    {
+      "id": "claim-evidence-adjudicator",
+      "version": "1.2.2",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "ad2a2224df7f1a213a579a50b42b75250d9500f7",
+      "sourceRef": "https://api.github.com/repos/Knapp-Kevin/skillz/git/trees/ad2a2224df7f1a213a579a50b42b75250d9500f7",
+      "license": "MIT",
+      "path": "skills/packages/claim-evidence-adjudicator/1.2.2",
+      "entrypoints": [
+        "SKILL.md",
+        "preferences/README.md"
+      ],
+      "capabilities": [
+        "contested claims, falsification and evidence lineage; manual supplied-evidence route only"
+      ],
+      "executable": false,
+      "qualification": "Exact whole-package source import; boardroom behavior NOT_RUN; no tool execution",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "023abdb34298b27580d1d303084aca942050585e"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "758b3c20cf448a235408f00e50e6856b632577e5"
+        },
+        {
+          "path": "examples/pr817-shared-origin.json",
+          "gitBlobSha1": "5252e07098118bf2904ce31239d98c1a2380e713"
+        },
+        {
+          "path": "examples/synthetic-cases.md",
+          "gitBlobSha1": "a11e11cb37296c40e4833388ed49855502f2bcf6"
+        },
+        {
+          "path": "preferences/README.md",
+          "gitBlobSha1": "99e6d2acc7937a6b8acd28b82f8a062956bcc330"
+        },
+        {
+          "path": "preferences/example.json",
+          "gitBlobSha1": "cd9d861738abb47bab8b1f94cc4a9c5429dcb91e"
+        },
+        {
+          "path": "preferences/schema.json",
+          "gitBlobSha1": "d20df151b93486ad153ae0c0aa0a7527ced4b29c"
+        },
+        {
+          "path": "scripts/audit_lineage.py",
+          "gitBlobSha1": "41330d92c48940250b0eca02d74ad9fa6555734c"
+        },
+        {
+          "path": "tests/test_audit_lineage.py",
+          "gitBlobSha1": "f088f88d006d456037ed4723a83edf236fba5850"
+        }
+      ]
+    },
+    {
+      "id": "first-run-experience-validator",
+      "version": "1.0.0",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "b9f52dff3052d090367cc8773a4f4c262a73ffe2",
+      "sourceRef": "https://api.github.com/repos/Knapp-Kevin/skillz/git/trees/b9f52dff3052d090367cc8773a4f4c262a73ffe2",
+      "license": "MIT",
+      "path": "skills/packages/first-run-experience-validator/1.0.0",
+      "entrypoints": [
+        "SKILL.md",
+        "references/decision-contract.md",
+        "references/report-handoff.md",
+        "templates/evidence-ledger.md"
+      ],
+      "capabilities": [
+        "first-value journey strategy, evidence-grade acceptance and onboarding gaps; desk-review route only"
+      ],
+      "executable": false,
+      "qualification": "Exact whole-package source import; boardroom behavior NOT_RUN; no tool execution",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "023abdb34298b27580d1d303084aca942050585e"
+        },
+        {
+          "path": "README.md",
+          "gitBlobSha1": "a849e9270756bf059e68eea9b099a7c801da000b"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "7d5e02a0241bb16ffc805fc703678883486f6535"
+        },
+        {
+          "path": "examples/acceptance.md",
+          "gitBlobSha1": "901a83f5d8190a58d185f591ddae88b019f75f31"
+        },
+        {
+          "path": "references/decision-contract.md",
+          "gitBlobSha1": "fdabab295511dcd665e11860999aab9d362c9bba"
+        },
+        {
+          "path": "references/report-handoff.md",
+          "gitBlobSha1": "7488404e7c2952943f0e0c78aa3e4cc428a21178"
+        },
+        {
+          "path": "templates/evidence-ledger.md",
+          "gitBlobSha1": "eb04bdb468ca597ae5f987424fb01629a737fc73"
+        }
+      ]
     }
   ]
 }

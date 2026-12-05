@@ -18,6 +18,11 @@
         "id": "meddpicc-opportunity-assurance",
         "version": "0.2.0",
         "sourceTree": "65a809cb3ddb41de70672c7528be56c94d5a803f"
+      },
+      {
+        "id": "sandler-conversation-strategist",
+        "version": "0.2.0",
+        "sourceTree": "0de2fdc88f7f703bd53c2687ea82d33e5892dd79"
       }
     ],
     "priya": [
@@ -44,6 +49,11 @@
         "id": "decision-tradeoff-workbench",
         "version": "1.2.1",
         "sourceTree": "40ae4ae5cbf3ec9be4c77c2ad0169ec72b8c758a"
+      },
+      {
+        "id": "first-run-experience-validator",
+        "version": "1.0.0",
+        "sourceTree": "b9f52dff3052d090367cc8773a4f4c262a73ffe2"
       }
     ],
     "adrian": [
@@ -77,6 +87,11 @@
         "id": "connector-capability-risk-review",
         "version": "1.2.0",
         "sourceTree": "28dfce26c49fb81cdae743f1abb6513ec419a6a1"
+      },
+      {
+        "id": "claim-evidence-adjudicator",
+        "version": "1.2.2",
+        "sourceTree": "ad2a2224df7f1a213a579a50b42b75250d9500f7"
       }
     ]
   }
