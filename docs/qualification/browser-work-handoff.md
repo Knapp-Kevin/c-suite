@@ -38,3 +38,9 @@ If the authorized README view is already accessible, inspect the actual committe
 4. Confirm HEAD and tracked tree unchanged; terminate the server and retain only reviewed synthetic evidence locally. No source mutation, no reruns of passing gates, no automatic issue closure.
 
 Stop after this bounded acceptance report. Return findings to the development conversation for targeted remediation.
+
+## Owner-approved build-stage acceptance amendment (2026-12-06)
+
+Current objective is construction and offline engineering acceptance, not production release or live inference. Live provider smoke, actual provider abort/charge behavior, actual model work-product quality, paired live canonical/preference trials and measured token/cost/latency gains are **DEFERRED / NOT_RUN** until separately authorized. No live calls or paid inference now. Same-agent adversarial review of implementation and observed fixtures is the current acceptance practice, not authenticated independent approval or observed model behavior. Existing privacy, authority, pricing, evidence, quality, package integrity and bounded-call safeguards remain binding. Real browser/UI acceptance remains required for relevant build scope and is delegated to bounded ChatGPT Work. No Actions, new cloud infrastructure or source changes during browser-only review. Earlier live/independent requirements are preserved as deferred operational verification under #18, not erased or reported as passes. W2 construction follows W1 build acceptance; W3 follows W2 build acceptance. No production release or provider activation is authorized.
+
+For this Work run, live provider and observed model-quality checks are explicitly DEFERRED / NOT_RUN. Review actual offline first-use, visual and mechanical evidence. Do not certify full Gold or claim independent review merely from same-agent analysis. Return raw findings; no issue mutation.

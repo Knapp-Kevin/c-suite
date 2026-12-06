@@ -97,3 +97,16 @@ At `d64d5832fb48ad1d306510112079210f30262ee4`, the actual WorkspaceStore constru
 ### Complete native storage and recovery regression (superseding the isolated evidence)
 
 Source `6a6c8957f9992e2e8ae2b03172855e7f0df9edec`; Linux, Node 22.16.0. Retrieved eight complete source modules and four committed test files from GitHub into the isolated execution environment; all 12 local Git blob hashes matched the pinned repository tree. Executed `node --test tests/*.test.mjs` in the reconstructed storage-only tree. Result: **29 passed, 0 failed, 0 skipped**, including the complete WorkspaceStore (not the earlier constructor slice), all storage business methods exercised by its committed regression suite, and actual SQLite recovery and path privacy. The 29 tests include the previously reported 11 privacy/constructor cases; counts are not additive. No mocks substituted for storage or its dependencies. No browser, live inference, hosted CI, real business data, or full application checkout was used. Full native storage/recovery regression is now observed; complete application HTTP, browser, Windows ACL and release gates remain distinct. No open issue closure claimed.
+
+## Owner-approved build-stage acceptance amendment (2026-12-06)
+
+Current objective is construction and offline engineering acceptance, not production release or live inference. Live provider smoke, actual provider abort/charge behavior, actual model work-product quality, paired live canonical/preference trials and measured token/cost/latency gains are **DEFERRED / NOT_RUN** until separately authorized. No live calls or paid inference now. Same-agent adversarial review of implementation and observed fixtures is the current acceptance practice, not authenticated independent approval or observed model behavior. Existing privacy, authority, pricing, evidence, quality, package integrity and bounded-call safeguards remain binding. Real browser/UI acceptance remains required for relevant build scope and is delegated to bounded ChatGPT Work. No Actions, new cloud infrastructure or source changes during browser-only review. Earlier live/independent requirements are preserved as deferred operational verification under #18, not erased or reported as passes. W2 construction follows W1 build acceptance; W3 follows W2 build acceptance. No production release or provider activation is authorized.
+
+### Deferred operational inventory retained by #18
+
+- Exact-free-model smoke, live observed model/cost/usage/finish, provider-side abort/charges, actual retention; direct paid and local-provider parity only after separate admission.
+- Nine-officer and council live quality cases including contradictory/unknown/adversarial inputs, paired context modes with actual metrics, canonical/preference observed trials and any promotion decision.
+- README provider first-success and full Gold disposition only with evidence required by the pinned skill; no mechanical or same-agent certification of an unmet gate.
+- Production approval and actual supported-platform claims remain separately gated.
+
+Current scoped build reviews: ADR-007 and ADR-008 ACCEPT_SCOPE, full native/HTTP/browser and remaining adversarial review under #18 still outstanding.
