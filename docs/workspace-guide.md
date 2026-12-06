@@ -138,3 +138,7 @@ Saved streaming submissions now carry a browser-generated submission UUID separa
 ### Single-call provider smoke
 
 For approved local free-only provider qualification, see [inference provider qualification](qualification/inference-providers.md). Set `C_SUITE_PROVIDER_SMOKE_LIVE=1` locally and run `npm run smoke:provider -- EXACT_FREE_MODEL_ID` with a configured OpenRouter key. The runner uses fixed fictional chart values, performs at most one completion, verifies actual model, zero reported cost and the artifact contract, and prints a metadata-only receipt. No workspace data, no automatic retry, no paid opt-in. Do not put credentials in chat or commit them. Live smoke remains unexecuted in the qualification record.
+
+### Decision draft versions
+
+Open **Edit or view versions** on a current saved decision draft to save a principal-authored revision. This preserves the officer's original text and source references, and never approves the draft. The prior revision cannot be approved through a detached control. Stale drafts require regeneration; approved or rejected decisions retain read-only content versions. A disposition advances the record revision but is not a content edit. History timestamps for disposed current content identify the disposition time.

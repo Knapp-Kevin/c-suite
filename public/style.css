@@ -24,3 +24,6 @@ main.workspace-shell{display:grid;grid-template-columns:230px minmax(0,1fr);alig
 
 .consult-readiness{padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin:8px 0}.consult-readiness p{font-size:12px;margin:0;overflow-wrap:anywhere}.consult-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.consult-actions button{font-size:11px;padding:6px 8px}.consultation-view .chat{height:auto;min-height:calc(100vh - 111px)}.consultation-view .messages{max-height:60vh;min-height:160px}.workspace-nav nav button:focus-visible{outline-offset:1px}
 @media(max-width:1050px){.consultation-view .chat{min-height:480px}.consultation-view .messages{max-height:50vh}}
+
+/* W1 text controls: keep editing and focus usable in narrow workspaces. */
+.artifact details input,.artifact details textarea,.artifact details select{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.artifact details textarea{resize:vertical}.artifact details summary:focus-visible,.artifact button:focus-visible,.artifact input:focus-visible,.artifact textarea:focus-visible,.artifact select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.artifact pre{overflow-wrap:anywhere}.artifact details button{max-width:100%;white-space:normal}

@@ -226,3 +226,19 @@ test('knowledge revisions retain prior text and invalidate dependent decisions, 
   const preview=s.deletionPreview(a.id);assert.equal(preview.counts.knowledge_revisions,1);s.deleteWorkspace(a.id,1,a.id,preview.digest);assert.equal(s.open(b.id).knowledge[0].body,'Revenue SECRET B');
  }finally{s.close()}
 });
+
+test('principal decision revisions retain immutable content, scope, lineage and separate approval events',()=>{
+ const s=new WorkspaceStore(':memory:');try{
+  const a=s.create('A','Facts').organization,b=s.create('B','Other').organization;
+  const source=s.addKnowledge(a.id,1,'Evidence','Original source').knowledge[0],records=s.retrieve(a.id,1,'Evidence').records;
+  s.save(a.id,1,[draft('Officer recommendation')],officers,records);s.save(b.id,1,[draft('Other organization')],officers);
+  const changed=s.command({action:'editDecision',organizationId:a.id,artifactId:sharedId,revision:1,title:'Principal proposal',body:'Principal revised text'}).artifacts[0];
+  assert.equal(changed.revision,2);assert.equal(changed.status,'draft');assert.equal(changed.editedBy,'principal');assert.equal(changed.officerId,'daniel');assert.deepEqual(changed.sourceRefs,[{kind:'document',sourceId:source.id,revision:1}]);assert.equal(s.open(a.id).decisions.length,0);
+  assert.throws(()=>s.editDocument(a.id,sharedId,2,'Wrong kind','No'),/not editable/);assert.throws(()=>s.editDecision(a.id,sharedId,1,'Stale','No'),/changed/);assert.throws(()=>s.decide(a.id,sharedId,1,'principal-approved'),/no longer eligible/);
+  assert.deepEqual(s.decisionHistory(a.id,sharedId).versions.map(v=>[v.revision,v.editor,v.document.body]),[[1,'officer','Officer recommendation'],[2,'principal','Principal revised text']]);assert.equal(s.decisionHistory(b.id,sharedId).versions[0].document.body,'Other organization');
+  const approved=s.decide(a.id,sharedId,2,'principal-approved');assert.equal(approved.artifacts[0].revision,3);assert.equal(approved.artifacts[0].editedBy,'principal');assert.equal(approved.decisions[0].revision,3);assert.throws(()=>s.editDecision(a.id,sharedId,3,'Approved','No'),/not editable/);
+  const history=s.decisionHistory(a.id,sharedId).versions;assert.deepEqual(history.map(v=>v.revision),[1,2]);assert.equal(history[1].timestampKind,'disposition');assert.equal(history[1].recordStatus,'principal-approved');
+  s.save(a.id,1,[draft('Another',secondId)],officers,records);s.reviseKnowledge(a.id,1,source.id,1,'Evidence','Changed source');assert.throws(()=>s.editDecision(a.id,secondId,1,'Stale evidence','No'),/stale/);assert.throws(()=>s.decide(a.id,secondId,1,'principal-approved'),/stale/);
+  const untouched=s.decide(b.id,sharedId,1,'rejected');assert.equal(untouched.artifacts[0].editedBy,null);assert.equal(s.decisionHistory(b.id,sharedId).versions[0].editor,'officer');assert.equal(s.decisionHistory(b.id,sharedId).versions[0].revision,1);
+ }finally{s.close()}
+});

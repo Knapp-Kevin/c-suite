@@ -331,3 +331,22 @@ test('recovery verifies terminal identity and never resends or appends recovered
  response={status:'committed',meetingId:'meeting-A',turn:1};await $('recoverMeeting').onclick();assert.match($('recoveryView').children[0].textContent,/Original submission committed/);
  state.workspace={id:'org-B',revision:1};const before=calls.length;await $('recoverMeeting').onclick();assert.equal(calls.length,before);clearRecovery();assert.equal($('recoverMeeting').hidden,true);assert.equal($('recoveryView').children.length,0);
 });
+
+test('decision draft revision requires principal confirmation and cannot approve stale or detached versions',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]};
+ const artifact={schemaVersion:1,type:'decision',title:'Officer draft',body:'Original text',sources:[],evidenceStatus:'unverified',organizationId:'org-A',artifactId:'same',officerId:'alex',revision:1,status:'draft'};
+ const records={organization:{id:'org-A',name:'Example',context:'',revision:1},artifacts:[artifact],decisions:[],knowledge:[]};let allowed=true;const calls=[];
+ const fetch=async(path,options)=>{if(path==='/api/config')return {ok:true,json:async()=>({agents:[],hasKey:false})};const q=JSON.parse(options.body);calls.push(q);if(q.action==='decisionHistory')return {ok:true,json:async()=>({versions:[{revision:1,editor:'officer',at:'fixture',document:artifact}]})};if(q.action==='editDecision')records.artifacts=[{...artifact,title:q.title,body:q.body,revision:2,editedBy:'principal'}];if(q.action==='decide')records.artifacts=[{...records.artifacts[0],revision:3,status:'principal-approved'}];return {ok:true,json:async()=>JSON.parse(JSON.stringify(records))}};
+ const AF=Object.getPrototypeOf(async function(){}).constructor,{state,renderArtifacts}=await new AF('document','fetch','confirm',source+'\nreturn {state,renderArtifacts};')(document,fetch,()=>allowed);
+ state.workspace=records.organization;state.artifacts=[artifact];renderArtifacts();
+ const all=e=>[e,...e.children.flatMap(all)],find=(e,t)=>all(e).find(x=>x.textContent===t);
+ const card=$('artifactList').children[0],save=find(card,'Save principal revision'),approve=find(card,'Approve decision'),history=find(card,'View version history');
+ await history.onclick();assert.equal(calls.at(-1).action,'decisionHistory');assert.ok(all(card).some(x=>x.textContent==='Original text'));
+ all(card).find(x=>x.tag==='textarea').value='<script>literal</script>';allowed=false;await save.onclick();assert.equal(calls.length,1);
+ allowed=true;await save.onclick();assert.equal(calls.at(-1).action,'editDecision');assert.equal(calls.at(-1).revision,1);assert.equal(state.artifacts[0].revision,2);assert.equal(state.artifacts[0].status,'draft');assert.equal(state.artifacts[0].body,'<script>literal</script>');
+ const count=calls.length;await approve.onclick();await save.onclick();assert.equal(calls.length,count);
+ const fresh=$('artifactList').children[0];assert.ok(all(fresh).some(x=>x.tag==='pre'&&x.textContent==='<script>literal</script>'));assert.ok(!all(fresh).some(x=>x.tag==='script'));await find(fresh,'Approve decision').onclick();assert.equal(calls.at(-1).revision,2);assert.equal(state.artifacts[0].status,'principal-approved');
+ const closed=$('artifactList').children[0];assert.equal(find(closed,'Save principal revision'),undefined);assert.ok(find(closed,'View version history'));assert.equal(find(closed,'Approve decision'),undefined);
+ state.artifacts=[{...artifact,approvalBlocked:true}];renderArtifacts();const stale=$('artifactList').children[0];assert.equal(find(stale,'Save principal revision'),undefined);assert.equal(find(stale,'Approve decision'),undefined);assert.ok(find(stale,'Reject decision'));
+});
