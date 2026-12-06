@@ -166,3 +166,23 @@ test('saved meeting cursors own history and carry source provenance across turns
   assert.equal(s.meetingHistory(a.id,c.meetingId).turns.length,2);
  }finally{s.close()}
 });
+
+test('persistent requirements bind saved turn, skill pin and principal disposition history',()=>{
+ const s=new WorkspaceStore(':memory:');try{
+ const a=s.create('A','').organization,b=s.create('B','').organization,source=s.addKnowledge(a.id,1,'Cash','Current cash balance').knowledge[0];
+ const skill={id:'statement-variance-reviewer',version:'1.1.0',sourceTree:'ab9d51c34bef67904a8319fc691815ca5b0e3fec'},need={skillId:skill.id,need:'Cash balance',reason:'Needed for allocation',priority:'required',source:'workspace'};
+ const c=s.meetingContext(a.id,1,null,0),result={results:[{id:'daniel',text:'Provisional',receipt:{skills:[skill],evidenceRequests:[need]}}],errors:[],receipts:[]};
+ s.save(a.id,1,[],officers,[],{context:c,message:'Allocate',result});
+ let req=s.evidenceRegister(a.id)[0];assert.equal(req.meetingId,c.meetingId);assert.equal(req.turnOrdinal,1);assert.equal(req.status,'pending');assert.deepEqual(req.skillPin,skill);assert.deepEqual(s.evidenceRegister(b.id),[]);
+ const refs=[{kind:'document',sourceId:source.id,revision:1}];
+ assert.throws(()=>s.disposeEvidence(b.id,req.id,1,1,'accepted','Review',refs),/missing or changed/);
+ assert.throws(()=>s.disposeEvidence(a.id,req.id,1,1,'accepted','Review',[]),/requires source/);
+ req=s.disposeEvidence(a.id,req.id,1,1,'accepted','Supports reassessment',refs).evidenceRequirements[0];assert.equal(req.status,'principal-accepted');assert.equal(req.revision,2);assert.equal(req.history.length,1);
+ assert.throws(()=>s.disposeEvidence(a.id,req.id,1,1,'dismissed','Stale',[]),/changed/);
+ s.revokeKnowledge(a.id,source.id,1);req=s.evidenceRegister(a.id)[0];assert.equal(req.status,'review-required');assert.equal(req.history[0].action,'accepted');
+ assert.throws(()=>s.disposeEvidence(a.id,req.id,2,1,'accepted','Revoked',refs),/revoked/);
+ req=s.disposeEvidence(a.id,req.id,2,1,'dismissed','No longer relevant',[]).evidenceRequirements[0];assert.equal(req.status,'dismissed');
+ req=s.disposeEvidence(a.id,req.id,3,1,'reopened','Revisit',[]).evidenceRequirements[0];assert.equal(req.status,'pending');assert.equal(req.history.length,3);
+ const preview=s.deletionPreview(a.id);assert.equal(preview.counts.evidence_requirements,1);assert.equal(preview.counts.evidence_dispositions,3);s.deleteWorkspace(a.id,1,a.id,preview.digest);assert.equal(s.open(b.id).organization.id,b.id);
+ }finally{s.close()}
+});

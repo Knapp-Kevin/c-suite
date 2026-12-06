@@ -76,6 +76,7 @@ const server=createServer(async(req,res)=>{
      for(const x of result.results)if(x.artifacts)x.artifacts=x.artifacts.map(a=>byId.get(a.artifactId));
      result.persistence={status:'saved',organizationId:saved.id,meetingId:meetingContext.meetingId,turn:meetingContext.expectedTurn+1};
     }catch{result.persistence={status:'failed',organizationId:saved.id,error:'Meeting and drafts not saved; export this meeting and start a new meeting before retrying'}}}
+    if(saved&&result.persistence?.status==='saved'){try{result.evidenceRequirements=db.evidenceRegister(saved.id)}catch{result.evidenceRegisterUnavailable=true}}
     if(emit){emit('turn.completed',{result});return res.end()}
     return json(res,200,result);
    }finally{busy=false}
