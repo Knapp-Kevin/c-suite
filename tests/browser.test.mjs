@@ -149,3 +149,15 @@ test('observed officer phases drive the active indicator without changing select
  assert.equal($('board').children[1].attributes['data-active-speaker'],'true');assert.equal($('board').children[0].attributes['data-active-speaker'],'false');assert.equal(state.selected,'alex');assert.match($('meetingProgress').textContent,/Elena Brooks.*call 2 in progress/);
  showProgress({type:'officer.returned',payload:{officerId:'elena'}});assert.equal($('board').children[1].attributes['data-active-speaker'],'false');assert.match($('meetingProgress').textContent,/validating/);
 });
+
+test('workspace deletion requires exact preview identity and confirmation',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]},organization={id:'organization-a',name:'A',context:'A only',revision:1},calls=[];let allow=true;
+ const fetch=async(path,options)=>{if(path==='/api/config')return {ok:true,json:async()=>({agents:[],hasKey:false})};const q=JSON.parse(options.body);calls.push(q);return {ok:true,json:async()=>q.action==='open'?{organization,artifacts:[],decisions:[]}:q.action==='deletionPreview'?{organization,counts:{organizations:1},digest:'fixture'}:q.action==='deleteWorkspace'?{deleted:true,organizationId:organization.id}:{organizations:[]}}};
+ const AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {state}=await new AF('document','fetch','confirm',source+'\nreturn {state};')(document,fetch,()=>allow);
+ $('savedWorkspaces').value=organization.id;await $('openWorkspace').onclick();await $('previewDeletion').onclick();
+ assert.equal($('deleteWorkspace').disabled,true);$('deletionConfirmation').value='wrong';$('deletionConfirmation').oninput();await $('deleteWorkspace').onclick();assert.equal(calls.filter(x=>x.action==='deleteWorkspace').length,0);
+ $('deletionConfirmation').value=organization.id;$('deletionConfirmation').oninput();assert.equal($('deleteWorkspace').disabled,false);allow=false;await $('deleteWorkspace').onclick();assert.equal(calls.filter(x=>x.action==='deleteWorkspace').length,0);
+ allow=true;await $('deleteWorkspace').onclick();assert.equal(calls.find(x=>x.action==='deleteWorkspace').digest,'fixture');assert.equal(state.workspace,null);assert.equal(state.org,null);assert.equal($('context').value,'');
+});

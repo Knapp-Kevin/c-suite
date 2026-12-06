@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {validateArtifacts} from './artifacts.mjs';
 import {selectKnowledge,knowledgeRefs} from './knowledge.mjs';
+import {scopeSnapshot,removeScope} from './workspace-lifecycle.mjs';
 export class StoreError extends Error{constructor(message,status=400){super(message);this.status=status}}
 const bad=(message,status)=>{throw new StoreError(message,status)};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -175,8 +176,20 @@ export class WorkspaceStore{
   if(!this.db.prepare('SELECT id FROM meeting_sessions WHERE org_id=? AND id=?').get(o.id,meetingId))bad('Meeting not found',404);
   return {meetingId,turns:this.db.prepare('SELECT ordinal,payload,at FROM meeting_turns WHERE org_id=? AND meeting_id=? ORDER BY ordinal').all(o.id,meetingId).map(x=>({ordinal:x.ordinal,at:x.at,...JSON.parse(x.payload)}))};
  }
+ deletionPreview(orgId){
+  return this.tx(()=>{const organization=this.org(orgId);return {organization:{id:organization.id,name:organization.name,revision:organization.revision},...scopeSnapshot(this.db,organization.id)}});
+ }
+ deleteWorkspace(orgId,revision,confirmation,digest){
+  if(confirmation!==orgId||typeof digest!=='string'||!/^[0-9a-f]{64}$/.test(digest))bad('Exact organization ID and preview digest required');
+  return this.tx(()=>{const o=this.assertRevision(orgId,revision),snapshot=scopeSnapshot(this.db,o.id);
+   if(snapshot.digest!==digest)bad('Workspace changed since deletion preview; review again',409);
+   removeScope(this.db,o.id);return {deleted:true,organizationId:o.id,counts:snapshot.counts};
+  });
+ }
  command(input){
   switch(input?.action){
+   case 'deletionPreview':keys(input,['action','organizationId']);return this.deletionPreview(input.organizationId);
+   case 'deleteWorkspace':keys(input,['action','organizationId','revision','confirmation','digest']);return this.deleteWorkspace(input.organizationId,input.revision,input.confirmation,input.digest);
    case 'list':keys(input,['action']);return {organizations:this.list()};
    case 'open':keys(input,['action','organizationId']);return this.open(input.organizationId);
    case 'create':keys(input,['action','name','context']);return this.create(input.name,input.context);

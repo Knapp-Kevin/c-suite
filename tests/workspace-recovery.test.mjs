@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {WorkspaceStore} from '../src/workspace-store.mjs';
+import {backupWorkspace,restoreWorkspace} from '../src/workspace-recovery.mjs';
+test('backup and restore preserve all saved organizations without overwrite',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'c-suite-recovery-'));let s,restored;
+ try{const source=join(dir,'original.sqlite'),backup=join(dir,'backup.sqlite'),target=join(dir,'restored.sqlite');s=new WorkspaceStore(source);
+ const a=s.create('A','A private').organization,b=s.create('B','B private').organization;s.addKnowledge(a.id,1,'Revenue','Facts');
+ const receipt=backupWorkspace(source,backup);assert.equal(receipt.organizations,2);assert.match(receipt.sha256,/^[0-9a-f]{64}$/);
+ assert.throws(()=>backupWorkspace(source,backup));assert.throws(()=>restoreWorkspace(backup,target,'0'.repeat(64)),/checksum/);
+ const r=restoreWorkspace(backup,target,receipt.sha256);assert.equal(r.sha256,receipt.sha256);assert.throws(()=>restoreWorkspace(backup,target,receipt.sha256));
+ restored=new WorkspaceStore(target);assert.equal(restored.open(a.id).knowledge[0].body,'Facts');assert.equal(restored.open(b.id).organization.context,'B private');restored.update(a.id,1,'A','Recovered only');assert.equal(s.open(a.id).organization.context,'A private');
+ const damaged=join(dir,'damaged.sqlite');writeFileSync(damaged,Buffer.concat([readFileSync(backup),Buffer.from('tamper')]));assert.throws(()=>restoreWorkspace(damaged,join(dir,'bad.sqlite'),receipt.sha256),/checksum/);
+ }finally{restored?.close();s?.close();rmSync(dir,{recursive:true,force:true})}
+});
+test('scoped deletion requires unchanged complete preview and preserves other organization',()=>{
+ const s=new WorkspaceStore(':memory:');try{
+ const a=s.create('Same','A only').organization,b=s.create('Same','B only').organization;
+ const id='10000000-0000-4000-8000-000000000001',draft={schemaVersion:1,type:'decision',title:'Revenue',body:'Proposal',evidenceStatus:'unverified',sources:[],artifactId:id,officerId:'daniel',revision:1,status:'draft'};
+ const officers=new Set(['daniel']);s.save(a.id,1,[draft],officers);s.save(b.id,1,[draft],officers);
+ const old=s.deletionPreview(a.id);s.addKnowledge(a.id,1,'Revenue','New source');assert.throws(()=>s.deleteWorkspace(a.id,1,a.id,old.digest),/changed/);
+ const p=s.deletionPreview(a.id);assert.equal(p.counts.artifacts,1);assert.equal(p.counts.knowledge_documents,1);
+ assert.throws(()=>s.deleteWorkspace(a.id,1,b.id,p.digest),/Exact/);assert.throws(()=>s.deleteWorkspace(b.id,1,b.id,p.digest),/changed/);
+ const r=s.deleteWorkspace(a.id,1,a.id,p.digest);assert.equal(r.deleted,true);assert.throws(()=>s.open(a.id),/not found/);assert.equal(s.open(b.id).artifacts.length,1);assert.equal(s.list().length,1);
+ }finally{s.close()}
+});

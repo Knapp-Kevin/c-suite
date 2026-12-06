@@ -1,0 +1,25 @@
+import {createHash} from 'node:crypto';
+// Fixed schema-v4 table order: children before parents. No caller-supplied SQL.
+export const scopeTables=[
+ ['meeting_turns','meeting_id,ordinal'],['document_revisions','artifact_id,revision'],
+ ['decision_supersessions','prior_id'],['decision_events','artifact_id,revision'],
+ ['artifacts','id'],['meeting_sessions','id'],['knowledge_documents','id'],['organizations','id']
+];
+export function scopeSnapshot(db,orgId){
+ const hash=createHash('sha256'),counts={};hash.update(JSON.stringify(['workspace-deletion-v1',orgId]));
+ for(const [table,order] of scopeTables){
+  const key=table==='organizations'?'id':'org_id';let count=0;
+  hash.update(JSON.stringify(table));
+  for(const row of db.prepare('SELECT * FROM '+table+' WHERE '+key+'=? ORDER BY '+order).iterate(orgId)){
+   hash.update(JSON.stringify(row)+'\n');count++;
+  }
+  counts[table]=count;
+ }
+ return {counts,digest:hash.digest('hex')};
+}
+export function removeScope(db,orgId){
+ for(const [table] of scopeTables){
+  const key=table==='organizations'?'id':'org_id';
+  db.prepare('DELETE FROM '+table+' WHERE '+key+'=?').run(orgId);
+ }
+}

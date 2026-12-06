@@ -173,3 +173,16 @@ The text-only artifact contract supports line, bar, numeric scatter and part-to-
 ### Observable meeting progress
 
 The browser negotiates an optional newline-delimited JSON phase stream with the local server. Officer/phase events report actual calls, returned responses and failures; validated results arrive in the terminal event after the save attempt. The JSON batch path remains available for other clients. No automatic retry on a broken stream; inspect the archive before a new saved meeting. No token streaming, reconnect/resume or provider cancellation guarantee.
+
+### Backup, restoration and workspace deletion
+
+Use a trusted local shell, with the application stopped for recovery. Backup includes **all saved organizations** in the selected database, not unsaved sessions. Keep backup files outside the repository or under ignored `local/`; they contain plaintext business data.
+
+```sh
+node tools/workspace-recovery.mjs backup local/workspace.sqlite local/backup.sqlite
+node tools/workspace-recovery.mjs restore local/backup.sqlite local/recovered.sqlite <SHA256-from-backup-output>
+```
+
+Both commands refuse existing destination files, verify schema v4 and SQLite integrity/foreign keys, and report SHA-256. Restore checks the supplied backup checksum before copying and validates the new database. Start the application with `C_SUITE_DB_PATH` pointing to the recovered file after inspection; the old file is not overwritten. Only restore trusted backups produced by this tool, not arbitrary third-party database files. No cloud sync or encryption is provided.
+
+In a saved workspace, **Local data lifecycle → Review workspace deletion** displays the exact organization and row counts. Enter its full ID and confirm. The server rechecks the complete scoped snapshot in a transaction; changed data requires another preview. All related saved records are removed together, with no changes to other organizations. This is logical deletion from the active database, not forensic erasure of disk pages, backups, exported files, provider data, or other browser tabs. Export or back up any data needed before confirming.
