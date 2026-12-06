@@ -1,10 +1,11 @@
 # Delivery backlog ratchet
 
-Snapshot: 2026-12-06, source `da382c4c13685dc1908816ade7ba07d787d79fdb`. Verified previous ratchet: 17 → 16 open issues; #8 closed as completed. This increment qualifies #9 for scoped closure, subject to issue-state readback. Target: zero open issues. This is a delivery ledger, not a release approval. Issue bodies and ADR acceptance criteria remain authoritative. No Actions. Main commits alone do not qualify closure.
+Snapshot: 2026-12-06, qualification source `f1e72af99231d7d31e65322e3712e17809cc4811`. Verified ratchet: 17 → 16 → 15 open issues; #8 and #9 closed as completed. Target: zero open issues. This is a delivery ledger, not a release approval. Issue bodies and ADR acceptance criteria remain authoritative. No Actions. Main commits alone do not qualify closure.
 
 ## Completed increment
 
 - [#8](https://github.com/Knapp-Kevin/c-suite/issues/8): deterministic analytical visualization contract, closed after 88 validator and 365 aggregate DOM fixture assertions passed; evidence: [analytical visualizations](analytical-visualizations.md). Actual browser/assistive technology and live inference remain W1 acceptance obligations.
+- [#9](https://github.com/Knapp-Kevin/c-suite/issues/9): ADR-006 local organization isolation and source lifecycle closed as completed, verified by issue-state write and open-list readback. Native SQLite/HTTP: 18/18; browser DOM fixtures: 396/396. Evidence: [workspace storage](workspace-storage.md). Full checkout, real browser and release-level gates remain separate.
 - [Meeting event qualification](meeting-events.md): cancellation and stale acknowledgement isolation landed; #6 stays open.
 
 ## Remaining issues
@@ -16,8 +17,7 @@ Snapshot: 2026-12-06, source `da382c4c13685dc1908816ade7ba07d787d79fdb`. Verifie
 | [#4](https://github.com/Knapp-Kevin/c-suite/issues/4) [ADR-001] Browser-first product and staged release architecture | W1 | Browser-first workspace shell implemented | Actual local server, OS/browser evidence and wide/narrow keyboard journey. |
 | [#5](https://github.com/Knapp-Kevin/c-suite/issues/5) [ADR-002] Incremental TypeScript application foundation | W1 | Existing JavaScript foundation; migration not qualified | Implement and qualify incremental TypeScript boundary without regressing runtime. |
 | [#6](https://github.com/Knapp-Kevin/c-suite/issues/6) [ADR-003] Meeting event protocol and bounded streaming | W1 | Cancellation implementation and scoped regressions passed | Actual HTTP streaming/cancellation, browser recovery, replay/lost-response acceptance. |
-| [#7](https://github.com/Knapp-Kevin/c-suite/issues/7) [ADR-004] Executive workspace, document artifacts and decision register | W1 | Workspace documents, artifacts and decision register implemented | Native storage and actual responsive/accessibility workflow; confirm revision and decision authority. |
-| [#9](https://github.com/Knapp-Kevin/c-suite/issues/9) [ADR-006] Organization-isolated knowledge and decision persistence | W1 | Scoped acceptance supported by 18 native tests and browser DOM fixtures; closure candidate | Verify issue-state write; actual browser and release gates remain #7/#18. |
+| [#7](https://github.com/Knapp-Kevin/c-suite/issues/7) [ADR-004] Executive workspace, document artifacts and decision register | W1 | Workspace documents, artifacts and decision register implemented | Actual responsive/accessibility workflow; confirm revision and decision authority in end-to-end journeys. Scoped native storage acceptance is complete under #9. |
 | [#10](https://github.com/Knapp-Kevin/c-suite/issues/10) [ADR-007] Context optimization and indexed executive expertise | W1 | Context optimization and broker implemented; synthetic evaluations available | Matched live-model comparisons, cost/quality receipts and independent adjudication. |
 | [#11](https://github.com/Knapp-Kevin/c-suite/issues/11) [ADR-008] Inference provider boundary and local AI integration | W1 | Explicit OpenRouter/OpenAI/Anthropic routing, cost and cancellation guards | Native adapter suite, live authorized free-model receipt, timeout/cancel and unavailable-provider paths. |
 | [#12](https://github.com/Knapp-Kevin/c-suite/issues/12) [ADR-009] Conference mode and original executive portraits | W2 | Deferred behind W1 release acceptance | Implement and qualify conference mode after W1. |
@@ -30,7 +30,7 @@ Snapshot: 2026-12-06, source `da382c4c13685dc1908816ade7ba07d787d79fdb`. Verifie
 
 ## Order of execution
 
-1. Finish #6 transport and recovery qualification; verify #9 scoped closure. These are foundational to #7, #4 and release acceptance.
+1. Finish #6 transport and recovery qualification; advance #7 browser and decision workflow acceptance. These are foundational to #7, #4 and release acceptance.
 2. Finish #5 incremental type boundaries; qualify #11 providers and #10 context evaluation. Close #2 and #1 only after their acceptance evidence, not merely implementation.
 3. Obtain #18 W1 disposition without conflating later lanes with W1 readiness. Then advance #12–#15 in staged order; #16 and #17 remain optional until their own conditions are met. Do not close optional scope as delivered without implementation and qualification or an explicit owner-approved disposition.
 
