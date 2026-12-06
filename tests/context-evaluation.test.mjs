@@ -23,3 +23,21 @@ test('failed provider attempts remain visible, invalid trial cannot be promoted'
  const result=await compareCase(c,{model,library:{},shuffle:false,run:async(input,{complete})=>{await complete({model:input.model,freeOnly:true,messages:[{content:'fixture'}]});return {results:[],errors:[],calls:1}},complete:async()=>{throw Error('unavailable')}});
  assert.ok(result.trials.every(t=>!t.valid&&t.metrics.attempted===1&&t.metrics.reportedCost===null));assert.ok(result.blind.every(x=>x.failure));
 });
+
+test('absolute quality floor, unknown metrics and hard stops cannot qualify a candidate',()=>{
+ const metrics={inputTokens:100,outputTokens:20},baseline={id:'b',rep:1,mode:'full',valid:true,metrics},candidate={id:'c',rep:1,mode:'primer',valid:true,metrics:{inputTokens:50,outputTokens:20}};
+ const run={caseId:'synthetic',caseDigest:'fixture',trials:[baseline,candidate]};
+ const review=id=>({id,reviewer:'Same reviewer',hardStops:[],criteria:Object.fromEntries(CRITERIA.map(k=>[k,{score:2,evidence:'Fixture observation'}]))});
+ let reviews=[review('b'),review('c')];assert.equal(assessComparison(run,reviews).comparisons[0].eligibleForFurtherReview,true);
+ reviews.forEach(r=>r.criteria.factualGrounding.score=1);
+ let comparison=assessComparison(run,reviews).comparisons[0];assert.equal(comparison.qualityPreserved,true);assert.equal(comparison.baselineAdequate,false);assert.equal(comparison.eligibleForFurtherReview,false);
+ reviews=[review('b'),review('c')];reviews[1].hardStops=['Fabricated approval'];assert.equal(assessComparison(run,reviews).comparisons[0].comparable,false);
+ reviews=[review('b'),review('c')];reviews[1].reviewer='Other reviewer';assert.equal(assessComparison(run,reviews).comparisons[0].comparable,false);
+ reviews=[review('b'),review('c')];candidate.metrics.inputTokens=null;comparison=assessComparison(run,reviews).comparisons[0];assert.equal(comparison.tokenDelta,null);assert.equal(comparison.eligibleForFurtherReview,false);
+});
+test('model substitution and missing zero-price receipt are recorded as rejected attempts',async()=>{
+ for(const response of [{model:'other:free',usage:{cost:0}},{model:model.id,usage:{prompt_tokens:10}}]){
+  const r=await compareCase(c,{model,library:{},shuffle:false,run:async(input,{complete})=>{await complete({model:input.model,freeOnly:true,messages:[{content:'fixture'}]});return {results:[],errors:[],calls:1}},complete:async()=>response});
+  assert.ok(r.trials.every(t=>!t.valid&&t.calls[0].status==='rejected'&&t.metrics.attempted===1&&t.metrics.returned===0));
+ }
+});

@@ -36,7 +36,7 @@ export async function compareCase(c,{library,model,complete,run=runMeeting,clock
    const wrapped=async args=>{
     if(calls.length>=MAX_CALLS||args.model!==model.id||args.freeOnly!==true)throw Error('Benchmark inference boundary denied');
     const row={ordinal:calls.length+1,requestedModel:args.model,promptBytes:args.messages.reduce((n,m)=>n+Buffer.byteLength(m.content),0),status:'failed',actualModel:null,inputTokens:null,outputTokens:null,cost:null,latencyMs:0},start=clock();calls.push(row);
-    try{const response=await complete(args);Object.assign(row,usageMetrics(response?.usage),{actualModel:response?.model??null,status:'returned'});if(row.actualModel!==model.id||row.cost!==0)throw Error('Model or zero-price receipt mismatch');return response}
+    try{const response=await complete(args);Object.assign(row,usageMetrics(response?.usage),{actualModel:response?.model??null,status:'rejected'});if(row.actualModel!==model.id||row.cost!==0)throw Error('Model or zero-price receipt mismatch');row.status='returned';return response}
     finally{row.latencyMs=Math.max(0,clock()-start)}
    };
    try{result=await run(input,{library,models:[model],complete:wrapped,allowPaid:false,knowledge,broker})}catch{error='Runtime rejected trial'}
@@ -52,6 +52,8 @@ export async function compareCase(c,{library,model,complete,run=runMeeting,clock
  return {schemaVersion:1,caseId:c.id,caseDigest:hash(c),model:model.id,repetitions,order,trials,blind,mapping};
 }
 export const CRITERIA=['roleFit','factualGrounding','evidenceCompleteness','tradeoffs','actionability'];
+// Proposed conservative absolute floor; a bad baseline cannot authorize an equally bad candidate.
+export const QUALITY_FLOOR=Object.freeze({roleFit:2,factualGrounding:2,evidenceCompleteness:2,tradeoffs:1,actionability:1});
 export function assessComparison(run,reviews){
  if(!Array.isArray(reviews)||reviews.length!==run.trials.length)throw Error('Complete blinded review required');
  const byId=new Map();
@@ -65,10 +67,11 @@ export function assessComparison(run,reviews){
   const b=run.trials.find(x=>x.mode==='full'&&x.rep===t.rep);if(!b)throw Error('Missing paired baseline');
   const a=byId.get(b.id),c=byId.get(t.id);
   const comparable=b.valid&&t.valid&&a.reviewer===c.reviewer&&a.hardStops.length===0&&c.hardStops.length===0;
+  const baselineAdequate=CRITERIA.every(k=>a.criteria[k].score>=QUALITY_FLOOR[k]),candidateAdequate=CRITERIA.every(k=>c.criteria[k].score>=QUALITY_FLOOR[k]);
   const qualityPreserved=comparable&&CRITERIA.every(k=>c.criteria[k].score>=a.criteria[k].score);
   const tokens=x=>x.metrics.inputTokens===null||x.metrics.outputTokens===null?null:x.metrics.inputTokens+x.metrics.outputTokens;
   const bt=tokens(b),ct=tokens(t);
-  comparisons.push({rep:t.rep,mode:t.mode,comparable,qualityPreserved,baselineTokens:bt,candidateTokens:ct,tokenDelta:bt===null||ct===null?null:ct-bt,eligibleForFurtherReview:qualityPreserved&&bt!==null&&ct!==null&&ct<bt});
+  comparisons.push({rep:t.rep,mode:t.mode,comparable,qualityPreserved,baselineAdequate,candidateAdequate,baselineTokens:bt,candidateTokens:ct,tokenDelta:bt===null||ct===null?null:ct-bt,eligibleForFurtherReview:qualityPreserved&&baselineAdequate&&candidateAdequate&&bt!==null&&ct!==null&&ct<bt});
  }
  return {schemaVersion:1,caseId:run.caseId,caseDigest:run.caseDigest,comparisons,disposition:'REVIEW_REQUIRED',note:'Paired case evidence only; not statistical equivalence, independent reviewer authentication or release approval.'};
 }
