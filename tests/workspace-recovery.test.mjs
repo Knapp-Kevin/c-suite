@@ -11,6 +11,7 @@ test('backup and restore preserve all saved organizations without overwrite',()=
  const a=s.create('A','A private').organization,b=s.create('B','B private').organization;s.addKnowledge(a.id,1,'Revenue','Facts');
  const receipt=backupWorkspace(source,backup);assert.equal(receipt.organizations,2);assert.match(receipt.sha256,/^[0-9a-f]{64}$/);
  assert.throws(()=>backupWorkspace(source,backup));assert.throws(()=>restoreWorkspace(backup,target,'0'.repeat(64)),/checksum/);
+ writeFileSync(target+'-wal','stale journal');assert.throws(()=>restoreWorkspace(backup,target,receipt.sha256),/sidecar/);rmSync(target+'-wal');
  const r=restoreWorkspace(backup,target,receipt.sha256);assert.equal(r.sha256,receipt.sha256);assert.throws(()=>restoreWorkspace(backup,target,receipt.sha256));
  restored=new WorkspaceStore(target);assert.equal(restored.open(a.id).knowledge[0].body,'Facts');assert.equal(restored.open(b.id).organization.context,'B private');restored.update(a.id,1,'A','Recovered only');assert.equal(s.open(a.id).organization.context,'A private');
  const damaged=join(dir,'damaged.sqlite');writeFileSync(damaged,Buffer.concat([readFileSync(backup),Buffer.from('tamper')]));assert.throws(()=>restoreWorkspace(damaged,join(dir,'bad.sqlite'),receipt.sha256),/checksum/);

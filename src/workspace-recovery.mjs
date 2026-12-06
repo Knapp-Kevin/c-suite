@@ -4,6 +4,7 @@ import {openSync,closeSync,readSync,writeSync,fsyncSync,unlinkSync,lstatSync} fr
 import {resolve} from 'node:path';
 import {scopeTables} from './workspace-lifecycle.mjs';
 function regular(path){if(!lstatSync(path).isFile())throw Error('Expected a regular database file')}
+function standalone(path){for(const suffix of ['-wal','-shm','-journal']){try{lstatSync(path+suffix)}catch(e){if(e.code==='ENOENT')continue;throw e}throw Error('SQLite sidecar exists; use a closed standalone database and a new destination')}}
 function inspect(path){
  regular(path);const db=new DatabaseSync(path,{readOnly:true});
  try{
@@ -19,6 +20,7 @@ function inspect(path){
 }
 function digest(path){const fd=openSync(path,'r'),hash=createHash('sha256'),buf=Buffer.alloc(65536);try{let n;while((n=readSync(fd,buf,0,buf.length,null))>0)hash.update(buf.subarray(0,n));return hash.digest('hex')}finally{closeSync(fd)}}
 function exclusive(destination,fn){
+ standalone(destination);
  const fd=openSync(destination,'wx',0o600);
  try{closeSync(fd);const result=fn();const check=openSync(destination,'r+');try{fsyncSync(check)}finally{closeSync(check)}return result}
  catch(e){unlinkSync(destination);throw e}
@@ -32,7 +34,7 @@ export function backupWorkspace(source,destination){
  });
 }
 export function restoreWorkspace(source,destination,expectedSha256){
- source=resolve(source);destination=resolve(destination);regular(source);
+ source=resolve(source);destination=resolve(destination);regular(source);standalone(source);
  if(typeof expectedSha256!=='string'||!/^[0-9a-f]{64}$/.test(expectedSha256))throw Error('Expected backup SHA-256 required');
  // A trusted, standalone backup file is copied to a new destination; no live replacement.
  if(digest(source)!==expectedSha256)throw Error('Backup checksum mismatch');
