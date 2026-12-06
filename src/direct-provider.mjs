@@ -31,20 +31,20 @@ export function directProvider(kind,key,raw,fetcher=fetch){
    const available=[];for(const m of models){try{const r=await req('/models/'+encodeURIComponent(m.id),undefined,signal);if(r.id===m.id)available.push(m)}catch(e){if(e instanceof BoardError&&e.message.endsWith('(404)'))continue;throw e}}return available;
   },
   async complete({model,messages,maxTokens,freeOnly,signal}){
-   if(freeOnly)fail('Direct provider requires paid inference opt-in',403);
+   if(freeOnly!==false)fail('Direct provider requires paid inference opt-in',403);
    if(!models.some(m=>m.id===model))fail('Model not in local provider allowlist',400);
-   if(!Array.isArray(messages)||messages.some(m=>!['system','user','assistant'].includes(m.role)||typeof m.content!=='string'))fail('Invalid advisory messages',400);
+   if(!Number.isSafeInteger(maxTokens)||maxTokens<1||!Array.isArray(messages)||messages.some(m=>!m||!['system','user','assistant'].includes(m.role)||typeof m.content!=='string'))fail('Invalid advisory messages',400);
    let r,text,usage;
    if(openai){
     r=await req('/responses',{model,input:messages,max_output_tokens:Math.max(16,maxTokens),store:false,stream:false,tools:[]},signal);
     if(r.status!=='completed'||r.incomplete_details||!Array.isArray(r.output))fail('OpenAI response did not finish normally');
-    const parts=[];for(const item of r.output){if(item.type==='reasoning')continue;if(item.type!=='message'||item.role!=='assistant'||item.status!=='completed'||!Array.isArray(item.content))fail('Unexpected OpenAI response item');for(const c of item.content){if(c.type!=='output_text'||typeof c.text!=='string')fail('No usable OpenAI advisory response');parts.push(c.text)}}
+    const parts=[];for(const item of r.output){if(!item||typeof item!=='object')fail('Unexpected OpenAI response item');if(item.type==='reasoning')continue;if(item.type!=='message'||item.role!=='assistant'||item.status!=='completed'||!Array.isArray(item.content))fail('Unexpected OpenAI response item');for(const c of item.content){if(!c||c.type!=='output_text'||typeof c.text!=='string')fail('No usable OpenAI advisory response');parts.push(c.text)}}
     text=parts.join('\n');usage=r.usage;
    }else{
     const system=messages.filter(m=>m.role==='system').map(m=>m.content).join('\n\n'),conversation=messages.filter(m=>m.role!=='system');
     r=await req('/messages',{model,system,messages:conversation,max_tokens:maxTokens,stream:false},signal);
     if(r.stop_reason!=='end_turn'||!Array.isArray(r.content)||r.role!=='assistant')fail('Anthropic response did not finish normally');
-    const parts=[];for(const c of r.content){if(c.type==='thinking'||c.type==='redacted_thinking')continue;if(c.type!=='text'||typeof c.text!=='string')fail('No usable Anthropic advisory response');parts.push(c.text)}
+    const parts=[];for(const c of r.content){if(!c||typeof c!=='object')fail('No usable Anthropic advisory response');if(c.type==='thinking'||c.type==='redacted_thinking')continue;if(c.type!=='text'||typeof c.text!=='string')fail('No usable Anthropic advisory response');parts.push(c.text)}
     text=parts.join('\n');usage=r.usage;
    }
    if(r.model!==model)fail('Unexpected actual model; use an exact model ID');

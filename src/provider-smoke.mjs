@@ -1,0 +1,15 @@
+import {BoardError} from './errors.mjs';
+import {isFree,parsePrice} from './pricing.mjs';
+import {ARTIFACT_CONTRACT,parseArtifactReply} from './artifacts.mjs';
+// Exactly one synthetic, text-only completion; no workspace, skills or user data.
+export async function providerSmoke(adapter,model){
+ if(typeof model!=='string'||!model.endsWith(':free')||model==='openrouter/free')throw new BoardError('Exact free model ID required');
+ const matches=(await adapter.models()).filter(m=>m?.id===model);
+ if(matches.length!==1||!isFree(matches[0])||!matches[0].architecture?.input_modalities?.includes('text')||!matches[0].architecture?.output_modalities?.includes('text'))throw new BoardError('Exact zero-price text model unavailable',409);
+ const started=performance.now(),result=await adapter.complete({model,freeOnly:true,maxTokens:400,messages:[{role:'system',content:ARTIFACT_CONTRACT},{role:'user',content:'Fictional smoke test only. Produce one hypothetical bar chart in units: label A value 2, label B value 3. No other artifacts.'}]});
+ if(result.model!==model||result.finishReason!=='stop'||parsePrice(result.usage?.cost)!==0)throw new BoardError('Smoke receipt model, completion or cost mismatch',502);
+ const parsed=parseArtifactReply(result.text),a=parsed.artifacts[0];
+ if(parsed.artifacts.length!==1||a.type!=='chart'||a.chartType!=='bar'||a.evidenceStatus!=='hypothetical'||a.unit!=='units'||JSON.stringify(a.data)!==JSON.stringify([{label:'A',value:2},{label:'B',value:3}]))throw new BoardError('Smoke artifact did not preserve supplied hypothetical data',502);
+ const token=v=>Number.isSafeInteger(v)&&v>=0?v:null;
+ return {schemaVersion:1,requestedModel:model,actualModel:result.model,finishReason:result.finishReason,reportedCost:0,inputTokens:token(result.usage?.prompt_tokens),outputTokens:token(result.usage?.completion_tokens),completionCalls:1,artifactContract:'PASS',elapsedMs:Math.round(performance.now()-started),recordedAt:new Date().toISOString()};
+}

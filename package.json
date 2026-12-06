@@ -12,6 +12,7 @@
     "check": "node --check public/app.js && node --test",
     "eval:context": "node --env-file-if-exists=.env tools/context-evaluation.mjs",
     "check:types": "node tools/check-types.mjs",
-    "check:all": "npm run check:types && npm run check"
+    "check:all": "npm run check:types && npm run check",
+    "smoke:provider": "node --env-file-if-exists=.env tools/provider-smoke.mjs"
   }
 }
