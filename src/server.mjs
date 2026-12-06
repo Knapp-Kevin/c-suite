@@ -34,19 +34,24 @@ const server=createServer(async(req,res)=>{
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
    if(busy)return json(res,409,{error:'Meeting already in progress'});
    busy=true;try{
-    const input=await body(req);let saved=null,db,knowledge={algorithm:'disabled',records:[],matched:0,omitted:0};
+    const input=await body(req);let saved=null,db,meetingContext=null,knowledge={algorithm:'disabled',records:[],matched:0,omitted:0};
     if(input?.includeKnowledge!==undefined&&typeof input.includeKnowledge!=='boolean')throw new StoreError('Invalid knowledge selection');
     if(Object.hasOwn(input??{},'organizationId')||Object.hasOwn(input??{},'organizationRevision')){
      db=await store();saved=db.assertRevision(input.organizationId,input.organizationRevision);
      if(input.organization?.name!==saved.name||input.organization?.context!==saved.context)throw new StoreError('Workspace context changed; reopen or explicitly update',409);
+     if(!Array.isArray(input.history)||input.history.length)throw new StoreError('Saved meeting history is server-owned; reopen or start a new meeting',409);
+     meetingContext=db.meetingContext(saved.id,saved.revision,input.meetingId??null,input.expectedTurn??0);
+     input.history=meetingContext.history;
     }
+    if(!saved&&(Object.hasOwn(input??{},'meetingId')||Object.hasOwn(input??{},'expectedTurn')))throw new StoreError('Meeting cursor requires saved workspace');
     if(input?.includeKnowledge){if(!saved)throw new StoreError('Select a saved workspace before including knowledge');knowledge=db.retrieve(saved.id,saved.revision,input.message)}
+    if(saved)db.mergeRefs(meetingContext.refs,knowledge.records);
     const provider=router(),result=await runMeeting(input,{library,models:await provider.models(),complete:provider.complete,allowPaid,knowledge});
     if(saved){try{
-     const records=db.save(saved.id,saved.revision,result.results.flatMap(x=>x.artifacts??[]),library.agents,knowledge.records),byId=new Map(records.map(x=>[x.artifactId,x]));
+     const records=db.save(saved.id,saved.revision,result.results.flatMap(x=>x.artifacts??[]),library.agents,knowledge.records,{context:meetingContext,message:input.message.trim(),result}),byId=new Map(records.map(x=>[x.artifactId,x]));
      for(const x of result.results)if(x.artifacts)x.artifacts=x.artifacts.map(a=>byId.get(a.artifactId));
-     result.persistence={status:'saved',organizationId:saved.id};
-    }catch{result.persistence={status:'failed',organizationId:saved.id,error:'Drafts not saved; export this meeting and reopen workspace before retrying'}}}
+     result.persistence={status:'saved',organizationId:saved.id,meetingId:meetingContext.meetingId,turn:meetingContext.expectedTurn+1};
+    }catch{result.persistence={status:'failed',organizationId:saved.id,error:'Meeting and drafts not saved; export this meeting and start a new meeting before retrying'}}}
     return json(res,200,result);
    }finally{busy=false}
   }

@@ -20,7 +20,7 @@ export class WorkspaceStore{
     CREATE TABLE artifacts(org_id TEXT NOT NULL REFERENCES organizations(id),id TEXT NOT NULL,officer_id TEXT NOT NULL,kind TEXT NOT NULL,payload TEXT NOT NULL,revision INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN ('draft','principal-approved','rejected')),created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(org_id,id)) STRICT;
     CREATE TABLE decision_events(org_id TEXT NOT NULL,artifact_id TEXT NOT NULL,revision INTEGER NOT NULL,action TEXT NOT NULL CHECK(action IN ('principal-approved','rejected')),at TEXT NOT NULL,PRIMARY KEY(org_id,artifact_id,revision),FOREIGN KEY(org_id,artifact_id) REFERENCES artifacts(org_id,id)) STRICT;
     PRAGMA user_version=1;`));
-   else if(version!==1&&version!==2&&version!==3)bad('Unsupported workspace schema',500);
+   else if(![1,2,3,4].includes(version))bad('Unsupported workspace schema',500);
    if(version<2)this.tx(()=>this.db.exec(`
     ALTER TABLE artifacts ADD COLUMN context_revision INTEGER;
     ALTER TABLE artifacts ADD COLUMN source_refs TEXT NOT NULL DEFAULT '[]';
@@ -30,6 +30,12 @@ export class WorkspaceStore{
     CREATE TABLE document_revisions(org_id TEXT NOT NULL,artifact_id TEXT NOT NULL,revision INTEGER NOT NULL,payload TEXT NOT NULL,editor TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(org_id,artifact_id,revision),FOREIGN KEY(org_id,artifact_id) REFERENCES artifacts(org_id,id)) STRICT;
     CREATE TABLE decision_supersessions(org_id TEXT NOT NULL,prior_id TEXT NOT NULL,replacement_id TEXT NOT NULL,prior_revision INTEGER NOT NULL,replacement_revision INTEGER NOT NULL,at TEXT NOT NULL,PRIMARY KEY(org_id,prior_id),FOREIGN KEY(org_id,prior_id) REFERENCES artifacts(org_id,id),FOREIGN KEY(org_id,replacement_id) REFERENCES artifacts(org_id,id),CHECK(prior_id<>replacement_id)) STRICT;
     PRAGMA user_version=3;`));
+   if(version<4)this.tx(()=>this.db.exec(`
+    CREATE TABLE meeting_sessions(org_id TEXT NOT NULL REFERENCES organizations(id),id TEXT NOT NULL,context_revision INTEGER NOT NULL,turn_count INTEGER NOT NULL,history TEXT NOT NULL,source_refs TEXT NOT NULL,PRIMARY KEY(org_id,id)) STRICT;
+    CREATE TABLE meeting_turns(org_id TEXT NOT NULL,meeting_id TEXT NOT NULL,ordinal INTEGER NOT NULL,payload TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(org_id,meeting_id,ordinal),FOREIGN KEY(org_id,meeting_id) REFERENCES meeting_sessions(org_id,id)) STRICT;
+    ALTER TABLE artifacts ADD COLUMN meeting_id TEXT;
+    ALTER TABLE artifacts ADD COLUMN turn_ordinal INTEGER;
+    PRAGMA user_version=4;`));
   }catch(e){this.db.close();throw e}
  }
  tx(fn){this.db.exec('BEGIN IMMEDIATE');try{const v=fn();this.db.exec('COMMIT');return v}catch(e){this.db.exec('ROLLBACK');throw e}}
@@ -41,7 +47,7 @@ export class WorkspaceStore{
   const organization=this.org(orgId);
   const supersessions=this.db.prepare('SELECT prior_id AS priorId,replacement_id AS replacementId,prior_revision AS priorRevision,replacement_revision AS replacementRevision,at FROM decision_supersessions WHERE org_id=? ORDER BY at,prior_id').all(organization.id).map(x=>({...x}));
   const byPrior=new Map(supersessions.map(x=>[x.priorId,x]));
-  const artifacts=this.db.prepare('SELECT * FROM artifacts WHERE org_id=? ORDER BY created_at,id').all(organization.id).map(row=>({...JSON.parse(row.payload),organizationId:row.org_id,artifactId:row.id,officerId:row.officer_id,revision:row.revision,status:byPrior.has(row.id)?'superseded':row.status,supersededBy:byPrior.get(row.id)?.replacementId??null,editedBy:row.kind==='document'&&row.revision>1?'principal':null,createdAt:row.created_at,updatedAt:row.updated_at,contextRevision:row.context_revision,sourceRefs:JSON.parse(row.source_refs),approvalBlocked:row.kind==='decision'&&row.status==='draft'&&(row.context_revision!==organization.revision||!this.refsCurrent(organization.id,JSON.parse(row.source_refs)))}));
+  const artifacts=this.db.prepare('SELECT * FROM artifacts WHERE org_id=? ORDER BY created_at,id').all(organization.id).map(row=>({...JSON.parse(row.payload),organizationId:row.org_id,artifactId:row.id,officerId:row.officer_id,revision:row.revision,status:byPrior.has(row.id)?'superseded':row.status,supersededBy:byPrior.get(row.id)?.replacementId??null,editedBy:row.kind==='document'&&row.revision>1?'principal':null,createdAt:row.created_at,updatedAt:row.updated_at,contextRevision:row.context_revision,sourceRefs:JSON.parse(row.source_refs),meetingId:row.meeting_id,turnOrdinal:row.turn_ordinal,approvalBlocked:row.kind==='decision'&&row.status==='draft'&&(row.context_revision!==organization.revision||!this.refsCurrent(organization.id,JSON.parse(row.source_refs)))}));
   const decisions=this.db.prepare('SELECT artifact_id AS artifactId,revision,action,at FROM decision_events WHERE org_id=? ORDER BY at,artifact_id,revision').all(organization.id).map(x=>({...x}));
   const knowledge=this.db.prepare('SELECT id,title,body,revision,active FROM knowledge_documents WHERE org_id=? ORDER BY title,id').all(organization.id).map(x=>({...x}));
   return {organization,artifacts,decisions,knowledge,supersessions};
@@ -59,7 +65,7 @@ export class WorkspaceStore{
    if(r.changes!==1)bad('Knowledge record missing or changed',409);return this.open(o.id)});
  }
  refsCurrent(orgId,refs,ancestors=new Set(),depth=0,budget={remaining:256}){
-  if(!Array.isArray(refs)||refs.length>4||depth>32)return false;
+  if(!Array.isArray(refs)||refs.length>64||depth>32)return false;
   return refs.every(ref=>{
    if(--budget.remaining<0||!ref||!uuid.test(ref.sourceId??'')||!Number.isSafeInteger(ref.revision))return false;
    if(ref.kind==='document')return this.db.prepare('SELECT revision FROM knowledge_documents WHERE org_id=? AND id=? AND active=1').get(orgId,ref.sourceId)?.revision===ref.revision;
@@ -74,9 +80,27 @@ export class WorkspaceStore{
   const decisions=this.db.prepare("SELECT id,payload,revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id) ORDER BY id").all(o.id).filter(r=>r.context_revision!==null&&this.refsCurrent(o.id,JSON.parse(r.source_refs),new Set([r.id]))).map(r=>{const p=JSON.parse(r.payload);return {kind:'decision',sourceId:r.id,title:p.title,body:p.body,revision:r.revision,contextRevision:r.context_revision,historicalContext:r.context_revision!==o.revision,evidenceStatus:'historical-principal-decision-not-verified-fact'}});
   return selectKnowledge([...docs,...decisions],query);
  }
- save(orgId,revision,items,officers,records=[]){
+ // The browser supplies a cursor, never authoritative prior messages.
+ meetingContext(orgId,revision,meetingId,expectedTurn){
+  const o=this.assertRevision(orgId,revision);
+  if(meetingId===null&&expectedTurn===0)return {meetingId:randomUUID(),expectedTurn:0,history:[],refs:[]};
+  id(meetingId);
+  if(!Number.isSafeInteger(expectedTurn)||expectedTurn<1)bad('Invalid meeting cursor');
+  const row=this.db.prepare('SELECT * FROM meeting_sessions WHERE org_id=? AND id=?').get(o.id,meetingId);
+  if(!row||row.turn_count!==expectedTurn||row.context_revision!==o.revision)bad('Meeting changed or missing; start a new meeting',409);
+  const refs=JSON.parse(row.source_refs),history=JSON.parse(row.history);
+  if(!this.refsCurrent(o.id,refs))bad('Meeting knowledge changed; start a new meeting',409);
+  if(history.length>16)bad('Meeting context limit reached; start a new meeting',409);
+  return {meetingId,expectedTurn,history,refs};
+ }
+ mergeRefs(prior,records){
+  const refs=[...new Map([...prior,...knowledgeRefs(records)].map(r=>[r.kind+':'+r.sourceId+':'+r.revision,r])).values()];
+  if(refs.length>64)bad('Meeting source limit reached; start a new meeting',409);return refs;
+ }
+ save(orgId,revision,items,officers,records=[],turn=null){
   if(!Array.isArray(items)||items.length>15)bad('Invalid artifact batch');
-  const refs=knowledgeRefs(records);if(refs.length>4)bad('Invalid source selection');
+  if(!Array.isArray(records)||records.length>4)bad('Invalid source selection');
+  const refs=this.mergeRefs(turn?.context.refs??[],records);
   const prepared=items.map(item=>{
    const {artifactId,officerId,revision:ar,status,...proposal}=item;
    if(!officers.has(officerId)||ar!==1||status!=='draft')bad('Invalid draft attribution');
@@ -84,9 +108,15 @@ export class WorkspaceStore{
   });
   return this.tx(()=>{const o=this.assertRevision(orgId,revision),now=new Date().toISOString();
    if(!this.refsCurrent(o.id,refs))bad('Knowledge changed; regenerate drafts',409);
-   const insert=this.db.prepare("INSERT INTO artifacts(org_id,id,officer_id,kind,payload,revision,status,created_at,updated_at,context_revision,source_refs) VALUES(?,?,?,?,?,1,'draft',?,?,?,?)");
-   for(const a of prepared)insert.run(o.id,a.artifactId,a.officerId,a.proposal.type,JSON.stringify(a.proposal),now,now,o.revision,JSON.stringify(refs));
-   return prepared.map(a=>({...a.proposal,organizationId:o.id,artifactId:a.artifactId,officerId:a.officerId,revision:1,status:'draft',createdAt:now,updatedAt:now,contextRevision:o.revision,sourceRefs:refs,approvalBlocked:false}));
+   if(turn){const c=turn.context;if(c.expectedTurn===0){this.db.prepare('INSERT INTO meeting_sessions VALUES(?,?,?,0,?,?)').run(o.id,c.meetingId,o.revision,'[]','[]')}else{this.meetingContext(o.id,o.revision,c.meetingId,c.expectedTurn)}}
+   const insert=this.db.prepare("INSERT INTO artifacts(org_id,id,officer_id,kind,payload,revision,status,created_at,updated_at,context_revision,source_refs,meeting_id,turn_ordinal) VALUES(?,?,?,?,?,1,'draft',?,?,?,?,?,?)");
+   for(const a of prepared)insert.run(o.id,a.artifactId,a.officerId,a.proposal.type,JSON.stringify(a.proposal),now,now,o.revision,JSON.stringify(refs),turn?.context.meetingId??null,turn?turn.context.expectedTurn+1:null);
+   if(turn){const c=turn.context,ordinal=c.expectedTurn+1,history=[...c.history,{kind:'user',text:turn.message},...turn.result.results.map(x=>({kind:'officer',agentId:x.id,text:x.text}))];
+    const payload={message:turn.message,results:turn.result.results,errors:turn.result.errors,receipts:turn.result.receipts,knowledge:turn.result.knowledge,sourceRefs:refs,contextRevision:o.revision};
+    this.db.prepare('INSERT INTO meeting_turns VALUES(?,?,?,?,?)').run(o.id,c.meetingId,ordinal,JSON.stringify(payload),now);
+    this.db.prepare('UPDATE meeting_sessions SET turn_count=?,history=?,source_refs=? WHERE org_id=? AND id=?').run(ordinal,JSON.stringify(history),JSON.stringify(refs),o.id,c.meetingId);
+   }
+   return prepared.map(a=>({...a.proposal,organizationId:o.id,artifactId:a.artifactId,officerId:a.officerId,revision:1,status:'draft',createdAt:now,updatedAt:now,contextRevision:o.revision,sourceRefs:refs,meetingId:turn?.context.meetingId??null,turnOrdinal:turn?turn.context.expectedTurn+1:null,approvalBlocked:false}));
   })
  }
  decide(orgId,artifactId,revision,action){
@@ -134,6 +164,11 @@ export class WorkspaceStore{
    return this.open(o.id);
   });
  }
+ meetingHistory(orgId,meetingId){
+  const o=this.org(orgId);id(meetingId);
+  if(!this.db.prepare('SELECT id FROM meeting_sessions WHERE org_id=? AND id=?').get(o.id,meetingId))bad('Meeting not found',404);
+  return {meetingId,turns:this.db.prepare('SELECT ordinal,payload,at FROM meeting_turns WHERE org_id=? AND meeting_id=? ORDER BY ordinal').all(o.id,meetingId).map(x=>({ordinal:x.ordinal,at:x.at,...JSON.parse(x.payload)}))};
+ }
  command(input){
   switch(input?.action){
    case 'list':keys(input,['action']);return {organizations:this.list()};
@@ -142,6 +177,7 @@ export class WorkspaceStore{
    case 'update':keys(input,['action','organizationId','revision','name','context']);return this.update(input.organizationId,input.revision,input.name,input.context);
    case 'addKnowledge':keys(input,['action','organizationId','revision','title','body']);return this.addKnowledge(input.organizationId,input.revision,input.title,input.body);
    case 'revokeKnowledge':keys(input,['action','organizationId','sourceId','revision']);return this.revokeKnowledge(input.organizationId,input.sourceId,input.revision);
+   case 'meetingHistory':keys(input,['action','organizationId','meetingId']);return this.meetingHistory(input.organizationId,input.meetingId);
    case 'editDocument':keys(input,['action','organizationId','artifactId','revision','title','body']);return this.editDocument(input.organizationId,input.artifactId,input.revision,input.title,input.body);
    case 'documentHistory':keys(input,['action','organizationId','artifactId']);return this.documentHistory(input.organizationId,input.artifactId);
    case 'supersede':keys(input,['action','organizationId','priorId','priorRevision','replacementId','replacementRevision']);return this.supersede(input.organizationId,input.priorId,input.priorRevision,input.replacementId,input.replacementRevision);

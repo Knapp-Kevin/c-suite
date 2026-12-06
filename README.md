@@ -161,3 +161,5 @@ Revoking a source clears the active conversation after confirmation and excludes
 ### Document versions and decision supersession
 
 Saved documents can be edited by the principal; prior versions remain available under **Edit or view versions**. Edits are labelled as principal-authored revisions, not new executive work or independently verified evidence. To replace a decision, approve a separate current recommendation and explicitly supersede the previous approved decision. Historical approvals are retained; superseded decisions are excluded from automatic retrieval. A replacement must not depend on the superseded record. Conversation is cleared on supersession.
+
+Saved meetings now persist the conversation turn and its source lineage atomically with drafts. A stale browser cursor or revoked source prevents continuation; start a new meeting to recover. Historical turns are retained locally; the current UI starts a new meeting on reopen, with history browsing still pending. Unsaved meetings remain transient. Export failed-save drafts before resetting.

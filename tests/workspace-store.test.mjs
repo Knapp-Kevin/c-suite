@@ -142,3 +142,26 @@ test('supersession rejects replacement depending on prior and rolls back',()=>{
   assert.throws(()=>s.supersede(a.id,sharedId,2,secondId,2),/depends on superseded/);assert.equal(s.open(a.id).supersessions.length,0);assert.equal(s.open(a.id).artifacts.find(x=>x.artifactId===sharedId).status,'principal-approved');
  }finally{s.close()}
 });
+
+test('saved meeting cursors own history and carry source provenance across turns',()=>{
+ const s=new WorkspaceStore(':memory:');try{
+  const a=s.create('A','').organization,b=s.create('B','').organization;
+  const source=s.addKnowledge(a.id,1,'Revenue','Revenue actuals').knowledge[0],records=s.retrieve(a.id,1,'revenue').records;
+  const c=s.meetingContext(a.id,1,null,0);
+  const result={results:[{id:'daniel',text:'Prior source-based answer'}],errors:[],receipts:[]};
+  s.save(a.id,1,[],officers,records,{context:c,message:'Revenue?',result});
+  const next=s.meetingContext(a.id,1,c.meetingId,1);
+  assert.deepEqual(next.history,[{kind:'user',text:'Revenue?'},{kind:'officer',agentId:'daniel',text:'Prior source-based answer'}]);
+  assert.equal(next.refs[0].sourceId,source.id);
+  assert.throws(()=>s.meetingContext(b.id,1,c.meetingId,1),/missing/);
+  assert.throws(()=>s.meetingContext(a.id,1,c.meetingId,2),/changed/);
+  const stored=s.save(a.id,1,[draft('Follow-up')],officers,[],{context:next,message:'Continue',result})[0];
+  assert.equal(stored.meetingId,c.meetingId);assert.equal(stored.turnOrdinal,2);assert.equal(stored.sourceRefs[0].sourceId,source.id);
+  assert.equal(s.meetingHistory(a.id,c.meetingId).turns.length,2);
+  assert.throws(()=>s.meetingHistory(b.id,c.meetingId),/not found/);
+  assert.throws(()=>s.save(a.id,1,[draft('Replay',secondId)],officers,[],{context:next,message:'Replay',result}),/changed/);
+  assert.equal(s.open(a.id).artifacts.length,1);
+  s.revokeKnowledge(a.id,source.id,1);assert.throws(()=>s.meetingContext(a.id,1,c.meetingId,2),/knowledge changed/);assert.throws(()=>s.decide(a.id,sharedId,1,'principal-approved'),/stale/);
+  assert.equal(s.meetingHistory(a.id,c.meetingId).turns.length,2);
+ }finally{s.close()}
+});
