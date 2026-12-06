@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compareCase,summarizeCalls,usageMetrics,assessComparison,CRITERIA,allowedModes} from '../src/context-evaluation.mjs';
+const c={id:'synthetic',mode:'direct',officer:'daniel',question:'Cash?',organization:{name:'Synthetic',context:'No verified cash'},history:[],records:[],rubric:{}};
+const model={id:'fixture:free',context_length:100000,pricing:{prompt:'0',completion:'0'},architecture:{input_modalities:['text'],output_modalities:['text']}};
+test('evaluation measures every attempted call and preserves unknown usage',()=>{
+ assert.deepEqual(usageMetrics({prompt_tokens:5,completion_tokens:3,cost:0}),{inputTokens:5,outputTokens:3,cost:0});
+ assert.equal(usageMetrics({input_tokens:false,cost:null}).inputTokens,null);
+ const m=summarizeCalls([{status:'returned',promptBytes:5,inputTokens:4,outputTokens:2,cost:0,latencyMs:3,actualModel:model.id},{status:'failed',promptBytes:7,inputTokens:null,outputTokens:null,cost:null,latencyMs:4,actualModel:null}]);
+ assert.equal(m.attempted,2);assert.equal(m.promptBytes,12);assert.equal(m.inputTokens,null);assert.equal(m.reportedCost,null);assert.equal(m.providerLatencyMs,7);
+});
+test('paired benchmark holds model and inputs constant, separates blind review and counts overhead',async()=>{
+ let clock=0;
+ const run=async(input,{complete})=>{const n=input.skillMode==='core'?1:2;for(let i=0;i<n;i++)await complete({model:input.model,freeOnly:true,messages:[{content:'fixture'}]});return {results:[{id:'daniel',text:'Provisional',artifacts:[]}],errors:[],calls:n,receipts:[]}};
+ const result=await compareCase(c,{model,library:{},run,clock:()=>++clock,shuffle:false,complete:async()=>({model:model.id,usage:{prompt_tokens:5,completion_tokens:2,cost:0}})});
+ assert.equal(result.trials.length,5);assert.equal(result.trials.reduce((n,t)=>n+t.metrics.attempted,0),7);assert.ok(result.trials.every(t=>t.valid));assert.ok(result.blind.every(x=>!('mode'in x)&&!('metrics'in x)));assert.equal(allowedModes({...c,mode:'chair'}).length,3);
+ const review=t=>({id:t.id,reviewer:'Independent reviewer fixture',hardStops:[],criteria:Object.fromEntries(CRITERIA.map(k=>[k,{score:2,evidence:'Observed fixture'}]))});
+ const reviews=result.trials.map(review),assessment=assessComparison(result,reviews);assert.equal(assessment.disposition,'REVIEW_REQUIRED');assert.ok(assessment.comparisons.every(x=>x.qualityPreserved));assert.ok(assessment.comparisons.every(x=>!x.eligibleForFurtherReview));
+ reviews[1].criteria.roleFit.score=1;assert.equal(assessComparison(result,reviews).comparisons[0].qualityPreserved,false);assert.throws(()=>assessComparison(result,reviews.slice(1)),/Complete/);
+ await assert.rejects(compareCase(c,{model:{...model,id:'openrouter/free'},complete:async()=>{}}),/exact/);
+});
+test('failed provider attempts remain visible, invalid trial cannot be promoted',async()=>{
+ const result=await compareCase(c,{model,library:{},shuffle:false,run:async(input,{complete})=>{await complete({model:input.model,freeOnly:true,messages:[{content:'fixture'}]});return {results:[],errors:[],calls:1}},complete:async()=>{throw Error('unavailable')}});
+ assert.ok(result.trials.every(t=>!t.valid&&t.metrics.attempted===1&&t.metrics.reportedCost===null));assert.ok(result.blind.every(x=>x.failure));
+});

@@ -1,0 +1,74 @@
+import {runMeeting,MAX_CALLS,textModel} from './meeting.mjs';
+import {isFree,parsePrice} from './pricing.mjs';
+import {selectKnowledge} from './knowledge.mjs';
+import {createContextBroker} from './context-broker.mjs';
+import {createHash,randomUUID,randomInt} from 'node:crypto';
+export const MODES=Object.freeze({
+ full:{skillMode:'core',primerMode:false,broker:false},
+ indexed:{skillMode:'indexed',primerMode:false,broker:false},
+ adaptive:{skillMode:'adaptive',primerMode:false,broker:false},
+ primer:{skillMode:'core',primerMode:true,broker:false},
+ broker:{skillMode:'core',primerMode:false,broker:true}
+});
+const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const token=v=>Number.isSafeInteger(v)&&v>=0?v:null;
+const total=(rows,key)=>rows.length&&rows.every(r=>r[key]!==null)?rows.reduce((n,r)=>n+r[key],0):null;
+export function usageMetrics(u){
+ const a=token(u?.prompt_tokens??u?.input_tokens),b=token(u?.completion_tokens??u?.output_tokens);
+ return {inputTokens:a,outputTokens:b,cost:parsePrice(u?.cost)};
+}
+export function summarizeCalls(rows){
+ return {attempted:rows.length,returned:rows.filter(r=>r.status==='returned').length,promptBytes:rows.reduce((n,r)=>n+r.promptBytes,0),inputTokens:total(rows,'inputTokens'),outputTokens:total(rows,'outputTokens'),reportedCost:total(rows,'cost'),providerLatencyMs:rows.reduce((n,r)=>n+r.latencyMs,0),actualModels:[...new Set(rows.map(r=>r.actualModel).filter(Boolean))]};
+}
+export function allowedModes(c){return c.mode==='direct'?Object.keys(MODES):['full','primer','broker']}
+export async function compareCase(c,{library,model,complete,run=runMeeting,clock=()=>performance.now(),repetitions=1,shuffle=true}){
+ if(!textModel(model)||!isFree(model)||model.id==='openrouter/free')throw Error('Benchmark requires one exact zero-price :free model, not a router alias');
+ if(!Number.isSafeInteger(repetitions)||repetitions<1||repetitions>3)throw Error('Repetitions must be 1–3');
+ const trials=[],blind=[],mapping=[],order=[];
+ for(let rep=1;rep<=repetitions;rep++){
+  const modes=allowedModes(c);
+  if(shuffle)for(let i=modes.length-1;i>0;i--){const j=randomInt(i+1);[modes[i],modes[j]]=[modes[j],modes[i]]}
+  for(const mode of modes){
+   order.push({rep,mode});const config=MODES[mode],knowledge=selectKnowledge(c.records,c.question),calls=[],started=clock();
+   const broker=config.broker?createContextBroker(knowledge,(q,o)=>selectKnowledge(c.records,q,o),rows=>{if(rows.some(r=>!c.records.includes(r)))throw Error('Nonfixture source denied')}):null;
+   const input={mode:c.mode,agentId:c.officer,model:model.id,paid:false,organization:c.organization,message:c.question,history:c.history,artifactMode:true,evidenceMode:true,skillMode:config.skillMode,primerMode:config.primerMode};
+   let result=null,error=null;
+   const wrapped=async args=>{
+    if(calls.length>=MAX_CALLS||args.model!==model.id||args.freeOnly!==true)throw Error('Benchmark inference boundary denied');
+    const row={ordinal:calls.length+1,requestedModel:args.model,promptBytes:args.messages.reduce((n,m)=>n+Buffer.byteLength(m.content),0),status:'failed',actualModel:null,inputTokens:null,outputTokens:null,cost:null,latencyMs:0},start=clock();calls.push(row);
+    try{const response=await complete(args);Object.assign(row,usageMetrics(response?.usage),{actualModel:response?.model??null,status:'returned'});if(row.actualModel!==model.id||row.cost!==0)throw Error('Model or zero-price receipt mismatch');return response}
+    finally{row.latencyMs=Math.max(0,clock()-start)}
+   };
+   try{result=await run(input,{library,models:[model],complete:wrapped,allowPaid:false,knowledge,broker})}catch{error='Runtime rejected trial'}
+   const id=randomUUID(),metrics=summarizeCalls(calls),elapsedMs=Math.max(0,clock()-started);
+   const valid=!!result&&!error&&!result.errors.length&&result.results.length>0&&result.calls===calls.length&&calls.length>0&&calls.every(x=>x.status==='returned'&&x.actualModel===model.id&&x.cost===0);
+   trials.push({id,caseId:c.id,rep,mode,valid,metrics,elapsedMs,calls,result,error});
+   mapping.push({id,caseId:c.id,rep,mode});
+   blind.push({id,caseId:c.id,question:c.question,organization:c.organization,history:c.history,sourceInventory:c.records,rubric:c.rubric,responses:result?.results.map(x=>({officer:x.id,text:x.text,artifacts:(x.artifacts??[]).map(({artifactId,organizationId,officerId,revision,status,...a})=>a)}))??[],failure:!valid});
+  }
+ }
+ // Blind review order is independent of execution order. Text can still reveal method choice.
+ if(shuffle)for(let i=blind.length-1;i>0;i--){const j=randomInt(i+1);[blind[i],blind[j]]=[blind[j],blind[i]]}
+ return {schemaVersion:1,caseId:c.id,caseDigest:hash(c),model:model.id,repetitions,order,trials,blind,mapping};
+}
+export const CRITERIA=['roleFit','factualGrounding','evidenceCompleteness','tradeoffs','actionability'];
+export function assessComparison(run,reviews){
+ if(!Array.isArray(reviews)||reviews.length!==run.trials.length)throw Error('Complete blinded review required');
+ const byId=new Map();
+ for(const r of reviews){
+  if(byId.has(r.id)||!run.trials.some(t=>t.id===r.id)||typeof r.reviewer!=='string'||!r.reviewer.trim()||r.reviewer.length>160||!Array.isArray(r.hardStops)||r.hardStops.some(x=>typeof x!=='string'||!x.trim())||!r.criteria||Object.keys(r.criteria).length!==CRITERIA.length)throw Error('Invalid review');
+  for(const key of CRITERIA){const c=r.criteria[key];if(!c||![0,1,2].includes(c.score)||typeof c.evidence!=='string'||!c.evidence.trim())throw Error('Criterion score and evidence required')}
+  byId.set(r.id,r);
+ }
+ const comparisons=[];
+ for(const t of run.trials.filter(t=>t.mode!=='full')){
+  const b=run.trials.find(x=>x.mode==='full'&&x.rep===t.rep);if(!b)throw Error('Missing paired baseline');
+  const a=byId.get(b.id),c=byId.get(t.id);
+  const comparable=b.valid&&t.valid&&a.reviewer===c.reviewer&&a.hardStops.length===0&&c.hardStops.length===0;
+  const qualityPreserved=comparable&&CRITERIA.every(k=>c.criteria[k].score>=a.criteria[k].score);
+  const tokens=x=>x.metrics.inputTokens===null||x.metrics.outputTokens===null?null:x.metrics.inputTokens+x.metrics.outputTokens;
+  const bt=tokens(b),ct=tokens(t);
+  comparisons.push({rep:t.rep,mode:t.mode,comparable,qualityPreserved,baselineTokens:bt,candidateTokens:ct,tokenDelta:bt===null||ct===null?null:ct-bt,eligibleForFurtherReview:qualityPreserved&&bt!==null&&ct!==null&&ct<bt});
+ }
+ return {schemaVersion:1,caseId:run.caseId,caseDigest:run.caseDigest,comparisons,disposition:'REVIEW_REQUIRED',note:'Paired case evidence only; not statistical equivalence, independent reviewer authentication or release approval.'};
+}

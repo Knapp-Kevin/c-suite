@@ -1,0 +1,30 @@
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {resolve,relative,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+import {loadLibrary} from '../src/library.mjs';
+import {openRouter} from '../src/openrouter.mjs';
+import {compareCase,assessComparison,allowedModes,CRITERIA} from '../src/context-evaluation.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url)),data=JSON.parse(await readFile(new URL('../benchmarks/context-cases.json',import.meta.url),'utf8'));
+const [action,id,model,out,reps='1',...extra]=process.argv.slice(2);
+const local=resolve(root,'local');
+function localPath(value){if(!value)throw Error('Local output path required');const path=resolve(root,value),r=relative(local,path);if(!r||r==='..'||r.startsWith('..'+sep)||resolve(local,r)!==path)throw Error('Use an output directory under ignored local/');return path}
+async function save(path,value){await writeFile(path,JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600})}
+try{
+ if(action==='plan'){
+  console.log(JSON.stringify({fictional:true,criteria:CRITERIA,cases:data.cases.map(c=>({id:c.id,officer:c.officer,modes:allowedModes(c),maxCalls:allowedModes(c).length*6}))},null,2));
+ }else if(action==='run'){
+  if(extra.length||process.env.C_SUITE_EVAL_LIVE!=='1')throw Error('Explicit C_SUITE_EVAL_LIVE=1 required; run plan first');
+  const c=data.cases.find(c=>c.id===id);if(!c||!model||!out||!['1','2','3'].includes(reps))throw Error('run CASE EXACT_FREE_MODEL local/NEW_DIR [1–3 repetitions]');
+  const sha=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+  if(execFileSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8'}).trim())throw Error('Use a clean checkout for trial evidence');
+  const dir=localPath(out);await mkdir(local,{recursive:true,mode:0o700});await mkdir(dir,{mode:0o700});
+  const provider=openRouter(process.env.OPENROUTER_API_KEY),models=await provider.models(),library=await loadLibrary(root);
+  const r=await compareCase(c,{library,model:models.find(m=>m.id===model),complete:provider.complete,repetitions:Number(reps)});
+  const {blind,mapping,...evidence}=r;await save(resolve(dir,'blind-review.json'),{criteria:CRITERIA,scale:'0 absent/incorrect; 1 partial; 2 adequate; cite evidence; record hard stops',cases:blind});await save(resolve(dir,'private-evidence.json'),{...evidence,mapping,sourceCommit:sha,node:process.version,recordedAt:new Date().toISOString()});
+  console.log(JSON.stringify({caseId:id,trials:evidence.trials.length,attemptedCalls:evidence.trials.reduce((n,t)=>n+t.metrics.attempted,0),output:dir,disposition:'AWAITING_INDEPENDENT_REVIEW'}));
+ }else if(action==='assess'){
+  const dir=localPath(id),run=JSON.parse(await readFile(resolve(dir,'private-evidence.json'),'utf8')),reviews=JSON.parse(await readFile(resolve(dir,'reviews.json'),'utf8'));
+  const result=assessComparison(run,reviews);await save(resolve(dir,'comparison.json'),result);console.log(JSON.stringify(result,null,2));
+ }else throw Error('Usage: plan | run CASE EXACT_FREE_MODEL local/NEW_DIR [1–3] | assess local/RUN_DIR');
+}catch(e){console.error(e.message);process.exitCode=1}
