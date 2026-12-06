@@ -144,7 +144,7 @@ Use the [boardroom implementation issue](https://github.com/Knapp-Kevin/c-suite/
 
 ### Workspace artifact slice
 
-Enable **Request structured artifacts** when asking an officer for a document, decision draft or line/bar chart. Text-only model output is validated and rendered using fixed templates with exact data tables; no image generation or remote chart code. All artifacts are unapproved, session-only drafts with unverified evidence labels, included in transcript export. Save before switching organizations or resetting. Persistent decision register, approval transitions and other chart types remain pending (#7–#9).
+Enable **Request structured artifacts** when asking an officer for a document, decision draft or line/bar chart. Text-only model output is validated and rendered using fixed templates with exact data tables; no image generation or remote chart code. Generated artifacts start as unapproved drafts with unverified evidence labels and are included in transcript export. They remain session-only unless a saved workspace has been explicitly selected. The local decision register and its principal-only transitions are described below; other chart types and full qualification remain pending (#7–#9).
 
 ### Saved workspaces and decision register
 

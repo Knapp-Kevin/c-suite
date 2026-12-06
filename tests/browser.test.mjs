@@ -49,3 +49,42 @@ test('browser bootstrap, price display, submission and reset regression (DOM fix
  state.preferences={alex:[{fixture:true}]};$('reset').onclick();
  assert.equal(state.history.length,0);assert.deepEqual(state.preferences,{});assert.deepEqual(state.skillChoice,{});assert.deepEqual(state.artifacts,[]);assert.equal(state.workspace,null);assert.equal($('artifactList').children.length,0);
 });
+
+test('saved workspace UI keeps same-name organization records separate and requires principal confirmation',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
+ const ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element(['model','mode','savedWorkspaces'].includes(id)?'select':'div'));return ids.get(id)};
+ $('mode').value='direct';
+ const document={getElementById:$,createElement:t=>new Element(t),createElementNS:(ns,t)=>new Element(t),createTextNode:t=>t,querySelectorAll:q=>q==='.officer'?$('board').children:[]};
+ const organizations=[{id:'organization-a',name:'Same Name',context:'A private facts',revision:1},{id:'organization-b',name:'Same Name',context:'B private facts',revision:1}];
+ const records=organizations.map(o=>({organization:o,artifacts:[{artifactId:'same-id',organizationId:o.id,officerId:'alex',type:'decision',title:'Proposal',body:o.context,evidenceStatus:'unverified',sources:[],revision:1,status:'draft'}],decisions:[]}));
+ const calls=[];let allowConfirm=true;
+ const free={id:'fixture/free:free',context_length:100000,pricing:{prompt:'0',completion:'0'},free:true};
+ const fetch=async(path,options)=>{
+  if(path==='/api/config')return {ok:true,json:async()=>({agents:[{id:'alex',name:'Alex Mercer',role:'CEO',version:'1',skills:[]}],allowPaid:false,hasKey:true})};
+  if(path==='/api/models')return {ok:true,json:async()=>({models:[free]})};
+  const q=JSON.parse(options.body);calls.push({path,q});
+  if(path==='/api/meeting')return {ok:true,json:async()=>({results:[{id:'alex',text:'Not saved',artifacts:[{artifactId:'unsaved',officerId:'alex',type:'decision',title:'Unsaved draft',body:'Unsaved body',evidenceStatus:'unverified',sources:[],status:'draft',revision:1}]}],receipts:[],errors:[],calls:1,persistence:{status:'failed',error:'Drafts not saved'}})};
+  if(q.action==='list')return {ok:true,json:async()=>({organizations:organizations.map(({context,...o})=>o)})};
+  const record=records.find(r=>r.organization.id===q.organizationId);
+  if(q.action==='decide'){record.artifacts[0]={...record.artifacts[0],status:q.decision,revision:2};record.decisions.push({artifactId:q.artifactId,action:q.decision,revision:2})}
+  return {ok:true,json:async()=>JSON.parse(JSON.stringify(record))};
+ };
+ const AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {state}=await new AF('document','fetch','confirm',source+'\nreturn {state};')(document,fetch,()=>allowConfirm);
+ await $('listWorkspaces').onclick();
+ assert.equal($('savedWorkspaces').children.length,3);
+ $('savedWorkspaces').value=organizations[0].id;await $('openWorkspace').onclick();
+ assert.equal(state.workspace.id,organizations[0].id);assert.equal(state.org.context,'A private facts');assert.equal(state.artifacts[0].body,'A private facts');
+ const approve=$('artifactList').children[0].children.find(x=>x.textContent==='Approve decision');assert.ok(approve);
+ allowConfirm=false;await approve.onclick();assert.equal(calls.filter(x=>x.q.action==='decide').length,0);
+ allowConfirm=true;await approve.onclick();assert.equal(state.artifacts[0].status,'principal-approved');assert.equal(state.decisionEvents.length,1);
+ assert.equal($('artifactList').children[0].children.some(x=>x.textContent==='Approve decision'),false);
+ state.history.push({kind:'user',text:'A history'});state.preferences={alex:[{fixture:true}]};state.skillChoice={alex:'@indexed'};
+ $('savedWorkspaces').value=organizations[1].id;await $('openWorkspace').onclick();
+ assert.equal(state.workspace.id,organizations[1].id);assert.equal(state.org.context,'B private facts');assert.equal(state.artifacts.length,1);assert.equal(state.artifacts[0].body,'B private facts');assert.equal(state.artifacts[0].status,'draft');assert.deepEqual(state.decisionEvents,[]);assert.deepEqual(state.history,[]);assert.deepEqual(state.preferences,{});assert.deepEqual(state.skillChoice,{});
+ $('artifactMode').checked=true;$('prompt').value='Draft question';await $('form').onsubmit({preventDefault(){}});
+ const request=calls.find(x=>x.path==='/api/meeting').q;assert.equal(request.organizationId,organizations[1].id);assert.equal(request.organizationRevision,1);assert.equal(request.organization.context,'B private facts');assert.deepEqual(request.history,[]);
+ assert.equal(state.artifacts.length,2);assert.match($('error').textContent,/Drafts not saved/);assert.equal($('artifactList').children[1].children.some(x=>x.textContent==='Approve decision'),false);
+ await $('reset').onclick();assert.equal(state.artifacts.length,1);assert.deepEqual(state.history,[]);
+ $('apply').onclick();assert.equal(state.workspace,null);assert.deepEqual(state.artifacts,[]);
+});
