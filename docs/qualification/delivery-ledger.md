@@ -1,6 +1,6 @@
 # Delivery backlog ratchet
 
-Snapshot: 2026-12-06, qualification source `f99611f50afd7b16ef96fc4ce95b278fe90769e3`. Verified ratchet: 17 → 16 → 15 → 14 open issues; #8, #9 and #5 closed as completed. Target: zero open issues. This is a delivery ledger, not a release approval. Issue bodies and ADR acceptance criteria remain authoritative. No Actions. Main commits alone do not qualify closure.
+Snapshot: 2026-12-06, verified source `2c5fbf39d6c626e437b6f0e3c35f8d62a5c235b8`. **Active open-issue baseline (ratchet ceiling): 14.** Current verified open issues: 14. Open PRs: 0. Target: zero open issues. Owner direction: after every verified net reduction, replace the baseline with the new lower open count. Never raise the baseline on additions or reopenings; report any excess as a regression. Do not use the original issue count as a progress denominator. Record historical closures only as delivery evidence. Issue bodies and ADR acceptance criteria remain authoritative. No Actions. Main commits alone do not qualify closure.
 
 ## Completed increment
 
