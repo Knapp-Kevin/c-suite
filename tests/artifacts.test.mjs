@@ -27,3 +27,13 @@ test('stacked composition and integer waterfall validate complete inputs',()=>{
  assert.deepEqual(validateArtifacts([w]),[w]);
  for(const data of [[{label:'A',value:1}],[{label:'A',value:1},{label:'B',value:null}],[{label:'A',value:1},{label:'B',value:.5}],[{label:'A',value:1e15},{label:'B',value:1}],[{label:'A',value:1},{label:'Closing total',value:1}]])assert.throws(()=>validateArtifacts([{...w,data}]),/Invalid artifact proposal/);
 });
+
+test('all six chart templates reject incompatible data and preserve literal labels',()=>{
+ const label='<script>not executable</script>',base={...p,title:label,sources:['https://example.invalid/not-fetched']};
+ for(const chartType of ['line','bar','scatter','pie','stacked','waterfall']){
+  const q={...base,chartType,data:[{label,value:0},{label:'Other',value:1}],...(chartType==='scatter'?{xUnit:'hours',data:[{label,x:0,value:0},{label:'Other',x:1,value:1}]}:chartType==='stacked'?{series:['A','B'],data:[{label,values:[0,0]}]}:{})};
+  assert.deepEqual(parseArtifactReply(JSON.stringify({answer:'Draft',artifacts:[q]})).artifacts,[q]);
+  for(const key of ['url','expression','script','html','total'])assert.throws(()=>validateArtifacts([{...q,[key]:'https://example.invalid'}]),/Invalid artifact proposal/);
+  assert.throws(()=>validateArtifacts([{...q,unit:'x'.repeat(41)}]),/Invalid artifact proposal/);
+ }
+});

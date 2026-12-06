@@ -236,3 +236,29 @@ test('saved browser inference profile restores exact routes without authority an
  values.set(key,'{"schemaVersion":1,"assignments":{"alex":{"provider":"invalid","model":"x"}}}');restoreInferenceProfile();assert.equal(state.profileBlocked,true);assert.equal($('send').disabled,true);
  $('forgetInferenceProfile').onclick();assert.equal(values.has(key),false);assert.equal(state.profileBlocked,false);assert.equal(Object.keys(state.officerInference).length,0);assert.equal($('paid').checked,false);
 });
+
+test('all six chart templates preserve exact export data and inert text, including zero and missing values',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),createElementNS:(ns,t)=>new Element(t),querySelectorAll:()=>[]};
+ const AF=Object.getPrototypeOf(async function(){}).constructor,fetch=async()=>({ok:true,json:async()=>({agents:[],hasKey:false})});
+ const {state,renderArtifact,exportTranscript}=await new AF('document','fetch','confirm',source+'\nreturn {state,renderArtifact,exportTranscript};')(document,fetch,()=>true);
+ const label='<img src="https://example.invalid/leak" onerror="alert(1)">',base={schemaVersion:1,type:'chart',title:label,officerId:'alex',status:'draft',sources:[label],evidenceStatus:'hypothetical',unit:'units'};
+ const rows=[{label,value:0},{label:'Missing row',value:null},{label:'Negative',value:-4}];
+ const charts=[{...base,chartType:'line',data:rows},{...base,chartType:'bar',data:rows},{...base,chartType:'scatter',xUnit:'hours',data:rows.map((d,i)=>({...d,x:i}))},{...base,chartType:'pie',data:[{label,value:0},{label:'Other',value:1}]},{...base,chartType:'stacked',series:['One','Two'],data:[{label,values:[0,0]}]},{...base,chartType:'waterfall',data:[{label,value:0},{label:'No change',value:0}]}];
+ const descendants=e=>[e,...e.children.flatMap(descendants)];
+ for(const a of charts){
+  const node=renderArtifact(a),svg=node.children.find(x=>x.tag==='svg'),table=node.children.find(x=>x.tag==='table'),all=descendants(node);
+  assert.equal(node.children[0].textContent,label);
+  assert.ok(node.children.some(x=>x.textContent.includes('hypothetical (not verified)')));
+  assert.ok(node.children.some(x=>x.textContent==='Source descriptions: '+label));
+  assert.equal(svg.attributes.role,'img');assert.match(svg.attributes['aria-label'],/exact values in table below/);
+  assert.match(table.attributes['aria-label'],/exact numerical data/);assert.ok(table.children[0].children[0].children.every(x=>x.attributes.scope==='col'));
+  assert.ok(all.every(x=>!['img','script','a','foreignObject','iframe'].includes(x.tag)&&!Object.keys(x.attributes).some(k=>/^on|href|src/i.test(k))));
+  assert.ok(all.some(x=>x.tag==='td'&&x.textContent==='0'));
+  assert.ok(all.filter(x=>x.tag==='td').some(x=>x.textContent===label));
+  if(['line','bar','scatter'].includes(a.chartType))assert.ok(all.some(x=>x.tag==='td'&&x.textContent==='Missing'));
+  if(a.chartType==='line')assert.equal(svg.children.filter(x=>x.tag==='line').length,1);
+  for(const x of all)for(const [key,value] of Object.entries(x.attributes))if(['x','y','x1','x2','y1','y2','cx','cy','width','height','r'].includes(key))assert.ok(Number.isFinite(Number(value)));
+ }
+ state.artifacts=charts;assert.deepEqual(JSON.parse(exportTranscript()).artifacts,charts);
+});

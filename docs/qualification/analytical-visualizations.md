@@ -11,3 +11,7 @@ Scope limitations: synthetic DOM and API responses, custom assertion adapter, no
 ## Successor: stacked and waterfall
 
 Source `ad65e5705f4c152732b772944b12322c10a645be`: 142/142 JavaScript fixture assertions passed across ten scenarios (46 artifact validation, 96 browser DOM). Stacked charts require 2–8 nonnegative same-unit series, and waterfall computes the closing balance from bounded signed integer changes, including negative crossings. Exact data tables and derived totals are visible. All six starter templates are implemented; the real browser and live model gates remain outstanding.
+
+## Issue #8 closure candidate: all six templates and exact export
+
+Successor adds named accessible data tables, a directly testable export serialization path, and adversarial fixtures for all six chart templates. Actual validator/parser and browser renderer/test bodies passed 453/453 assertions across 20 scenarios (88 validator assertions; 365 browser fixture assertions). Verified zero/missing distinction, deterministic finite geometry, signed integer waterfall, complete nonnegative composition, inert hostile label/source text, rejected arbitrary URL/expression/script/HTML/total fields, named tables with scoped column headers, exact normalized data in exported transcript. Synthetic DOM and API only; no real browser or live-provider acceptance claimed. #8 covers deterministic contract and fixture acceptance; actual browser visual/screen-reader and live-model work remains explicitly tracked by #7/#18. No runtime dependency, no Actions.
