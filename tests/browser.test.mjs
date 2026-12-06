@@ -218,3 +218,21 @@ test('evidence register prepares a visible exact reassessment without inference'
  assert.deepEqual(state.reassessment,{id:r.id,revision:2});assert.equal(state.selected,'daniel');assert.equal($('mode').value,'direct');assert.equal($('includeKnowledge').checked,true);assert.equal($('evidenceMode').checked,true);assert.match($('reassessmentLabel').textContent,/Cash balance/);assert.equal(state.view,'consult');assert.deepEqual(calls,['/api/config','/api/workspace']);
  $('clearReassessment').onclick();assert.equal(state.reassessment,null);assert.equal($('clearReassessment').hidden,true);
 });
+
+test('saved browser inference profile restores exact routes without authority and fails closed',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element(['model','routeOfficer','routeProvider','routeModel'].includes(id)?'select':'div'));return ids.get(id)};
+ $('mode').value='direct';$('paid').checked=true;$('providerConsent').checked=true;
+ const key='c-suite.inference-profile.v1',values=new Map([[key,JSON.stringify({schemaVersion:1,assignments:{alex:{provider:'anthropic',model:'claude-fixture'}}})]]),localStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]};
+ const free={id:'fixture:free',free:true,context_length:100000,pricing:{prompt:'0',completion:'0'}},paid={id:'claude-fixture',free:false};let available=true;
+ const fetch=async path=>({ok:true,json:async()=>path==='/api/config'?{agents:[{id:'alex',name:'Alex',skills:[],version:'1'}],providers:[{id:'openrouter',label:'OpenRouter',hasKey:true},{id:'anthropic',label:'Claude',hasKey:true,paidOnly:true}],hasKey:true,allowPaid:true}:path==='/api/models'?{models:[free]}:{provider:'anthropic',models:available?[paid]:[]}});
+ const AF=Object.getPrototypeOf(async function(){}).constructor;const {state,restoreInferenceProfile}=await new AF('document','fetch','confirm','localStorage',source+'\nreturn {state,restoreInferenceProfile};')(document,fetch,()=>true,localStorage);
+ assert.equal(state.officerInference.alex.model,paid.id);assert.equal(state.officerInference.alex.verified,false);assert.equal($('paid').checked,false);assert.equal($('providerConsent').checked,false);
+ $('org').value='Company';$('apply').onclick();assert.equal($('send').disabled,true);
+ await $('validateInferenceProfile').onclick();assert.equal(state.officerInference.alex.verified,true);assert.equal($('send').disabled,true);
+ $('paid').checked=true;$('paid').onchange();$('providerConsent').checked=true;$('providerConsent').onchange();assert.equal($('send').disabled,false);
+ $('saveInferenceProfile').onclick();assert.deepEqual(JSON.parse(values.get(key)),{schemaVersion:1,assignments:{alex:{provider:'anthropic',model:paid.id}}});assert.equal($('providerConsent').checked,false);
+ available=false;await $('validateInferenceProfile').onclick();assert.equal(state.officerInference.alex.verified,false);assert.equal($('send').disabled,true);
+ values.set(key,'{"schemaVersion":1,"assignments":{"alex":{"provider":"invalid","model":"x"}}}');restoreInferenceProfile();assert.equal(state.profileBlocked,true);assert.equal($('send').disabled,true);
+ $('forgetInferenceProfile').onclick();assert.equal(values.has(key),false);assert.equal(state.profileBlocked,false);assert.equal(Object.keys(state.officerInference).length,0);assert.equal($('paid').checked,false);
+});
