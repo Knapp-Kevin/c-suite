@@ -1,11 +1,12 @@
 # Delivery backlog ratchet
 
-Snapshot: 2026-12-06, qualification source `f1e72af99231d7d31e65322e3712e17809cc4811`. Verified ratchet: 17 → 16 → 15 open issues; #8 and #9 closed as completed. Target: zero open issues. This is a delivery ledger, not a release approval. Issue bodies and ADR acceptance criteria remain authoritative. No Actions. Main commits alone do not qualify closure.
+Snapshot: 2026-12-06, qualification source `f99611f50afd7b16ef96fc4ce95b278fe90769e3`. Verified ratchet: 17 → 16 → 15 → 14 open issues; #8, #9 and #5 closed as completed. Target: zero open issues. This is a delivery ledger, not a release approval. Issue bodies and ADR acceptance criteria remain authoritative. No Actions. Main commits alone do not qualify closure.
 
 ## Completed increment
 
 - [#8](https://github.com/Knapp-Kevin/c-suite/issues/8): deterministic analytical visualization contract, closed after 88 validator and 365 aggregate DOM fixture assertions passed; evidence: [analytical visualizations](analytical-visualizations.md). Actual browser/assistive technology and live inference remain W1 acceptance obligations.
 - [#9](https://github.com/Knapp-Kevin/c-suite/issues/9): ADR-006 local organization isolation and source lifecycle closed as completed, verified by issue-state write and open-list readback. Native SQLite/HTTP: 18/18; browser DOM fixtures: 396/396. Evidence: [workspace storage](workspace-storage.md). Full checkout, real browser and release-level gates remain separate.
+- [#5](https://github.com/Knapp-Kevin/c-suite/issues/5): incremental TypeScript foundation closed as completed. Strict compiler gate, five negative checks, executable AST parity and 28 native regression tests. Evidence: [TypeScript foundation](typescript-foundation.md). Scope is initial typed boundaries, not whole-application typing.
 - [Meeting event qualification](meeting-events.md): cancellation and stale acknowledgement isolation landed; #6 stays open.
 
 ## Remaining issues
@@ -15,7 +16,6 @@ Snapshot: 2026-12-06, qualification source `f1e72af99231d7d31e65322e3712e17809cc
 | [#1](https://github.com/Knapp-Kevin/c-suite/issues/1) Build and qualify the on-demand executive boardroom | W1 umbrella | Qualified implementation increments; release-level acceptance outstanding | Complete native, browser, live-model and independent decision quality gates. |
 | [#2](https://github.com/Knapp-Kevin/c-suite/issues/2) Qualify whole skill packages and separate canonical vs preference improvement | W1 methods | Pinned full packages and separate preference/canonical trials; Gold README uplift | Qualify representative skill behavior and independent README acceptance; review unresolved trial evidence. |
 | [#4](https://github.com/Knapp-Kevin/c-suite/issues/4) [ADR-001] Browser-first product and staged release architecture | W1 | Browser-first workspace shell implemented | Actual local server, OS/browser evidence and wide/narrow keyboard journey. |
-| [#5](https://github.com/Knapp-Kevin/c-suite/issues/5) [ADR-002] Incremental TypeScript application foundation | W1 | Strict typed foundation qualified: 5 modules, 5 negative compile checks, runtime AST parity, 28 native tests | Scoped closure candidate; verify issue state. Full release gate separate. |
 | [#6](https://github.com/Knapp-Kevin/c-suite/issues/6) [ADR-003] Meeting event protocol and bounded streaming | W1 | Cancellation and saved submission replay implemented; native replay HTTP and readonly DOM fixtures passed | Native successful/cancelled/disconnected HTTP fixture passed; qualify full actual meeting runtime, real browser (administrator navigation block) and live provider abort. |
 | [#7](https://github.com/Knapp-Kevin/c-suite/issues/7) [ADR-004] Executive workspace, document artifacts and decision register | W1 | Workspace documents, artifacts and decision register implemented | Actual responsive/accessibility workflow; confirm revision and decision authority in end-to-end journeys. Scoped native storage acceptance is complete under #9. |
 | [#10](https://github.com/Knapp-Kevin/c-suite/issues/10) [ADR-007] Context optimization and indexed executive expertise | W1 | Context optimization and broker implemented; synthetic evaluations available | Matched live-model comparisons, cost/quality receipts and independent adjudication. |
@@ -30,8 +30,8 @@ Snapshot: 2026-12-06, qualification source `f1e72af99231d7d31e65322e3712e17809cc
 
 ## Order of execution
 
-1. Finish #6 transport and recovery qualification; advance #7 browser and decision workflow acceptance. These are foundational to #7, #4 and release acceptance.
-2. Finish #5 incremental type boundaries; qualify #11 providers and #10 context evaluation. Close #2 and #1 only after their acceptance evidence, not merely implementation.
+1. Finish #6 transport and recovery qualification; advance #7 browser and decision workflow acceptance. These are foundational to #4 and release acceptance.
+2. Qualify #11 providers and #10 context evaluation; scoped #5 foundation acceptance is complete. Close #2 and #1 only after their acceptance evidence, not merely implementation.
 3. Obtain #18 W1 disposition without conflating later lanes with W1 readiness. Then advance #12–#15 in staged order; #16 and #17 remain optional until their own conditions are met. Do not close optional scope as delivered without implementation and qualification or an explicit owner-approved disposition.
 
 The full private repository checkout and actual browser/live-provider evidence are not available in the current connector fixture environment. A native isolated module pass is not a full-checkout pass. No inferred independent review or release approval.
