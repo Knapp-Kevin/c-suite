@@ -161,3 +161,20 @@ test('workspace deletion requires exact preview identity and confirmation',async
  $('deletionConfirmation').value=organization.id;$('deletionConfirmation').oninput();assert.equal($('deleteWorkspace').disabled,false);allow=false;await $('deleteWorkspace').onclick();assert.equal(calls.filter(x=>x.action==='deleteWorkspace').length,0);
  allow=true;await $('deleteWorkspace').onclick();assert.equal(calls.find(x=>x.action==='deleteWorkspace').digest,'fixture');assert.equal(state.workspace,null);assert.equal(state.org,null);assert.equal($('context').value,'');
 });
+
+test('workspace navigation and artifact discovery preserve state without inference',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),createElementNS:(ns,t)=>new Element(t),querySelectorAll:()=>[]};
+ const calls=[],fetch=async(path)=>{calls.push(path);return {ok:true,json:async()=>({agents:[],hasKey:false})}},AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {state,renderArtifacts}=await new AF('document','fetch','confirm',source+'\nreturn {state,renderArtifacts};')(document,fetch,()=>true);
+ assert.equal(state.view,'organization');assert.equal($('view-organization').hidden,false);assert.equal($('view-consult').hidden,true);
+ const common={officerId:'alex',evidenceStatus:'unverified',sources:[],revision:1};
+ state.artifacts=[{...common,type:'document',title:'Market strategy',body:'Text',status:'draft'},{...common,type:'decision',title:'Budget approval',body:'Decision',status:'principal-approved'},{...common,type:'decision',title:'Market choice',body:'Draft',status:'draft'}];state.history=[{kind:'user',text:'Previous question'}];
+ renderArtifacts();$('nav-artifacts').onclick();assert.equal($('view-artifacts').hidden,false);assert.equal($('nav-artifacts').attributes['aria-pressed'],'true');assert.equal($('artifactList').children.length,3);assert.equal($('countDocuments').textContent,'1');assert.equal($('countApproved').textContent,'1');assert.equal($('countDrafts').textContent,'1');
+ $('artifactType').value='decision';$('artifactType').onchange();assert.equal($('artifactList').children.length,2);
+ $('artifactStatus').value='draft';$('artifactStatus').onchange();assert.equal($('artifactList').children.length,1);
+ $('artifactSearch').value='budget';$('artifactSearch').oninput();assert.equal($('artifactList').children.length,0);assert.match($('artifactCount').textContent,/no matching/);
+ $('clearArtifactFilters').onclick();assert.equal($('artifactList').children.length,3);
+ $('nav-consult').onclick();assert.equal(state.history.length,1);assert.equal(state.artifacts.length,3);assert.equal($('view-artifacts').hidden,true);assert.deepEqual(calls,['/api/config']);
+ $('org').value='New company';$('apply').onclick();assert.equal(state.view,'consult');assert.equal(state.artifacts.length,0);assert.equal($('artifactSearch').value,'');assert.equal($('countDrafts').textContent,'0');assert.equal($('activeOrganization').textContent,'New company');
+});
