@@ -170,4 +170,4 @@ The runtime remains dependency-free. For development, the initial strict TypeScr
 
 ### Consolidated offline qualification
 
-From a clean checkout, run `npm run qualify:w1` to collect exact-commit native, type and optional Chromium browser evidence. See [offline qualification runner](docs/qualification/offline-runner.md) for optional Python/Playwright setup, receipt interpretation and remaining live/independent gates. The runner cannot approve a release or silently convert a blocked gate to a pass.
+From a clean checkout, run `npm run qualify:w1` to collect exact-commit native, type, README Architect mechanical and optional Chromium browser evidence. The README mechanical checks require Python 3.9+; actual reader first success and Gold acceptance are separate gates. See [offline qualification runner](docs/qualification/offline-runner.md) for optional Python/Playwright setup, receipt interpretation and remaining live/independent gates. The runner cannot approve a release or silently convert a blocked gate to a pass.

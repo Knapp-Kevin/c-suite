@@ -43,3 +43,7 @@ All 25 baseline ATX sections mapped individually to current destinations in [pre
 | Editorial reader exercise | controlled text review only | Newcomer can locate quick start; maintainer can find current gates, source and authority boundaries; not independently observed |
 
 Gold acceptance remains HOLD until actual rendering, reader first-success and remaining acceptance checks are evidenced. No score or release claim. No external skill feedback posted.
+
+## Local qualification route
+
+The consolidated `npm run qualify:w1` runner now invokes both pinned README Architect mechanical gates independently of native test failure and records separate source-bound receipts. Missing Python is BLOCKED and nonzero script exits are FAIL. The independent reader/render gate remains BLOCKED, even if both mechanical checks pass. Runner integration regression evidence is recorded in [offline runner](qualification/offline-runner.md); actual pinned checker execution against a complete checkout and Gold acceptance remain NOT_RUN. No hosted Actions or live provider calls.
