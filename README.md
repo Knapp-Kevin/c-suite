@@ -165,3 +165,7 @@ Saved documents can be edited by the principal; prior versions remain available 
 Saved meetings now persist the conversation turn and its source lineage atomically with drafts. A stale browser cursor or revoked source prevents continuation; start a new meeting to recover. Historical turns are retained locally; the current UI starts a new meeting on reopen. The read-only archive lists the latest 100 saved meetings in the selected workspace and allows viewing their transcripts without injecting them into a new conversation. Unsaved meetings remain transient. Export failed-save drafts before resetting.
 
 Saved meeting receipts can contain historical run-local preference information, but preferences are not automatically restored into new meetings. Treat the local database as private business data. The complete native suite and real browser/provider acceptance remain release gates.
+
+### Analytical visualization expansion
+
+The text-only artifact contract supports line, bar, numeric scatter and part-to-whole pie (donut) charts. Scatter has separate axis units; pie accepts up to twelve complete nonnegative parts with positive total. Exact input values remain in accessible data tables, and displayed shares are calculated deterministically and rounded for display only. No additional model calls, chart library, image generation or remote chart specification. Stacked and waterfall charts remain planned.

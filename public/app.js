@@ -63,29 +63,49 @@ function clear(){state.meetingId=null;state.turn=0;state.persistenceFailed=false
 function chartGeometry(data,type){
  const values=data.filter(d=>d.value!==null).map(d=>d.value);
  let lo=Math.min(0,...values),hi=Math.max(0,...values);if(lo===hi)hi=lo+1;
- const x=i=>40+(i+.5)*440/data.length,y=v=>20+(hi-v)/(hi-lo)*150;
- const points=data.map((d,i)=>d.value===null?null:{x:x(i),y:y(d.value),value:d.value});
- return {lo,hi,zero:y(0),points,barWidth:Math.min(28,320/data.length),type};
+ const scatter=type==='scatter',xs=scatter?data.filter(d=>d.value!==null).map(d=>d.x):[];
+ let xLo=scatter?Math.min(...xs):0,xHi=scatter?Math.max(...xs):data.length;
+ if(xLo===xHi){const pad=Math.max(1,Math.abs(xLo)*.01);xLo-=pad;xHi+=pad}
+ const x=(d,i)=>scatter?40+(d.x-xLo)/(xHi-xLo)*440:40+(i+.5)*440/data.length,y=v=>20+(hi-v)/(hi-lo)*150;
+ const points=data.map((d,i)=>d.value===null?null:{x:x(d,i),y:y(d.value),value:d.value});
+ return {lo,hi,xLo,xHi,zero:y(0),points,barWidth:Math.min(28,320/data.length),type};
 }
+function pieGeometry(data){
+ const total=data.reduce((sum,d)=>sum+d.value,0);let offset=0;
+ return {total,parts:data.map(d=>{const share=d.value/total*100,p={share,offset};offset+=share;return p})};
+}
+const PIE_COLORS=['#4477aa','#ee6677','#228833','#ccbb44','#66ccee','#aa3377','#bbbbbb','#ee8866','#44aa99','#997700','#88ccee','#667733'];
 function renderArtifact(a){
  const b=el('article',null,'artifact');b.append(el('h3',a.title),el('small',(agent(a.officerId)?.name??a.officerId)+' · '+a.type+' · '+(a.status??'draft')+' · '+(a.organizationId?'saved':'session only')+' · '+a.evidenceStatus+' (not verified)'));
  if(a.sources.length)b.append(el('p','Source descriptions: '+a.sources.join('; ')));
  if(a.organizationId)b.append(el('small','Organization context revision: '+(a.contextRevision??'unknown')+' · retrieved records: '+(a.sourceRefs??[]).map(r=>r.sourceId+'@'+r.revision).join(', ')));
  if(a.approvalBlocked)b.append(el('p','Approval blocked: context or source revision is stale or unknown. Regenerate this recommendation.'));
  if(a.type!=='chart'){b.append(el('pre',a.body));if(a.editedBy==='principal')b.append(el('small','Principal-edited · original officer: '+(agent(a.officerId)?.name??a.officerId)+' · revision '+a.revision));if(a.supersededBy)b.append(el('small','Superseded by '+a.supersededBy));if(state.workspace&&a.organizationId===state.workspace.id&&a.type==='document')documentControls(b,a);if(state.workspace&&a.organizationId===state.workspace.id&&a.type==='decision'&&a.status==='principal-approved')supersessionControls(b,a);if(a.type==='decision'&&a.status==='draft'&&state.workspace&&a.organizationId===state.workspace.id){for(const [action,label] of [['principal-approved','Approve decision'],['rejected','Reject decision']]){if(action==='principal-approved'&&a.approvalBlocked)continue;const btn=el('button',label,'secondary decision-action');btn.type='button';btn.onclick=()=>decide(a,action);b.append(btn)}}return b}
- b.append(el('p','Unit: '+a.unit));
- const g=chartGeometry(a.data,a.chartType),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 500 200');svg.setAttribute('role','img');svg.setAttribute('aria-label',a.title+'; exact values in table below');
+ b.append(el('p','Unit: '+a.unit+(a.chartType==='scatter'?' · X: '+a.xUnit:'')));
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 500 200');svg.setAttribute('role','img');svg.setAttribute('aria-label',a.title+'; exact values in table below');
  const draw=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n};
- draw('line',{x1:40,x2:480,y1:g.zero,y2:g.zero,stroke:'currentColor','stroke-opacity':.5});
- for(const [v,y] of [[g.hi,20],[g.lo,170]])draw('text',{x:4,y:y+4,fill:'currentColor','font-size':10}).textContent=String(v);
- for(let i=0;i<g.points.length;i++){const p=g.points[i];if(!p)continue;
-  if(a.chartType==='bar')draw('rect',{x:p.x-g.barWidth/2,y:Math.min(g.zero,p.y),width:g.barWidth,height:Math.abs(g.zero-p.y),fill:'#82b5cf'});
-  else{const prev=g.points[i-1];if(prev)draw('line',{x1:prev.x,y1:prev.y,x2:p.x,y2:p.y,stroke:'#82b5cf','stroke-width':2});draw('circle',{cx:p.x,cy:p.y,r:3,fill:'#82b5cf'})}
-  if(a.data.length<=8)draw('text',{x:p.x,y:192,'text-anchor':'middle',fill:'currentColor','font-size':10}).textContent=a.data[i].label.slice(0,12);
+ const pie=a.chartType==='pie',scatter=a.chartType==='scatter';let shares=null;
+ if(pie){
+  shares=pieGeometry(a.data);for(let i=0;i<shares.parts.length;i++){const p=shares.parts[i];if(p.share===0)continue;draw('circle',{cx:250,cy:92,r:65,fill:'none',stroke:PIE_COLORS[i],'stroke-width':48,pathLength:100,'stroke-dasharray':p.share+' '+Math.max(0,100-p.share),'stroke-dashoffset':-p.offset,transform:'rotate(-90 250 92)'})}
+  draw('text',{x:250,y:88,'text-anchor':'middle',fill:'currentColor','font-size':12}).textContent='Total';
+  draw('text',{x:250,y:105,'text-anchor':'middle',fill:'currentColor','font-size':12}).textContent=String(shares.total);
+ }else{
+  const g=chartGeometry(a.data,a.chartType);
+  draw('line',{x1:40,x2:480,y1:g.zero,y2:g.zero,stroke:'currentColor','stroke-opacity':.5});
+  for(const [v,y] of [[g.hi,20],[g.lo,170]])draw('text',{x:4,y:y+4,fill:'currentColor','font-size':10}).textContent=String(v);
+  for(let i=0;i<g.points.length;i++){const p=g.points[i];if(!p)continue;
+   if(a.chartType==='bar')draw('rect',{x:p.x-g.barWidth/2,y:Math.min(g.zero,p.y),width:g.barWidth,height:Math.abs(g.zero-p.y),fill:'#82b5cf'});
+   else{const prev=g.points[i-1];if(!scatter&&prev)draw('line',{x1:prev.x,y1:prev.y,x2:p.x,y2:p.y,stroke:'#82b5cf','stroke-width':2});draw('circle',{cx:p.x,cy:p.y,r:3,fill:'#82b5cf'})}
+   if(!scatter&&a.data.length<=8)draw('text',{x:p.x,y:192,'text-anchor':'middle',fill:'currentColor','font-size':10}).textContent=a.data[i].label.slice(0,12);
+  }
+  if(scatter)for(const [v,x,anchor] of [[g.xLo,40,'start'],[g.xHi,480,'end']])draw('text',{x,y:192,'text-anchor':anchor,fill:'currentColor','font-size':10}).textContent=String(v);
  }
- b.append(svg);const table=el('table'),head=el('tr');for(const s of ['Label',a.unit]){const th=el('th',s);th.setAttribute('scope','col');head.append(th)}const thead=el('thead');thead.append(head);table.append(thead);const tbody=el('tbody');
- for(const d of a.data){const tr=el('tr');tr.append(el('td',d.label),el('td',d.value===null?'Missing':String(d.value)));tbody.append(tr)}table.append(tbody);b.append(table);return b;
+ b.append(svg);const table=el('table'),head=el('tr');for(const s of ['Label',...(scatter?[a.xUnit]:[]),a.unit,...(pie?['Share (rounded)']:[])]){const th=el('th',s);th.setAttribute('scope','col');head.append(th)}const thead=el('thead');thead.append(head);table.append(thead);const tbody=el('tbody');
+ for(let i=0;i<a.data.length;i++){const d=a.data[i],tr=el('tr'),label=el('td',d.label);if(pie){const swatch=document.createElementNS('http://www.w3.org/2000/svg','svg');swatch.setAttribute('viewBox','0 0 12 12');swatch.setAttribute('width','12');swatch.setAttribute('height','12');swatch.setAttribute('class','chart-swatch');swatch.setAttribute('aria-hidden','true');const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');rect.setAttribute('width','12');rect.setAttribute('height','12');rect.setAttribute('fill',PIE_COLORS[i]);swatch.append(rect);label.append(swatch)}
+  tr.append(label,...(scatter?[el('td',String(d.x))]:[]),el('td',d.value===null?'Missing':String(d.value)),...(pie?[el('td',shares.parts[i].share.toFixed(2)+'%')]:[]));tbody.append(tr)}
+ table.append(tbody);b.append(table);return b;
 }
+
 function append(kind,id,text,receipt,assignment){const b=el('article',null,'bubble '+kind);b.append(el('strong',kind==='user'?'You':agent(id)?.name??id));if(kind==='officer'&&assignment&&receipt?.phase==='response')b.append(el('small','Assignment: '+assignment));b.append(el('p',text));if(receipt)b.append(el('small',(receipt.actualModel??'unknown')+' · '+receipt.phase+' · '+(receipt.finishReason??'unknown')));if(receipt?.skillSelection)b.append(el('small','Methods: '+receipt.skillSelection+' · '+(receipt.skills??[]).map(s=>s.id).join(', ')));if(receipt?.missingEvidence?.length)b.append(el('small','Missing evidence: '+receipt.missingEvidence.join('; ')));$('messages').append(b);$('messages').scrollTop=$('messages').scrollHeight}
 function documentControls(b,a){
  const title=el('input'),body=el('textarea'),label=el('label','Edit title'),bodyLabel=el('label','Edit document');

@@ -91,3 +91,21 @@ test('saved workspace UI keeps same-name organization records separate and requi
  await $('reset').onclick();assert.equal(state.persistenceFailed,false);assert.equal(state.artifacts.length,1);assert.deepEqual(state.history,[]);
  $('apply').onclick();assert.equal(state.workspace,null);assert.deepEqual(state.artifacts,[]);
 });
+
+test('deterministic scatter and pie geometry with exact data tables',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
+ const ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),createElementNS:(ns,t)=>new Element(t),createTextNode:t=>t,querySelectorAll:()=>[]};
+ const fetch=async()=>({ok:true,json:async()=>({agents:[],allowPaid:false,hasKey:false})});
+ const AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {chartGeometry,pieGeometry,renderArtifact}=await new AF('document','fetch','confirm',source+'\nreturn {chartGeometry,pieGeometry,renderArtifact};')(document,fetch,()=>true);
+ const scatter=[{label:'A',x:-2,value:0},{label:'B',x:5,value:12},{label:'C',x:9,value:null}];
+ const g=chartGeometry(scatter,'scatter');assert.equal(g.xLo,-2);assert.equal(g.xHi,5);assert.equal(g.points[0].x,40);assert.equal(g.points[1].x,480);assert.equal(g.points[2],null);
+ assert.ok(Number.isFinite(chartGeometry([{label:'One',x:5,value:0}],'scatter').points[0].x));
+ const pie=[{label:'A',value:2},{label:'B',value:0},{label:'C',value:6}];assert.deepEqual(pieGeometry(pie),{total:8,parts:[{share:25,offset:0},{share:0,offset:25},{share:75,offset:25}]});
+ const base={type:'chart',title:'Fixture',officerId:'alex',status:'draft',sources:[],evidenceStatus:'hypothetical',unit:'USD'};
+ const sb=renderArtifact({...base,chartType:'scatter',xUnit:'Hours',data:scatter}),pb=renderArtifact({...base,chartType:'pie',data:pie});
+ const ss=sb.children.find(x=>x.tag==='svg'),ps=pb.children.find(x=>x.tag==='svg');assert.equal(ss.children.filter(x=>x.tag==='circle').length,2);assert.equal(ss.children.filter(x=>x.tag==='line').length,1);assert.equal(ps.children.filter(x=>x.tag==='circle').length,2);
+ const table=pb.children.find(x=>x.tag==='table'),rows=table.children[1].children;assert.equal(rows[0].children[2].textContent,'25.00%');assert.equal(rows[1].children[2].textContent,'0.00%');assert.equal(rows[2].children[1].textContent,'6');
+ assert.equal(sb.children.find(x=>x.tag==='table').children[1].children[2].children[2].textContent,'Missing');
+});

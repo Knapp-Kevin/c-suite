@@ -4,3 +4,5 @@
 .decision-action{margin:8px 6px 0 0}.artifact small{display:block}
 
 .artifact details{margin-top:10px}.artifact details summary{cursor:pointer;color:var(--accent)}
+
+.artifact svg.chart-swatch{width:12px;height:12px;margin-left:8px;vertical-align:middle;display:inline-block}
