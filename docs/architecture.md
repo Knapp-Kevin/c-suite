@@ -23,7 +23,7 @@ A role is an advisory perspective, not a legal appointment or autonomous worker.
 
 Each turn sends the selected role's full portable persona and explicitly selected complete skill entrypoints (full stack by default) with user-authorized context to the selected inference provider. Current-turn specialist outputs are collected separately and passed to the CEO for synthesis. Previous shared discussion can be in context; independent corroboration is not established.
 
-Organization context, transcript and run-local preferences reside in the browser session. Reset and organization switch clear session choices as implemented. Explicit transcript export is a local user action. Do not put secrets or restricted information into messages. There is no authenticated multi-user store, cross-device synchronization or organization-local persistent memory. Do not bind this server to a public interface.
+Unsaved organization context, transcript and run-local preferences reside in the browser session. Explicitly created saved workspaces persist organization context, artifacts and decision events locally; see the storage increment below. Reset and organization switch clear conversation and session preferences; reopening a saved workspace reloads its records. Explicit transcript export is a local user action. Do not put secrets or restricted information into messages. There is no authenticated multi-user store, cross-device synchronization or automatic retrieval of stored knowledge. Do not bind this server to a public interface.
 
 ## Executive work products
 
