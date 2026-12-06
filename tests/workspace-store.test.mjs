@@ -107,3 +107,38 @@ test('revocation prevents indirect reuse through prior approved decisions',()=>{
   s.revokeKnowledge(a.id,source.id,1);assert.equal(s.retrieve(a.id,1,'revenue').records.length,0);assert.equal(s.open(a.id).decisions.length,2);assert.throws(()=>s.save(a.id,1,[draft('stale indirect','10000000-0000-4000-8000-000000000003')],officers,[first]),/Knowledge changed/);
  }finally{s.close()}
 });
+
+test('document revisions preserve original officer and scoped human edits',()=>{
+ const s=new WorkspaceStore(':memory:');try{
+  const a=s.create('A','').organization,b=s.create('B','').organization;
+  s.save(a.id,1,[draft('Original A',sharedId,'document')],officers);s.save(b.id,1,[draft('Original B',sharedId,'document')],officers);
+  const changed=s.editDocument(a.id,sharedId,1,'Edited A','Principal revision').artifacts[0];
+  assert.equal(changed.revision,2);assert.equal(changed.editedBy,'principal');assert.equal(changed.officerId,'daniel');assert.equal(changed.evidenceStatus,'unverified');
+  assert.throws(()=>s.editDocument(a.id,sharedId,1,'Stale','Stale'),/changed/);
+  s.editDocument(a.id,sharedId,2,'Final A','Third version');
+  const history=s.documentHistory(a.id,sharedId).versions;assert.deepEqual(history.map(x=>x.document.body),['Original A','Principal revision','Third version']);assert.deepEqual(history.map(x=>x.editor),['officer','principal','principal']);
+  assert.equal(s.documentHistory(b.id,sharedId).versions[0].document.body,'Original B');assert.equal(s.documentHistory(b.id,sharedId).versions.length,1);
+  assert.throws(()=>s.editDocument(b.id,secondId,1,'Missing','Missing'),/not found/);
+ }finally{s.close()}
+});
+test('supersession preserves historical approval but excludes prior decisions and dependent drafts',()=>{
+ const s=new WorkspaceStore(':memory:');try{
+  const a=s.create('A','').organization,b=s.create('B','').organization,third='10000000-0000-4000-8000-000000000003';
+  s.save(a.id,1,[draft('Revenue prior'),draft('Revenue replacement',secondId)],officers);
+  s.decide(a.id,sharedId,1,'principal-approved');s.decide(a.id,secondId,1,'principal-approved');
+  const prior=s.retrieve(a.id,1,'prior').records;assert.equal(prior.length,1);
+  s.save(a.id,1,[draft('Dependent',third)],officers,prior);
+  assert.throws(()=>s.supersede(b.id,sharedId,2,secondId,2),/missing/);
+  assert.throws(()=>s.supersede(a.id,sharedId,1,secondId,2),/changed/);
+  const x=s.supersede(a.id,sharedId,2,secondId,2);
+  assert.equal(x.artifacts.find(x=>x.artifactId===sharedId).status,'superseded');assert.equal(x.supersessions.length,1);assert.equal(x.decisions.length,2);assert.equal(x.artifacts.find(x=>x.artifactId===third).approvalBlocked,true);
+  assert.equal(s.retrieve(a.id,1,'prior').records.length,0);assert.throws(()=>s.decide(a.id,third,1,'principal-approved'),/stale/);assert.throws(()=>s.supersede(a.id,sharedId,2,secondId,2),/superseded/);
+ }finally{s.close()}
+});
+test('supersession rejects replacement depending on prior and rolls back',()=>{
+ const s=new WorkspaceStore(':memory:');try{
+  const a=s.create('A','').organization;s.save(a.id,1,[draft('Revenue prior')],officers);s.decide(a.id,sharedId,1,'principal-approved');
+  s.save(a.id,1,[draft('Replacement',secondId)],officers,s.retrieve(a.id,1,'prior').records);s.decide(a.id,secondId,1,'principal-approved');
+  assert.throws(()=>s.supersede(a.id,sharedId,2,secondId,2),/depends on superseded/);assert.equal(s.open(a.id).supersessions.length,0);assert.equal(s.open(a.id).artifacts.find(x=>x.artifactId===sharedId).status,'principal-approved');
+ }finally{s.close()}
+});

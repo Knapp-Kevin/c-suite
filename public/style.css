@@ -2,3 +2,5 @@
 .artifactPanel{border-top:1px solid var(--border);padding:10px 0;max-height:38vh;overflow:auto}.artifact{border:1px solid var(--border);border-radius:8px;margin:10px 0;padding:12px;overflow-wrap:anywhere}.artifact h3{font-size:15px}.artifact pre{white-space:pre-wrap;font:inherit}.artifact svg{width:100%;max-height:200px}.artifact table{border-collapse:collapse;width:100%;font-size:12px}.artifact td,.artifact th{padding:5px;text-align:left;border-bottom:1px solid var(--border)}
 
 .decision-action{margin:8px 6px 0 0}.artifact small{display:block}
+
+.artifact details{margin-top:10px}.artifact details summary{cursor:pointer;color:var(--accent)}

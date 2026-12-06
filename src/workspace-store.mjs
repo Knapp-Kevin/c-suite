@@ -20,12 +20,16 @@ export class WorkspaceStore{
     CREATE TABLE artifacts(org_id TEXT NOT NULL REFERENCES organizations(id),id TEXT NOT NULL,officer_id TEXT NOT NULL,kind TEXT NOT NULL,payload TEXT NOT NULL,revision INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN ('draft','principal-approved','rejected')),created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(org_id,id)) STRICT;
     CREATE TABLE decision_events(org_id TEXT NOT NULL,artifact_id TEXT NOT NULL,revision INTEGER NOT NULL,action TEXT NOT NULL CHECK(action IN ('principal-approved','rejected')),at TEXT NOT NULL,PRIMARY KEY(org_id,artifact_id,revision),FOREIGN KEY(org_id,artifact_id) REFERENCES artifacts(org_id,id)) STRICT;
     PRAGMA user_version=1;`));
-   else if(version!==1&&version!==2)bad('Unsupported workspace schema',500);
+   else if(version!==1&&version!==2&&version!==3)bad('Unsupported workspace schema',500);
    if(version<2)this.tx(()=>this.db.exec(`
     ALTER TABLE artifacts ADD COLUMN context_revision INTEGER;
     ALTER TABLE artifacts ADD COLUMN source_refs TEXT NOT NULL DEFAULT '[]';
     CREATE TABLE knowledge_documents(org_id TEXT NOT NULL REFERENCES organizations(id),id TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,revision INTEGER NOT NULL,active INTEGER NOT NULL CHECK(active IN (0,1)),PRIMARY KEY(org_id,id)) STRICT;
     PRAGMA user_version=2;`));
+   if(version<3)this.tx(()=>this.db.exec(`
+    CREATE TABLE document_revisions(org_id TEXT NOT NULL,artifact_id TEXT NOT NULL,revision INTEGER NOT NULL,payload TEXT NOT NULL,editor TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(org_id,artifact_id,revision),FOREIGN KEY(org_id,artifact_id) REFERENCES artifacts(org_id,id)) STRICT;
+    CREATE TABLE decision_supersessions(org_id TEXT NOT NULL,prior_id TEXT NOT NULL,replacement_id TEXT NOT NULL,prior_revision INTEGER NOT NULL,replacement_revision INTEGER NOT NULL,at TEXT NOT NULL,PRIMARY KEY(org_id,prior_id),FOREIGN KEY(org_id,prior_id) REFERENCES artifacts(org_id,id),FOREIGN KEY(org_id,replacement_id) REFERENCES artifacts(org_id,id),CHECK(prior_id<>replacement_id)) STRICT;
+    PRAGMA user_version=3;`));
   }catch(e){this.db.close();throw e}
  }
  tx(fn){this.db.exec('BEGIN IMMEDIATE');try{const v=fn();this.db.exec('COMMIT');return v}catch(e){this.db.exec('ROLLBACK');throw e}}
@@ -35,10 +39,12 @@ export class WorkspaceStore{
  list(){return this.db.prepare('SELECT id,name,revision FROM organizations ORDER BY name,id').all().map(x=>({...x}))}
  open(orgId){
   const organization=this.org(orgId);
-  const artifacts=this.db.prepare('SELECT * FROM artifacts WHERE org_id=? ORDER BY created_at,id').all(organization.id).map(row=>({...JSON.parse(row.payload),organizationId:row.org_id,artifactId:row.id,officerId:row.officer_id,revision:row.revision,status:row.status,createdAt:row.created_at,updatedAt:row.updated_at,contextRevision:row.context_revision,sourceRefs:JSON.parse(row.source_refs),approvalBlocked:row.kind==='decision'&&row.status==='draft'&&(row.context_revision!==organization.revision||!this.refsCurrent(organization.id,JSON.parse(row.source_refs)))}));
+  const supersessions=this.db.prepare('SELECT prior_id AS priorId,replacement_id AS replacementId,prior_revision AS priorRevision,replacement_revision AS replacementRevision,at FROM decision_supersessions WHERE org_id=? ORDER BY at,prior_id').all(organization.id).map(x=>({...x}));
+  const byPrior=new Map(supersessions.map(x=>[x.priorId,x]));
+  const artifacts=this.db.prepare('SELECT * FROM artifacts WHERE org_id=? ORDER BY created_at,id').all(organization.id).map(row=>({...JSON.parse(row.payload),organizationId:row.org_id,artifactId:row.id,officerId:row.officer_id,revision:row.revision,status:byPrior.has(row.id)?'superseded':row.status,supersededBy:byPrior.get(row.id)?.replacementId??null,editedBy:row.kind==='document'&&row.revision>1?'principal':null,createdAt:row.created_at,updatedAt:row.updated_at,contextRevision:row.context_revision,sourceRefs:JSON.parse(row.source_refs),approvalBlocked:row.kind==='decision'&&row.status==='draft'&&(row.context_revision!==organization.revision||!this.refsCurrent(organization.id,JSON.parse(row.source_refs)))}));
   const decisions=this.db.prepare('SELECT artifact_id AS artifactId,revision,action,at FROM decision_events WHERE org_id=? ORDER BY at,artifact_id,revision').all(organization.id).map(x=>({...x}));
   const knowledge=this.db.prepare('SELECT id,title,body,revision,active FROM knowledge_documents WHERE org_id=? ORDER BY title,id').all(organization.id).map(x=>({...x}));
-  return {organization,artifacts,decisions,knowledge};
+  return {organization,artifacts,decisions,knowledge,supersessions};
  }
  create(name,context){name=str(name,100);context=str(context,12000,true);const orgId=randomUUID(),now=new Date().toISOString();this.db.prepare('INSERT INTO organizations VALUES(?,?,?,1,?,?)').run(orgId,name,context,now,now);return this.open(orgId)}
  update(orgId,revision,name,context){name=str(name,100);context=str(context,12000,true);return this.tx(()=>{const o=this.assertRevision(orgId,revision);this.db.prepare('UPDATE organizations SET name=?,context=?,revision=revision+1,updated_at=? WHERE id=?').run(name,context,new Date().toISOString(),o.id);return this.open(o.id)})}
@@ -58,14 +64,14 @@ export class WorkspaceStore{
    if(--budget.remaining<0||!ref||!uuid.test(ref.sourceId??'')||!Number.isSafeInteger(ref.revision))return false;
    if(ref.kind==='document')return this.db.prepare('SELECT revision FROM knowledge_documents WHERE org_id=? AND id=? AND active=1').get(orgId,ref.sourceId)?.revision===ref.revision;
    if(ref.kind!=='decision'||ancestors.has(ref.sourceId))return false;
-   const row=this.db.prepare("SELECT revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND id=? AND kind='decision' AND status='principal-approved'").get(orgId,ref.sourceId);
+   const row=this.db.prepare("SELECT revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id)").get(orgId,ref.sourceId);
    return !!row&&row.revision===ref.revision&&row.context_revision!==null&&this.refsCurrent(orgId,JSON.parse(row.source_refs),new Set([...ancestors,ref.sourceId]),depth+1,budget);
   });
  }
  retrieve(orgId,revision,query){
   const o=this.assertRevision(orgId,revision);query=str(query,8000);
   const docs=this.db.prepare('SELECT id,title,body,revision FROM knowledge_documents WHERE org_id=? AND active=1 ORDER BY id').all(o.id).map(r=>({kind:'document',sourceId:r.id,title:r.title,body:r.body,revision:r.revision,evidenceStatus:'principal-supplied-unverified'}));
-  const decisions=this.db.prepare("SELECT id,payload,revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND kind='decision' AND status='principal-approved' ORDER BY id").all(o.id).filter(r=>r.context_revision!==null&&this.refsCurrent(o.id,JSON.parse(r.source_refs),new Set([r.id]))).map(r=>{const p=JSON.parse(r.payload);return {kind:'decision',sourceId:r.id,title:p.title,body:p.body,revision:r.revision,contextRevision:r.context_revision,historicalContext:r.context_revision!==o.revision,evidenceStatus:'historical-principal-decision-not-verified-fact'}});
+  const decisions=this.db.prepare("SELECT id,payload,revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id) ORDER BY id").all(o.id).filter(r=>r.context_revision!==null&&this.refsCurrent(o.id,JSON.parse(r.source_refs),new Set([r.id]))).map(r=>{const p=JSON.parse(r.payload);return {kind:'decision',sourceId:r.id,title:p.title,body:p.body,revision:r.revision,contextRevision:r.context_revision,historicalContext:r.context_revision!==o.revision,evidenceStatus:'historical-principal-decision-not-verified-fact'}});
   return selectKnowledge([...docs,...decisions],query);
  }
  save(orgId,revision,items,officers,records=[]){
@@ -94,6 +100,40 @@ export class WorkspaceStore{
    this.db.prepare('INSERT INTO decision_events VALUES(?,?,?,?,?)').run(o.id,artifactId,revision+1,action,now);return this.open(o.id);
   })
  }
+ editDocument(orgId,artifactId,revision,title,body){
+  id(artifactId);rev(revision);title=str(title,160);body=str(body,6000);
+  return this.tx(()=>{const o=this.org(orgId),row=this.db.prepare('SELECT * FROM artifacts WHERE org_id=? AND id=?').get(o.id,artifactId);
+   if(!row)bad('Document not found',404);
+   if(row.kind!=='document'||row.status!=='draft'||row.revision!==revision)bad('Document changed or is not editable',409);
+   const original=JSON.parse(row.payload);
+   // Human edits are not attributed to the officer and cannot inherit a verified evidence label.
+   const next=validateArtifacts([{...original,title,body,evidenceStatus:'unverified'}])[0],now=new Date().toISOString();
+   const archive=this.db.prepare('INSERT INTO document_revisions VALUES(?,?,?,?,?,?)');
+   archive.run(o.id,artifactId,revision,row.payload,revision===1?'officer':'principal',row.updated_at);
+   this.db.prepare('UPDATE artifacts SET payload=?,revision=revision+1,updated_at=? WHERE org_id=? AND id=?').run(JSON.stringify(next),now,o.id,artifactId);
+   return this.open(o.id);
+  });
+ }
+ documentHistory(orgId,artifactId){
+  const o=this.org(orgId);id(artifactId);
+  const row=this.db.prepare("SELECT * FROM artifacts WHERE org_id=? AND id=? AND kind='document'").get(o.id,artifactId);
+  if(!row)bad('Document not found',404);
+  const versions=this.db.prepare('SELECT revision,payload,editor,at FROM document_revisions WHERE org_id=? AND artifact_id=? ORDER BY revision').all(o.id,artifactId).map(x=>({revision:x.revision,document:JSON.parse(x.payload),editor:x.editor,at:x.at}));
+  versions.push({revision:row.revision,document:JSON.parse(row.payload),editor:row.revision===1?'officer':'principal',at:row.updated_at});
+  return {artifactId,versions};
+ }
+ supersede(orgId,priorId,priorRevision,replacementId,replacementRevision){
+  id(priorId);id(replacementId);rev(priorRevision);rev(replacementRevision);if(priorId===replacementId)bad('Replacement must differ');
+  return this.tx(()=>{const o=this.org(orgId),get=this.db.prepare("SELECT * FROM artifacts WHERE org_id=? AND id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id)");
+   const prior=get.get(o.id,priorId),replacement=get.get(o.id,replacementId);
+   if(!prior||!replacement||prior.revision!==priorRevision||replacement.revision!==replacementRevision)bad('Decision missing, superseded or changed',409);
+   if(replacement.context_revision!==o.revision||!this.refsCurrent(o.id,JSON.parse(replacement.source_refs)))bad('Replacement context or knowledge is stale',409);
+   this.db.prepare('INSERT INTO decision_supersessions VALUES(?,?,?,?,?,?)').run(o.id,priorId,replacementId,priorRevision,replacementRevision,new Date().toISOString());
+   // A replacement cannot depend on the decision it has just invalidated.
+   if(!this.refsCurrent(o.id,JSON.parse(replacement.source_refs)))bad('Replacement depends on superseded decision; regenerate independently',409);
+   return this.open(o.id);
+  });
+ }
  command(input){
   switch(input?.action){
    case 'list':keys(input,['action']);return {organizations:this.list()};
@@ -102,6 +142,9 @@ export class WorkspaceStore{
    case 'update':keys(input,['action','organizationId','revision','name','context']);return this.update(input.organizationId,input.revision,input.name,input.context);
    case 'addKnowledge':keys(input,['action','organizationId','revision','title','body']);return this.addKnowledge(input.organizationId,input.revision,input.title,input.body);
    case 'revokeKnowledge':keys(input,['action','organizationId','sourceId','revision']);return this.revokeKnowledge(input.organizationId,input.sourceId,input.revision);
+   case 'editDocument':keys(input,['action','organizationId','artifactId','revision','title','body']);return this.editDocument(input.organizationId,input.artifactId,input.revision,input.title,input.body);
+   case 'documentHistory':keys(input,['action','organizationId','artifactId']);return this.documentHistory(input.organizationId,input.artifactId);
+   case 'supersede':keys(input,['action','organizationId','priorId','priorRevision','replacementId','replacementRevision']);return this.supersede(input.organizationId,input.priorId,input.priorRevision,input.replacementId,input.replacementRevision);
    case 'decide':keys(input,['action','organizationId','artifactId','revision','decision']);return this.decide(input.organizationId,input.artifactId,input.revision,input.decision);
    default:bad('Unknown workspace command');
   }
