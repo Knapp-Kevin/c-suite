@@ -52,14 +52,14 @@ export class WorkspaceStore{
   return this.tx(()=>{const o=this.org(orgId),r=this.db.prepare('UPDATE knowledge_documents SET active=0,revision=revision+1 WHERE org_id=? AND id=? AND revision=? AND active=1').run(o.id,sourceId,revision);
    if(r.changes!==1)bad('Knowledge record missing or changed',409);return this.open(o.id)});
  }
- refsCurrent(orgId,refs,ancestors=new Set(),depth=0){
+ refsCurrent(orgId,refs,ancestors=new Set(),depth=0,budget={remaining:256}){
   if(!Array.isArray(refs)||refs.length>4||depth>32)return false;
   return refs.every(ref=>{
-   if(!ref||!uuid.test(ref.sourceId??'')||!Number.isSafeInteger(ref.revision))return false;
+   if(--budget.remaining<0||!ref||!uuid.test(ref.sourceId??'')||!Number.isSafeInteger(ref.revision))return false;
    if(ref.kind==='document')return this.db.prepare('SELECT revision FROM knowledge_documents WHERE org_id=? AND id=? AND active=1').get(orgId,ref.sourceId)?.revision===ref.revision;
    if(ref.kind!=='decision'||ancestors.has(ref.sourceId))return false;
    const row=this.db.prepare("SELECT revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND id=? AND kind='decision' AND status='principal-approved'").get(orgId,ref.sourceId);
-   return !!row&&row.revision===ref.revision&&row.context_revision!==null&&this.refsCurrent(orgId,JSON.parse(row.source_refs),new Set([...ancestors,ref.sourceId]),depth+1);
+   return !!row&&row.revision===ref.revision&&row.context_revision!==null&&this.refsCurrent(orgId,JSON.parse(row.source_refs),new Set([...ancestors,ref.sourceId]),depth+1,budget);
   });
  }
  retrieve(orgId,revision,query){
