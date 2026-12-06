@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "repository": "Knapp-Kevin/c-suite",
+  "baseline": "1368f2eaf3886505724b25c07dacd6340b411298",
+  "baselineReadmeSha256": "9f8b08f2faae9168c3b685f1ee882edc6825f9d7b36bc6788db350882566ab7f",
+  "sectionSegmentation": "ATX h1-h3 at line starts; exact text until next heading, including trailing newline",
+  "candidateReadmeSha256": "6599e29f48607399e772aee3ee0fbfdaf3acb6210109c3ed140659984f33aaff",
+  "sections": [
+    {
+      "ordinal": 1,
+      "heading": "# C-Suite",
+      "sha256": "41f6a8b2bf82552a1ca49fa0ed5af9d8a389996b0780a8392de02acadc5326d1",
+      "status": "RETAINED",
+      "destination": "README introduction",
+      "rationale": "Preserve title, original banner and badges; update purpose and current staged status."
+    },
+    {
+      "ordinal": 2,
+      "heading": "## Contents",
+      "sha256": "12afe3b7bc5fb06b40912197e53a2dd23e7aabcf817ff08658cc12d1b2cc7a20",
+      "status": "SUPERSEDED",
+      "destination": "README Contents",
+      "rationale": "New task-oriented navigation; all distinct user tasks retained."
+    },
+    {
+      "ordinal": 3,
+      "heading": "## Quick start",
+      "sha256": "0f7c51a7630b9c37fdd6a3154b99e4faaf8fc2772cfd3b7e53115f02906babdf",
+      "status": "RETAINED",
+      "destination": "README Quick start",
+      "rationale": "Same source checkout and local first-success path; explicit not-run boundary."
+    },
+    {
+      "ordinal": 4,
+      "heading": "### Prerequisites",
+      "sha256": "4b65e609bd5efca5bee4d66cd7ddc898c1d2d3456f57b1516c44dcb97a4c591e",
+      "status": "RETAINED",
+      "destination": "README Quick start",
+      "rationale": "Node and repository access retained; supported provider prerequisites expanded."
+    },
+    {
+      "ordinal": 5,
+      "heading": "### Connect inference",
+      "sha256": "9c1c390bd3e6084c1fb1b94528fcd2f5b23f2a04485ef9fd2bc03d0f4330e6a0",
+      "status": "SUPERSEDED",
+      "destination": "docs/workspace-guide.md#inference-connections",
+      "rationale": "Current three-provider setup and all free/paid, privacy and example constraints retained."
+    },
+    {
+      "ordinal": 6,
+      "heading": "## Meet the board",
+      "sha256": "3f5e4b9bfd228b73f1fc57f01bfc508d71dccf77a6e78fe029e48e33dfacfd4a",
+      "status": "RETAINED",
+      "destination": "README Meet the board",
+      "rationale": "Exact roster and fictional identity statement."
+    },
+    {
+      "ordinal": 7,
+      "heading": "## How meetings work",
+      "sha256": "011e34dba1f75e22a7d38390c7dff2e42f4376737cfe889f30629e29977151ca",
+      "status": "RELOCATED",
+      "destination": "docs/workspace-guide.md#how-meetings-work",
+      "rationale": "Preserve distinct consultations, isolation and bounds; correct broker overhead."
+    },
+    {
+      "ordinal": 8,
+      "heading": "## Skills and continuous improvement",
+      "sha256": "b0a646d631600f5c6df6392ebacae1dc3011349ab50cd6964db86addf27a33ce",
+      "status": "RELOCATED",
+      "destination": "docs/workspace-guide.md#skills-and-continuous-improvement",
+      "rationale": "Preserve registry, method selection, preferences and comparison commands."
+    },
+    {
+      "ordinal": 9,
+      "heading": "## Architecture",
+      "sha256": "d4f842b56a2de737c428d3a01064195df6901e5904cbfbf149f656aab0a20d73",
+      "status": "SUPERSEDED",
+      "destination": "README Architecture and development",
+      "rationale": "Three providers, broker and evidence register replace single-provider diagram."
+    },
+    {
+      "ordinal": 10,
+      "heading": "## Verification and limitations",
+      "sha256": "d9a5fecf31dbd770064408283cebc5d1ce2b6225c5ceb744ea5751794dd76c1f",
+      "status": "SUPERSEDED",
+      "destination": "README Verification and limitations",
+      "rationale": "Current qualification, scope, provenance and license; preserve workflow link under contributing."
+    },
+    {
+      "ordinal": 11,
+      "heading": "## Contributing",
+      "sha256": "63e4adfc1f4ad7270c4f8341eff58f4ec7d56b4a1c9d0619a02fd9c6cbebb3cb",
+      "status": "RETAINED",
+      "destination": "README Contributing",
+      "rationale": "Retain canonical issue references and boundaries."
+    },
+    {
+      "ordinal": 12,
+      "heading": "### Workspace artifact slice",
+      "sha256": "e4b0d27b5d71e65f540cc867dd670360b7e127c9d4b8942c421e6ef420b260dd",
+      "status": "SUPERSEDED",
+      "destination": "docs/workspace-guide.md#artifacts-and-charts",
+      "rationale": "All six charts and saved artifacts implemented; remove outdated pending statements."
+    },
+    {
+      "ordinal": 13,
+      "heading": "### Saved workspaces and decision register",
+      "sha256": "033b9636225e067e08eb81241fa21fd60c2af7481da4e2d214a38a6b5d7e3328",
+      "status": "SUPERSEDED",
+      "destination": "docs/workspace-guide.md#saved-workspaces-and-decision-register",
+      "rationale": "Saved meetings, source retrieval, revision, deletion and recovery implemented; keep scope, confirmation and plaintext cautions."
+    },
+    {
+      "ordinal": 14,
+      "heading": "### Organizational knowledge",
+      "sha256": "88cdc56d2ccfa4775a0cde64225a76e218a81ee985205da83ec3b4239f48a714",
+      "status": "RELOCATED",
+      "destination": "docs/workspace-guide.md#organizational-knowledge",
+      "rationale": "Preserve exact operational text."
+    },
+    {
+      "ordinal": 15,
+      "heading": "### Document versions and decision supersession",
+      "sha256": "13aefe6d7d7a43d03a084391204a1bf0975cc29f6635a3dd48ce5c05d8b03ff6",
+      "status": "RELOCATED",
+      "destination": "docs/workspace-guide.md#document-versions-and-decision-supersession",
+      "rationale": "Preserve original guidance including archive and receipt privacy."
+    },
+    {
+      "ordinal": 16,
+      "heading": "### Analytical visualization expansion",
+      "sha256": "03251139479314ceb7f87535e8b2af27a55f088178c843348ab512e2d2d3954e",
+      "status": "RELOCATED",
+      "destination": "docs/workspace-guide.md#artifacts-and-charts",
+      "rationale": "Preserve six chart contracts, integer waterfall and exact values."
+    },
+    {
+      "ordinal": 17,
+      "heading": "### Observable meeting progress",
+      "sha256": "e1dbd7e7453dd6bc12f9af5a8a3e07a7f5d81a1b9e5b47f8fc5063f9a110d45c",
+      "status": "RELOCATED",
+      "destination": "docs/workspace-guide.md#observable-meeting-progress",
+      "rationale": "Preserve actual event and failure semantics."
+    },
+    {
+      "ordinal": 18,
+      "heading": "### Backup, restoration and workspace deletion",
+      "sha256": "de92fff16d428721ed869031adae198472b1ec297c9701600c3c639a3eacdbce",
+      "status": "SUPERSEDED",
+      "destination": "docs/workspace-guide.md#backup-restoration-and-workspace-deletion",
+      "rationale": "Preserve recovery commands and caution; correct supported schema versions and profile exclusion."
+    },
+    {
+      "ordinal": 19,
+      "heading": "### Executive Workspace navigation",
+      "sha256": "1104f9b6c433555dac6557ca16b763a795cbc627fcdccafdd43366d915a8cc1f",
+      "status": "RELOCATED",
+      "destination": "docs/workspace-guide.md#executive-workspace-navigation",
+      "rationale": "Preserve readiness and scope-switch UX."
+    },
+    {
+      "ordinal": 20,
+      "heading": "### Provider acceptance boundary",
+      "sha256": "cd2ffbb839b2142311e8942bb4a07d342452da1a55082c05376c3745753d646e",
+      "status": "RELOCATED",
+      "destination": "docs/workspace-guide.md#provider-acceptance-boundary",
+      "rationale": "Preserve cost/actual model validation and limitations."
+    },
+    {
+      "ordinal": 21,
+      "heading": "### Per-executive inference connections",
+      "sha256": "247e2c4aab176acf584c85376dd387496b2493e9747fa91b07919604897c0fd5",
+      "status": "SUPERSEDED",
+      "destination": "docs/workspace-guide.md#inference-connections",
+      "rationale": "Retain provider configuration and consent; session-only assignment claim replaced by explicit browser-local persistence."
+    },
+    {
+      "ordinal": 22,
+      "heading": "### Skill intake and evidence requests",
+      "sha256": "5a82442c367d0c1c47681e6245e69bb6a5f85ee2e7ca863f4e9bdcbe2f08f9c6",
+      "status": "SUPERSEDED",
+      "destination": "docs/workspace-guide.md#skill-intake-and-evidence-requests",
+      "rationale": "Preserve intake/primer; automatic local retrieval is implemented."
+    },
+    {
+      "ordinal": 23,
+      "heading": "### Skill-aware Context Broker",
+      "sha256": "a49698ef436b990547666f11bb88a72b100c008bd1db6ad314ef862d525b82d6",
+      "status": "SUPERSEDED",
+      "destination": "docs/workspace-guide.md#skill-aware-context-broker",
+      "rationale": "Preserve exact limits and current-turn safeguards; persistent principal dispositions now implemented."
+    },
+    {
+      "ordinal": 24,
+      "heading": "### Persistent evidence requirements",
+      "sha256": "bf89764a87154681886852452fc799e91c605bb25a3fcb2d735083032145a951",
+      "status": "RELOCATED",
+      "destination": "docs/workspace-guide.md#persistent-evidence-requirements",
+      "rationale": "Preserve selection, source gating, no backfill and v5 migration."
+    },
+    {
+      "ordinal": 25,
+      "heading": "### Context efficiency evaluation",
+      "sha256": "02671618278ac7488783488b24a5dcfe203be627fd856447418966e837317946",
+      "status": "RELOCATED",
+      "destination": "docs/workspace-guide.md#context-efficiency-evaluation",
+      "rationale": "Preserve evaluation command, protocol and live limitations."
+    }
+  ]
+}

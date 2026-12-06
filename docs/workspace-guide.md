@@ -1,0 +1,132 @@
+# Executive Workspace operating guide
+
+This guide describes the current source candidate, not a qualified production release. See [quick start](../README.md#quick-start) and the [release qualification ledger](qualification/w1-release.md).
+
+## Inference connections
+
+Configure API keys only in the ignored local `.env` file. Stop the server before editing it, then restart with `npm start`. Never put credentials in prompts or commit them.
+
+| Provider | Local key | Model selection |
+| --- | --- | --- |
+| OpenRouter | `OPENROUTER_API_KEY` | Eligible provider catalog; free-only by default |
+| OpenAI | `OPENAI_API_KEY` | Exact IDs in `OPENAI_MODELS_JSON` |
+| Claude (Anthropic) | `ANTHROPIC_API_KEY` | Exact IDs in `ANTHROPIC_MODELS_JSON` |
+
+Direct APIs require `ALLOW_PAID_MODELS=1`, the relevant local key, UI paid opt-in and explicit provider context-sharing consent. Configure an array of exact model IDs, context lengths and current USD/token prices in the respective model JSON variable. Illustrative schema (replace all sample model metadata with verified provider values):
+
+```json
+[{"id":"replace-with-exact-model-id","context_length":100000,"pricing":{"prompt":"0.000001","completion":"0.000005"}}]
+```
+
+Configured prices are estimates, not verified charges. Direct models are checked against the provider's model endpoint. Direct APIs report token counts when available; monetary cost remains unknown. Account billing is separate from chat subscriptions.
+
+In Runtime settings, select an officer and provider, load its model catalog and assign an exact model. Alex's assignment controls planning and synthesis; specialists use their own. Unassigned officers use the OpenRouter default. An unavailable explicit route fails rather than silently falling back.
+
+Use **Save assignments in this browser** to persist only provider/model identities across reloads at the same browser origin. Use **Validate saved assignments** after reopening; stale or unavailable models remain blocked. Use **Forget saved assignments** to remove the saved profile and reset current routes. Assignments are not persona identity or organization context. Browser storage can be cleared or unavailable; it is not included in SQLite backups, and is not synchronized across devices or tabs. Paid opt-in and provider-sharing consent are not persisted.
+
+Explicitly consent each turn involving direct providers or prior direct-provider history. Current organization context, prior conversation, selected knowledge and relevant peer responses may leave the machine. Keep account-level OpenRouter tools, automatic plugins and prompt transformations disabled. No browser-visible API keys or model action tools. OpenAI `store:false` is not a zero-retention promise. Provider availability, account overrides, rate limits, actual retention and charges require live verification. Do not submit confidential information without establishing appropriate terms and permissions.
+
+## Provider acceptance boundary
+
+The OpenRouter adapter rejects malformed decimal prices, nonterminal/truncated responses, tool calls, unexpected actual model IDs and missing, malformed or nonzero reported cost in free-only mode. The explicit `openrouter/free` router is permitted to return a concrete `:free` model ID; an unrecognized alias or non-free suffix fails closed. Paid-mode unknown usage remains unknown, not zero. Rejection does not undo any provider charge; inspect provider account activity for disputed or missing receipts. This is a conservative compatibility boundary, not a guarantee of no billing. No automatic retries.
+
+## How meetings work
+
+| Mode | Behavior | Calls per submitted turn |
+| --- | --- | --- |
+| Direct | Ask one officer, optionally select or expand skills | 1 core; 2 indexed; up to 3 adaptive |
+| Selected council | Invite up to four specialists, then receive Alex's synthesis | Up to 5 base calls |
+| CEO-led consultation | Alex chooses up to four specialists, receives their actual first passes and synthesizes | Up to 6 base calls |
+
+Broker mode can reserve one extra evidence review when new candidates exist and there is space within the global six-call limit. No automatic retries or model substitutions. Specialists receive distinct role instructions and separate first-pass requests. They do not see other specialists' new responses until synthesis. Separate contexts do not independently corroborate facts; shared models may have correlated errors. Missing or invalid responses remain visible. There is no heartbeat, background schedule, autonomous external action, recursive delegation or command execution. The principal owns all real-world commitments.
+
+## Executive Workspace navigation
+
+The workspace opens on Organization setup and provides separate Consult, Artifacts, Knowledge, Meeting archive, Organization and Runtime settings views. Navigation is local and does not call inference, change the active meeting or switch organizations. Artifact filters operate on the current workspace records by type, status, title or officer, with visible counts and empty states; filters clear on organization changes. Saved and unsaved records are identified, and draft/approved decision counts remain distinct. Responsive source layout, keyboard-operable navigation and active selection semantics are implemented; real browser, screen-reader and visual acceptance remain release gates.
+
+Consultation includes explicit readiness diagnostics and shortcuts to organization setup, runtime settings, saved archive recovery and artifacts. Edited but unapplied organization context disables sending. Unsent questions and unfinished source inputs are included in workspace-switch confirmation.
+
+See [Executive Workspace release qualification](qualification/w1-release.md) for the current gate ledger and reproducible qualification sequence. Implementation is not release approval.
+
+## Artifacts and charts
+
+Enable **Request structured artifacts** to request documents, decision drafts and charts. Text-only proposals are validated and rendered with fixed templates, not generated graphics code. New artifacts are unapproved drafts with evidence labels. They are included in transcript export and remain transient unless a saved workspace is selected.
+
+## Analytical visualization expansion
+
+The text-only artifact contract supports line, bar, numeric scatter and part-to-whole pie (donut) charts. Scatter has separate axis units; pie accepts up to twelve complete nonnegative parts with positive total. Exact input values remain in accessible data tables, and displayed shares are calculated deterministically and rounded for display only. No additional model calls, chart library, image generation or remote chart specification. Stacked bar charts and integer waterfall charts are also supported. Waterfall accepts opening balance and signed changes in whole units (use cents for currency), and calculates the closing balance.
+
+## Saved workspaces and decision register
+
+Choose **Create saved workspace** explicitly, or open an existing workspace by its unique ID. Saved drafts, meeting turns, decision events, document versions and evidence requirements are stored in `local/workspace.sqlite`. Unsaved sessions remain available. Update organization context explicitly; a stale revision is rejected. Approve or reject a saved draft using principal confirmation controls. Approval records a decision, not execution.
+
+The database is plaintext; protect it with local OS account permissions and disk encryption as appropriate. No remote access, multi-user authorization or cloud sync is provided. Stored documents are not automatically included in inference. To use a different local file set `C_SUITE_DB_PATH` before launch. See [workspace storage qualification](qualification/workspace-storage.md).
+
+## Organizational knowledge
+
+In a saved workspace, add principal-supplied source text with a title. Enable **Include relevant saved knowledge in provider requests** to send a bounded task-matched selection of active sources and historical approved decisions to the configured provider. It is off by default and cleared on workspace switches/reset. Revocation excludes a source from future retrieval and blocks approval of dependent drafts. A changed organization context also blocks approval of old drafts; regenerate under the new context. Legacy drafts with unknown provenance cannot be approved. Knowledge is not independently verified, and retrieval may miss relevant records. No external sync, embeddings or source deletion.
+
+Revoking a source clears the active conversation after confirmation and excludes dependent approved decisions from automatic retrieval; historical decisions remain visible in the register. Export any needed conversation before revocation. Previously exported or manually supplied text is not recalled.
+
+## Document versions and decision supersession
+
+Saved documents can be edited by the principal; prior versions remain available under **Edit or view versions**. Edits are labelled as principal-authored revisions, not new executive work or independently verified evidence. To replace a decision, approve a separate current recommendation and explicitly supersede the previous approved decision. Historical approvals are retained; superseded decisions are excluded from automatic retrieval. A replacement must not depend on the superseded record. Conversation is cleared on supersession.
+
+Saved meetings now persist the conversation turn and its source lineage atomically with drafts. A stale browser cursor or revoked source prevents continuation; start a new meeting to recover. Historical turns are retained locally; the current UI starts a new meeting on reopen. The read-only archive lists the latest 100 saved meetings in the selected workspace and allows viewing their transcripts without injecting them into a new conversation. Unsaved meetings remain transient. Export failed-save drafts before resetting.
+
+Saved meeting receipts can contain historical run-local preference information, but preferences are not automatically restored into new meetings. Treat the local database as private business data. The complete native suite and real browser/provider acceptance remain release gates.
+
+## Observable meeting progress
+
+The browser negotiates an optional newline-delimited JSON phase stream with the local server. Officer/phase events report actual calls, returned responses and failures; validated results arrive in the terminal event after the save attempt. The JSON batch path remains available for other clients. No automatic retry on a broken stream; inspect the archive before a new saved meeting. No token streaming, reconnect/resume or provider cancellation guarantee.
+
+## Backup, restoration and workspace deletion
+
+Use a trusted local shell, with the application stopped for recovery. Backup includes **all saved organizations** in the selected database, not unsaved sessions. Keep backup files outside the repository or under ignored `local/`; they contain plaintext business data.
+
+```sh
+node tools/workspace-recovery.mjs backup local/workspace.sqlite local/backup.sqlite
+node tools/workspace-recovery.mjs restore local/backup.sqlite local/recovered.sqlite <SHA256-from-backup-output>
+```
+
+Both commands refuse existing destination files, verify schema v4 or v5 and SQLite integrity/foreign keys, and report SHA-256. Restore checks the supplied backup checksum before copying and validates the new database. Start the application with `C_SUITE_DB_PATH` pointing to the recovered file after inspection; the old file is not overwritten. Only restore trusted backups produced by this tool, not arbitrary third-party database files. No cloud sync or encryption is provided. Browser inference profiles are separate from workspace database backups.
+
+In a saved workspace, **Local data lifecycle → Review workspace deletion** displays the exact organization and row counts. Enter its full ID and confirm. The server rechecks the complete scoped snapshot in a transaction; changed data requires another preview. All related saved records are removed together, with no changes to other organizations. This is logical deletion from the active database, not forensic erasure of disk pages, backups, exported files, provider data, or other browser tabs. Export or back up any data needed before confirming.
+
+Recovery refuses existing SQLite `-wal`, `-shm` or `-journal` files beside a restore source or new destination. Do not remove recovery sidecars from a live database; stop the application and choose a fresh output path.
+
+## Skill intake and evidence requests
+
+The consultation can request structured missing-evidence requirements. Each of the eleven pinned skill packages has a version/tree-bound compact intake card; full selected method text remains authoritative. The officer identifies specific needed information, why it matters, whether it is required/helpful and whether the principal or an authorized workspace source could supply it. Requests are advisory, not automatic data access. Required unresolved requests withhold newly proposed decision artifacts, including CEO synthesis when a specialist reports required gaps. Requests are retained in conversation text and receipts. The optional lossless primer deduplicates identical text by references only when the encoded payload plus decoding guide is smaller in UTF-8 bytes; it does not summarize, discard evidence or promise token savings. Both modes preserve the full-context comparison path. Optional automatic local candidate retrieval is implemented by the Context Broker; live decision-quality qualification remains open.
+
+## Skill-aware Context Broker
+
+Optional broker mode requires a saved workspace, explicit knowledge sharing and structured evidence requests. The shared initial source packet is retained; specialist assignments may add whole matching local records, not arbitrary external data. Required workspace evidence requests can trigger one additional review call per turn only when new candidates exist and sufficient call budget remains for remaining specialists and CEO synthesis. The same assigned provider is used; no new destination. Limits: 12 distinct source revisions per turn, 8 per packet, 24,000 serialized record characters per packet, 2 additions per lookup, 8 lookups, and the existing six-call ceiling. Principal-only requests do not trigger retrieval. All attempted provider packet lineage is checked and persisted conservatively. Candidate matches do not establish evidence sufficiency: original required gaps remain pending review and decision drafts withheld. No automatic external retrieval, automatic evidence resolution or claim of token savings. Persistent principal dispositions are described below.
+
+## Persistent evidence requirements
+
+Saved consultation responses now record structured evidence requests in a workspace-scoped register with originating meeting, turn, officer, exact skill pin, context revision and source lineage. The Knowledge view exposes pending requests and immutable disposition history. Accept evidence for reassessment by selecting an active principal-supplied document and entering a rationale; dismiss with rationale, or reopen. Revoked support or changed context projects a closed request as review-required. Acceptance is not independent verification, does not approve old drafts, and does not automatically clear future requirements. Prepare reassessment fills an editable question without sending it and selects the corresponding current register record for explicit knowledge sharing. Earlier v4 meeting receipts remain in the archive and are not automatically backfilled. Schema v5 adds two tables, included in deletion and backup/restore; trusted schema-v4 backups remain recoverable and migrate at startup.
+
+Selecting **Prepare reassessment** now links the exact register revision and originating officer to the next direct consultation. The server supplies the current record and accepted supporting documents before relevance-ranked candidates, with explicit knowledge/evidence sharing. Unresolved required selections withhold decision drafts; reopening or changing a selected requirement blocks approval of dependent saved drafts. Reassessment does not automatically dispose of requirements. Clear the selection to make an unrelated consultation.
+
+## Skills and continuous improvement
+
+The [runtime skill registry](../skills/registry.json) pins complete packages, versions, provenance, licenses and file hashes. [Officer stacks](../agents/stacks.json) select the packages available to each executive. The loader checks complete file inventories before activation. Direct chat defaults to the full core stack; for narrow tasks, select a specific core or crossover method. The opt-in indexed selector can choose a sufficient method subset with one additional inference call. Adaptive context can then expand once if the officer identifies a necessary unloaded method; missing business evidence remains explicit. The [crossover index](../agents/crossover.json) makes adjacent skills discoverable without loading their full content by default. Alex may explicitly select relevant methods for delegated assignments, but never silently drop skills to fit a context limit. Inference receipts identify the complete methods actually supplied. Scripts, examples and tests are retained in packages, but never executed by the chat harness.
+
+Skill evolution has two distinct tracks:
+
+- **Canonical:** improve the shared method against protected and quality criteria while holding the preference constant.
+- **Preference:** improve the fit of an allowed presentation choice while holding the canonical package, evidence and authority constant.
+
+Current-session preferences are schema-bound and never overwrite the canonical skill. They are not durably saved. Paired observations can be assessed offline using the [trial comparison helper](../tools/compare-trial.mjs):
+
+```sh
+node tools/compare-trial.mjs examples/trials/canonical.not-run.json
+node tools/compare-trial.mjs examples/trials/preference.not-run.json
+```
+
+These example records must report `NOT_RUN`, not manufactured improvements. See [skill discovery and evolution](skill-evolution.md) for the package intake, comparison and promotion contracts.
+
+## Context efficiency evaluation
+
+Use `npm run eval:context -- plan` to inspect the fictional benchmark. Explicitly authorized local trials compare full, indexed, adaptive, primer and broker configurations while preserving quality-first blinded review. See [evaluation protocol](qualification/context-evaluation.md). No live trial has been executed by this implementation increment.

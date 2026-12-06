@@ -23,3 +23,23 @@ The [profile contract](readme-profile.json) binds the original project-specific 
 Formatter rules: no separate documentation formatter was established in the new source inventory. Local link checking uses the pinned skill's offline checker in the qualification workflow. Exact-head delivery and actual reader success remain separate. Technical checks must be read from the candidate workflow receipt; a pass does not establish live inference or editorial acceptance.
 
 Outstanding: rendered desktop/mobile README and boardroom inspection, independent newcomer/maintainer reader tasks, external provider first success, and formal Gold acceptance. No completed Gold or Platinum grade is claimed. Track blockers in C-Suite #1 and #2.
+
+## UPLIFT: Executive Workspace and inference profile
+
+Source baseline `1368f2eaf3886505724b25c07dacd6340b411298`, README Git blob `52aca49f67ea922002e579c3d9c9443137f3a407`. Selected profile Gold, primary reader task: understand the value, start the source application, configure a provider, obtain a first advisory response. Pinned Repository README Architect 1.0.0 tree `e63e3b2f05f5a828d274b7f49701c5b234aaebfd`; entrypoint, normative procedure and applicable reference sections inspected. Prior CREATE evidence remains above.
+
+All 25 baseline ATX sections mapped individually to current destinations in [preservation manifest](readme-uplift-preservation.json), with exact heading/body segment SHA-256 and original README digest. Existing banner retained: SHA-256 `1cc74adcee6575c28f37acb531d0693afb862e4e8c68584ee2aeb56bf6944396` checked against actual source bytes; formal owner approval remains pending. Profile contract Node badge target corrected from old feature branch to main. Original roster, privacy limits, license uncertainty, issue navigation and source provenance retained; operational depth moved to [workspace guide](workspace-guide.md). Source claims checked against package.json, server, meeting, provider adapters, workspace store/recovery, browser and evaluation implementation at the bound baseline. The source candidate's live status is not upgraded.
+
+| Gate | Disposition | Evidence boundary |
+| --- | --- | --- |
+| Formatter rules | NOT_RUN | Tree and package/workflow inspected; no separate formatter config identified; pinned Python link/profile checker not executed against full checkout |
+| Substantive preservation | PASS (source-level inventory) | 25/25 sections mapped, old and revised text reviewed; independent review pending |
+| Generator ownership | NOT_APPLICABLE (source inspection) | No explicit root README generation markers or generator tasks identified; manual README, unchanged banner |
+| Exact-head technical delivery | source delivery subject to final ref readback | Owner direct-main instruction; main reported unprotected; Actions not used; required-policy audit beyond accessible metadata not established |
+| Claim accuracy | PASS (bounded source review) | Current three-provider setup, schema v5, six charts, broker, evidence register and browser profile reconciled; live claims remain qualified |
+| Local navigation | PASS (repository tree/static Markdown check) | 49 relative link occurrences and 14 anchors checked, no missing targets; 9 external URL occurrences not fetched; not a full Markdown parser |
+| Reader first success | NOT_RUN | Source-backed commands and expected results; no actual independent clean-checkout/browser/provider journey |
+| Render/accessibility | NOT_RUN | Existing SVG and alt checked; no GitHub desktop/mobile render or screen-reader review |
+| Editorial reader exercise | controlled text review only | Newcomer can locate quick start; maintainer can find current gates, source and authority boundaries; not independently observed |
+
+Gold acceptance remains HOLD until actual rendering, reader first-success and remaining acceptance checks are evidenced. No score or release claim. No external skill feedback posted.

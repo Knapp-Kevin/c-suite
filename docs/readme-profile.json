@@ -9,7 +9,7 @@
     "Mode"
   ],
   "allowed_badge_targets": [
-    "https://github.com/Knapp-Kevin/c-suite/blob/feat/boardroom-mvp/package.json",
+    "https://github.com/Knapp-Kevin/c-suite/blob/main/package.json",
     "https://github.com/Knapp-Kevin/c-suite/issues/1",
     "https://github.com/Knapp-Kevin/c-suite/issues/2"
   ],
