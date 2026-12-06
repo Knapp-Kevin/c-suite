@@ -270,3 +270,18 @@ test('terminal cancellation cannot be replayed as completion',async()=>{
  const reader=eventReader(()=>{}),event=(sequence,type,payload={})=>({schemaVersion:1,meetingId:'meeting',turnId:'turn',sequence,eventId:'turn:'+sequence,type,payload});
  reader.accept(event(1,'turn.started'));assert.throws(()=>reader.accept(event(2,'turn.cancelled',{error:'Meeting cancelled before local commit'})),/cancelled/);assert.throws(()=>reader.accept(event(3,'turn.completed',{result:{results:[],errors:[],receipts:[]}})),/sequence/);assert.throws(()=>reader.finish(),/before final result/);
 });
+
+test('late stop acknowledgement cannot alter another consultation',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]};
+ let settle,request;
+ const fetch=async(path,options)=>{if(path==='/api/meeting/cancel'){request=JSON.parse(options.body);return new Promise(resolve=>{settle=resolve})}return {ok:true,json:async()=>({agents:[],hasKey:false})}};
+ const AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {start,stopped}=await new AF('document','fetch','confirm',source+'\nreturn {start:id=>{meetingInFlight=true;activeTurnId=id;stopRequested=false;controls()},stopped:()=>stopRequested};')(document,fetch,()=>true);
+ for(const success of [true,false]){
+  start('old-turn');const pending=$('stopMeeting').onclick();assert.deepEqual(request,{turnId:'old-turn'});assert.equal(stopped(),true);
+  start('new-turn');$('meetingProgress').textContent='New turn progress';$('error').textContent='';
+  settle({ok:success,json:async()=>success?{requested:true,turnId:'old-turn'}:{error:'Old turn no longer active'}});await pending;
+  assert.equal($('meetingProgress').textContent,'New turn progress');assert.equal($('error').textContent,'');assert.equal(stopped(),false);
+ }
+});

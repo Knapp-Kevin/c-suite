@@ -45,7 +45,8 @@ async function meetingRequest(request){
 $('stopMeeting').onclick=async()=>{
  if(!meetingInFlight||stopRequested)return;stopRequested=true;controls();
  if(!activeTurnId){activeAbort?.abort();$('meetingProgress').textContent='Connection stop requested; check archive before retrying';return}
- try{const ack=await api('/api/meeting/cancel',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({turnId:activeTurnId})});if(ack.requested!==true||ack.turnId!==activeTurnId)throw Error('Cancellation acknowledgement mismatch');if(meetingInFlight)$('meetingProgress').textContent='Stop requested; awaiting terminal result'}catch(e){if(meetingInFlight){stopRequested=false;error(e.message);controls()}}
+ const target=activeTurnId;
+ try{const ack=await api('/api/meeting/cancel',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({turnId:target})});if(ack.requested!==true||ack.turnId!==target)throw Error('Cancellation acknowledgement mismatch');if(meetingInFlight&&activeTurnId===target)$('meetingProgress').textContent='Stop requested; awaiting terminal result'}catch(e){if(meetingInFlight&&activeTurnId===target){stopRequested=false;error(e.message);controls()}}
 };
 const VIEWS=['consult','artifacts','knowledge','archive','organization','settings'];
 function showView(view){
