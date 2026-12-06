@@ -1,6 +1,8 @@
 // Deterministic task-local retrieval. Ranking is a heuristic, not evidence verification.
 const STOP=new Set('a an and are as at be by can could do for from how i in is it me of on or our please should that the their this to us was we what when where which who will with would you your'.split(' '));
+/** @param {unknown} s */
 const words=s=>new Set(String(s).normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu)?.filter(w=>w.length>=2&&!STOP.has(w))??[]);
+/** @template {import("../types/contracts.js").KnowledgeRecord} T @param {readonly T[]} rows @param {string} query @param {import("../types/contracts.js").KnowledgeOptions} [options] @returns {import("../types/contracts.js").KnowledgePacket<T>} */
 export function selectKnowledge(rows,query,{exclude=[],maxRecords=4,maxChars=12000}={}){
  const excluded=new Set(exclude.map(r=>r.kind+':'+r.sourceId+':'+r.revision));
  const terms=[...words(query)].slice(0,64);
@@ -16,4 +18,5 @@ export function selectKnowledge(rows,query,{exclude=[],maxRecords=4,maxChars=120
  }
  return {algorithm:'lexical-v1',records,matched:ranked.length,omitted};
 }
+/** @param {readonly import("../types/contracts.js").SourceRef[]} records @returns {import("../types/contracts.js").SourceRef[]} */
 export function knowledgeRefs(records){return records.map(({kind,sourceId,revision})=>({kind,sourceId,revision}))}

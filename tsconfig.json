@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "types": []
+  },
+  "files": [
+    "types/contracts.ts",
+    "types/contract-checks.ts",
+    "src/pricing.mjs",
+    "src/strict-json.mjs",
+    "src/errors.mjs",
+    "src/knowledge.mjs",
+    "src/context-broker.mjs"
+  ]
+}

@@ -163,3 +163,7 @@ Use the [implementation issue](https://github.com/Knapp-Kevin/c-suite/issues/1),
 Development is on main under the owner's direct-write instruction. The [qualification workflow](.github/workflows/qualification.yml) remains in source; hosted Actions are not used for current delivery. Run the relevant checks locally.
 
 The nine fictional portraits retain their recorded [source and content identities](agents/integrity.json). Imported skill licenses remain in their packages. No application-wide license has been declared. Repository maintenance skills, including the [README Architect package](skills/maintenance/registry.json), are not exposed as executive action tools.
+
+### Developer type checks
+
+The runtime remains dependency-free. For development, the initial strict TypeScript boundary checks five existing JavaScript modules and shared contracts with TypeScript 5.8.3. Install the pinned compiler locally with `npm install --no-save --package-lock=false typescript@5.8.3`, or set `C_SUITE_TSC_JS` to that installed compiler entrypoint. Run `npm run check:types` or `npm run check:all`. No JavaScript is emitted. See [type foundation qualification](docs/qualification/typescript-foundation.md).

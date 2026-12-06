@@ -10,6 +10,8 @@
     "start": "node --env-file-if-exists=.env src/server.mjs",
     "test": "node --test",
     "check": "node --check public/app.js && node --test",
-    "eval:context": "node --env-file-if-exists=.env tools/context-evaluation.mjs"
+    "eval:context": "node --env-file-if-exists=.env tools/context-evaluation.mjs",
+    "check:types": "node tools/check-types.mjs",
+    "check:all": "npm run check:types && npm run check"
   }
 }

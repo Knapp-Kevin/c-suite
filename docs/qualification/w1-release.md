@@ -67,3 +67,5 @@ Native workspace v6 qualification: 18/18 native storage/recovery/HTTP tests; 396
 Saved submission replay: 22/22 native targeted tests and 416/416 DOM fixture assertions passed. See [meeting events](meeting-events.md). Full successful/cancelled streaming transport, actual app browser and provider abort remain #6/#11/#18 gates.
 
 Additional native transport scenario passed (actual server/adapter, synthetic library and orchestration). Three original synthetic provider dispatches, two aborted, one committed; no duplicate dispatch through recovery. Chromium navigation blocked by administrator policy. See [meeting event qualification](meeting-events.md). #6 remains open.
+
+ADR-002 strict incremental TypeScript foundation: TypeScript 5.8.3, five actual runtime modules checked, five expected invalid consumer diagnostics, executable AST parity across all changed runtime modules and 28/28 targeted native regression tests. See [qualification](typescript-foundation.md). No emitted runtime or production dependencies. Complete checkout/browser/live gates remain open.
