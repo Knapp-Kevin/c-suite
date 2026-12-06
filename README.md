@@ -1,6 +1,6 @@
 # C-Suite
 
-![Nine executive seats around a conference table for strategic business guidance](docs/assets/boardroom-banner.svg)
+![C-Suite: nine executive seats around a conference table for strategic business guidance](docs/assets/boardroom-banner.svg)
 
 [![Node.js](https://img.shields.io/badge/Node.js-22%2B-35465a)](https://github.com/Knapp-Kevin/c-suite/blob/main/package.json) [![Status](https://img.shields.io/badge/status-source%20candidate-d2ae74)](https://github.com/Knapp-Kevin/c-suite/issues/1) [![Mode](https://img.shields.io/badge/mode-advisory%20only-35465a)](https://github.com/Knapp-Kevin/c-suite/issues/2)
 

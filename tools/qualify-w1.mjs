@@ -20,7 +20,7 @@ try{
  const native=syntax==='PASS'?run('native',process.execPath,['--test']):(blocked('native','Syntax gate failed'),'BLOCKED');
  const python=env.C_SUITE_PYTHON??(platform()==='win32'?'python':'python3'),readmeSkill='skills/maintenance/repository-readme-architect/1.0.0/scripts/';
  run('readme-local',python,['-B',readmeSkill+'check_readme.py','--root','.','--readme','README.md'],{optional:true});
- run('readme-profile',python,['-B',readmeSkill+'profile_acceptance.py','--root','.','--readme','README.md','--contract','docs/readme-profile.json','--profile','gold'],{optional:true});
+ run('readme-profile',python,['-B',readmeSkill+'profile_acceptance.py','--root','.','--readme','README.md','--contract','docs/readme-profile.json','--profile','gold'],{optional:true,readmeProfile:true});
  if(native==='PASS')run('browser',python,['tools/qualify-browser.py'],{optional:true,blockedExit:true,timeout:120000});else blocked('browser','Native suite did not pass');
  blocked('readme-reader','Actual render, independent reader first success and Gold acceptance required');
  blocked('live-provider','Separate explicitly authorized free-only smoke and account evidence required');

@@ -47,3 +47,7 @@ Gold acceptance remains HOLD until actual rendering, reader first-success and re
 ## Local qualification route
 
 The consolidated `npm run qualify:w1` runner now invokes both pinned README Architect mechanical gates independently of native test failure and records separate source-bound receipts. Missing Python is BLOCKED and nonzero script exits are FAIL. The independent reader/render gate remains BLOCKED, even if both mechanical checks pass. Runner integration regression evidence is recorded in [offline runner](qualification/offline-runner.md); actual pinned checker execution against a complete checkout and Gold acceptance remain NOT_RUN. No hosted Actions or live provider calls.
+
+## Profile exit semantics and accessible banner identity
+
+The pinned Gold checker requires the banner alt text to name the project and always exits 1 on a completed audit, including zero-failure HOLD. The prior README omitted the project name from its banner alt; README and asset inventory now include C-Suite. Banner artwork, rights disposition and digest are unchanged. The offline runner distinguishes the expected nonapproving HOLD receipt from actual failures without granting a mechanical or editorial PASS. See [native runner evidence](qualification/offline-runner.md). Actual pinned checker execution, rendered inspection and reader acceptance remain outstanding.
