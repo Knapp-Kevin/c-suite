@@ -163,3 +163,10 @@ test('adaptive context contracts on narrow work and rejects repeated or unauthor
  let n=0;const repeated=await invoke(req,async()=>({text:++n===1?route:JSON.stringify({answer:'',expandSkillIds:[cross.id],missingEvidence:[]})}));
  assert.equal(repeated.calls,3);assert.equal(repeated.results.length,0);assert.match(repeated.errors[0].message,/Invalid adaptive expansion/);
 });
+
+test('opt-in artifact response binds officer and draft authority and rejects invalid artifacts',async()=>{
+ const p={schemaVersion:1,type:'chart',title:'Cash',evidenceStatus:'hypothetical',sources:[],chartType:'line',unit:'USD',data:[{label:'Jan',value:0},{label:'Feb',value:null},{label:'Mar',value:10}]};
+ const r=await invoke({...input,artifactMode:true},async x=>{assert.match(x.messages[0].content,/artifacts/);return {text:JSON.stringify({answer:'Example',artifacts:[p]})}});
+ assert.equal(r.results[0].text,'Example');assert.equal(r.results[0].artifacts[0].status,'draft');assert.equal(r.results[0].artifacts[0].officerId,'elena');assert.ok(r.results[0].artifacts[0].artifactId);assert.deepEqual(r.results[0].artifacts[0].data,p.data);
+ const q=await invoke({...input,artifactMode:true},async()=>({text:JSON.stringify({answer:'Example',artifacts:[{...p,status:'approved'}]})}));assert.equal(q.results.length,0);assert.match(q.errors[0].message,/Invalid artifact proposal/);
+});

@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const state={agents:[],models:[],selected:'alex',org:null,history:[],receipts:[],preferences:{},skillChoice:{},busy:false,allowPaid:false,hasKey:false};
+const state={agents:[],models:[],selected:'alex',org:null,history:[],receipts:[],artifacts:[],preferences:{},skillChoice:{},busy:false,allowPaid:false,hasKey:false};
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const agent=id=>state.agents.find(a=>a.id===id);
 function error(msg=''){$('error').textContent=msg;$('error').hidden=!msg}
@@ -7,7 +7,7 @@ async function api(path,options){const r=await fetch(path,options);const d=await
 function controls(){
  const enabled=!!state.org&&!state.busy&&!!$('model').value&&state.hasKey;
  $('send').disabled=!enabled;
- for(const id of ['apply','reset','refresh','mode','org','context','prompt'])$(id).disabled=state.busy;
+ for(const id of ['apply','reset','refresh','mode','org','context','prompt','artifactMode'])$(id).disabled=state.busy;
  $('paid').disabled=state.busy||!state.allowPaid;
  $('model').disabled=state.busy||!state.models.length;
  document.querySelectorAll('.officer,#inviteList input,#preferences select,#skillChoice').forEach(e=>e.disabled=state.busy);
@@ -54,15 +54,40 @@ function buildBoard(){
 }
 function renderModels(){const old=$('model').value;$('model').replaceChildren();const filtered=state.models.filter(m=>$('paid').checked||m.free);for(const m of filtered){const price=m.free?' · free':' · USD '+(Number(m.pricing.prompt)*1e6).toFixed(2)+' / '+(Number(m.pricing.completion)*1e6).toFixed(2)+' per M input/output tokens';const o=el('option',m.id+' · '+Math.round(m.context_length/1000)+'k context'+price);o.value=m.id;$('model').append(o)}if(filtered.some(m=>m.id===old))$('model').value=old;controls()}
 async function refresh(){try{const d=await api('/api/models');state.models=d.models;renderModels();if(!state.models.length)error('No eligible models returned.')}catch(e){error(e.message);state.models=[];renderModels()}}
-function clear(){state.history=[];state.receipts=[];$('messages').replaceChildren();error()}
+function clear(){state.history=[];state.receipts=[];state.artifacts=[];$('artifactList').replaceChildren();$('messages').replaceChildren();error()}
+// Fixed chart geometry and text-only DOM construction. Never interpret model HTML or code.
+function chartGeometry(data,type){
+ const values=data.filter(d=>d.value!==null).map(d=>d.value);
+ let lo=Math.min(0,...values),hi=Math.max(0,...values);if(lo===hi)hi=lo+1;
+ const x=i=>40+(i+.5)*440/data.length,y=v=>20+(hi-v)/(hi-lo)*150;
+ const points=data.map((d,i)=>d.value===null?null:{x:x(i),y:y(d.value),value:d.value});
+ return {lo,hi,zero:y(0),points,barWidth:Math.min(28,320/data.length),type};
+}
+function renderArtifact(a){
+ const b=el('article',null,'artifact');b.append(el('h3',a.title),el('small',(agent(a.officerId)?.name??a.officerId)+' · '+a.type+' · draft · '+a.evidenceStatus+' (not verified)'));
+ if(a.sources.length)b.append(el('p','Source descriptions: '+a.sources.join('; ')));
+ if(a.type!=='chart'){b.append(el('pre',a.body));return b}
+ b.append(el('p','Unit: '+a.unit));
+ const g=chartGeometry(a.data,a.chartType),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 500 200');svg.setAttribute('role','img');svg.setAttribute('aria-label',a.title+'; exact values in table below');
+ const draw=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n};
+ draw('line',{x1:40,x2:480,y1:g.zero,y2:g.zero,stroke:'currentColor','stroke-opacity':.5});
+ for(const [v,y] of [[g.hi,20],[g.lo,170]])draw('text',{x:4,y:y+4,fill:'currentColor','font-size':10}).textContent=String(v);
+ for(let i=0;i<g.points.length;i++){const p=g.points[i];if(!p)continue;
+  if(a.chartType==='bar')draw('rect',{x:p.x-g.barWidth/2,y:Math.min(g.zero,p.y),width:g.barWidth,height:Math.abs(g.zero-p.y),fill:'#82b5cf'});
+  else{const prev=g.points[i-1];if(prev)draw('line',{x1:prev.x,y1:prev.y,x2:p.x,y2:p.y,stroke:'#82b5cf','stroke-width':2});draw('circle',{cx:p.x,cy:p.y,r:3,fill:'#82b5cf'})}
+  if(a.data.length<=8)draw('text',{x:p.x,y:192,'text-anchor':'middle',fill:'currentColor','font-size':10}).textContent=a.data[i].label.slice(0,12);
+ }
+ b.append(svg);const table=el('table'),head=el('tr');for(const s of ['Label',a.unit]){const th=el('th',s);th.setAttribute('scope','col');head.append(th)}const thead=el('thead');thead.append(head);table.append(thead);const tbody=el('tbody');
+ for(const d of a.data){const tr=el('tr');tr.append(el('td',d.label),el('td',d.value===null?'Missing':String(d.value)));tbody.append(tr)}table.append(tbody);b.append(table);return b;
+}
 function append(kind,id,text,receipt,assignment){const b=el('article',null,'bubble '+kind);b.append(el('strong',kind==='user'?'You':agent(id)?.name??id));if(kind==='officer'&&assignment&&receipt?.phase==='response')b.append(el('small','Assignment: '+assignment));b.append(el('p',text));if(receipt)b.append(el('small',(receipt.actualModel??'unknown')+' · '+receipt.phase+' · '+(receipt.finishReason??'unknown')));if(receipt?.skillSelection)b.append(el('small','Methods: '+receipt.skillSelection+' · '+(receipt.skills??[]).map(s=>s.id).join(', ')));if(receipt?.missingEvidence?.length)b.append(el('small','Missing evidence: '+receipt.missingEvidence.join('; ')));$('messages').append(b);$('messages').scrollTop=$('messages').scrollHeight}
 $('apply').onclick=()=>{const name=$('org').value.trim();if(!name)return error('Enter an organization name.');if(state.history.length&&!confirm('Start a new organization session? Current conversation and preferences will be cleared. Export it first if needed.'))return;clear();state.preferences={};state.skillChoice={};state.org={name,context:$('context').value.trim()};$('roomName').textContent=name+' boardroom';updateMode();controls()};
 $('reset').onclick=()=>{if(!state.history.length||confirm('Clear the current meeting and session preferences?')){clear();state.preferences={};state.skillChoice={};updateMode()}controls()};
 $('mode').onchange=updateMode;$('paid').onchange=renderModels;$('refresh').onclick=refresh;
 
-$('export').onclick=()=>{const data=JSON.stringify({organization:state.org,history:state.history,receipts:state.receipts},null,2),url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=el('a');a.href=url;a.download='boardroom-transcript.json';a.click();URL.revokeObjectURL(url)};
-$('form').onsubmit=async e=>{e.preventDefault();if(state.busy||!state.org)return;error();const text=$('prompt').value.trim();if(!text)return;const mode=$('mode').value,participants=[...document.querySelectorAll('#inviteList input:checked')].map(x=>x.value);if(mode==='council'&&!participants.length)return error('Invite at least one specialist.');if(state.history.length>16)return error('Meeting context limit reached. Export and start a new meeting.');if(state.org.name!==$('org').value.trim()||state.org.context!==$('context').value.trim())return error('Apply the edited organization context before submitting.');const request={mode,agentId:state.selected,model:$('model').value,paid:$('paid').checked,organization:state.org,message:text,history:state.history,participants:mode==='council'?participants:[],preferences:state.preferences,...(mode==='direct'&&state.skillChoice[state.selected]?state.skillChoice[state.selected]==='@adaptive'?{skillMode:'adaptive'}:state.skillChoice[state.selected]==='@indexed'?{skillMode:'indexed'}:{skillIds:[state.skillChoice[state.selected]]}:{})};
+$('export').onclick=()=>{const data=JSON.stringify({organization:state.org,history:state.history,receipts:state.receipts,artifacts:state.artifacts},null,2),url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=el('a');a.href=url;a.download='boardroom-transcript.json';a.click();URL.revokeObjectURL(url)};
+$('form').onsubmit=async e=>{e.preventDefault();if(state.busy||!state.org)return;error();const text=$('prompt').value.trim();if(!text)return;const mode=$('mode').value,participants=[...document.querySelectorAll('#inviteList input:checked')].map(x=>x.value);if(mode==='council'&&!participants.length)return error('Invite at least one specialist.');if(state.history.length>16)return error('Meeting context limit reached. Export and start a new meeting.');if(state.org.name!==$('org').value.trim()||state.org.context!==$('context').value.trim())return error('Apply the edited organization context before submitting.');const request={mode,agentId:state.selected,model:$('model').value,paid:$('paid').checked,organization:state.org,message:text,history:state.history,participants:mode==='council'?participants:[],preferences:state.preferences,artifactMode:$('artifactMode').checked,...(mode==='direct'&&state.skillChoice[state.selected]?state.skillChoice[state.selected]==='@adaptive'?{skillMode:'adaptive'}:state.skillChoice[state.selected]==='@indexed'?{skillMode:'indexed'}:{skillIds:[state.skillChoice[state.selected]]}:{})};
  state.busy=true;controls();$('status').textContent='Meeting in progress';
- try{const r=await api('/api/meeting',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(request)});state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment)}state.receipts.push({calls:r.calls,plan:r.plan,routing:r.routing,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';if(r.errors.length)error(r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message).join('\n'));$('status').textContent=r.calls+' inference calls attempted';}catch(e){error(e.message);$('status').textContent='Request failed'}finally{state.busy=false;controls()}
+ try{const r=await api('/api/meeting',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(request)});state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment);for(const a of x.artifacts??[]){state.artifacts.push(a);$('artifactList').append(renderArtifact(a))}}state.receipts.push({calls:r.calls,plan:r.plan,routing:r.routing,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';if(r.errors.length)error(r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message).join('\n'));$('status').textContent=r.calls+' inference calls attempted';}catch(e){error(e.message);$('status').textContent='Request failed'}finally{state.busy=false;controls()}
 };
 try{const c=await api('/api/config');Object.assign(state,c);buildBoard();$('status').textContent=c.hasKey?'Local runtime ready':'API key not configured';if(c.hasKey)await refresh();else error('Copy .env.example to .env and set your OpenRouter API key. Restart the server.');controls()}catch(e){error(e.message);$('status').textContent='Runtime unavailable'}

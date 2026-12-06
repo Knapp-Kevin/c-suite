@@ -2,7 +2,7 @@
 
 ![Nine executive seats around a conference table for strategic business guidance](docs/assets/boardroom-banner.svg)
 
-[![Node.js](https://img.shields.io/badge/Node.js-22%2B-35465a)](https://github.com/Knapp-Kevin/c-suite/blob/feat/boardroom-mvp/package.json) [![Status](https://img.shields.io/badge/status-source%20candidate-d2ae74)](https://github.com/Knapp-Kevin/c-suite/issues/1) [![Mode](https://img.shields.io/badge/mode-advisory%20only-35465a)](https://github.com/Knapp-Kevin/c-suite/issues/2)
+[![Node.js](https://img.shields.io/badge/Node.js-22%2B-35465a)](https://github.com/Knapp-Kevin/c-suite/blob/main/package.json) [![Status](https://img.shields.io/badge/status-source%20candidate-d2ae74)](https://github.com/Knapp-Kevin/c-suite/issues/1) [![Mode](https://img.shields.io/badge/mode-advisory%20only-35465a)](https://github.com/Knapp-Kevin/c-suite/issues/2)
 
 Good business decisions need more than a single opinion. A founder or executive needs to understand how a choice affects strategy, customers, revenue, operations, technology, finance and risk before committing resources.
 
@@ -33,10 +33,10 @@ The initial source candidate is organization-neutral. Supply your own business c
 - Git access to this repository.
 - An OpenRouter API key for live inference. No API key or external service is required for the automated offline tests.
 
-For the initial unmerged candidate, check out its feature branch. After integration, use the default branch.
+Development is on main; the source candidate is not a qualified release.
 
 ```sh
-git clone --branch feat/boardroom-mvp https://github.com/Knapp-Kevin/c-suite.git
+git clone https://github.com/Knapp-Kevin/c-suite.git
 cd c-suite
 npm test
 npm start
@@ -141,3 +141,7 @@ The original portraits are preserved; their source and content hashes are record
 ## Contributing
 
 Use the [boardroom implementation issue](https://github.com/Knapp-Kevin/c-suite/issues/1) and [skill qualification issue](https://github.com/Knapp-Kevin/c-suite/issues/2) as the initial delivery and refinement registers. Propose focused changes with exact evidence and regression coverage. Preserve the privacy, advisory-only, model-cost and authority boundaries. See [README qualification](docs/readme-qualification.md) for documentation evidence and outstanding acceptance gates.
+
+### Workspace artifact slice
+
+Enable **Request structured artifacts** when asking an officer for a document, decision draft or line/bar chart. Text-only model output is validated and rendered using fixed templates with exact data tables; no image generation or remote chart code. All artifacts are unapproved, session-only drafts with unverified evidence labels, included in transcript export. Save before switching organizations or resetting. Persistent decision register, approval transitions and other chart types remain pending (#7–#9).
