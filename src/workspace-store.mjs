@@ -126,6 +126,11 @@ export class WorkspaceStore{
   const refs=[...new Map([...prior,...knowledgeRefs(records)].map(r=>[r.kind+':'+r.sourceId+':'+r.revision,r])).values()];
   if(refs.length>64)bad('Meeting source limit reached; start a new meeting',409);return refs;
  }
+ committedSubmission(orgId,submissionId){
+  const o=this.org(orgId);id(submissionId);
+  const row=this.db.prepare("SELECT meeting_id,ordinal FROM meeting_turns WHERE org_id=? AND json_extract(payload,'$.submissionId')=? LIMIT 1").get(o.id,submissionId);
+  return row?{meetingId:row.meeting_id,turn:row.ordinal}:null;
+ }
  save(orgId,revision,items,officers,records=[],turn=null){
   if(!Array.isArray(items)||items.length>15)bad('Invalid artifact batch');
   if(!Array.isArray(records)||records.length>(turn?.result?.knowledge?.broker?.algorithm==='skill-broker-v1'?12:4))bad('Invalid source selection');
@@ -136,6 +141,7 @@ export class WorkspaceStore{
    return {artifactId:id(artifactId),officerId,proposal:validateArtifacts([proposal])[0]};
   });
   return this.tx(()=>{const o=this.assertRevision(orgId,revision),now=new Date().toISOString();
+   const submission=turn?.result?.submissionId;if(submission!==undefined&&this.committedSubmission(o.id,submission))bad('Submission already committed',409);
    let c=turn?.context??null;
    if(c){if(c.expectedTurn===0){id(c.meetingId);if(c.history.length||c.refs.length)bad('New meeting has prior context',409);this.db.prepare('INSERT INTO meeting_sessions VALUES(?,?,?,0,?,?)').run(o.id,c.meetingId,o.revision,'[]','[]')}else{const actual=this.meetingContext(o.id,o.revision,c.meetingId,c.expectedTurn);if(JSON.stringify(actual.history)!==JSON.stringify(c.history)||JSON.stringify(actual.refs)!==JSON.stringify(c.refs))bad('Meeting context changed',409);c=actual}}
    const refs=c?this.mergeRefs(c.refs,records):preliminaryRefs;
@@ -144,7 +150,7 @@ export class WorkspaceStore{
    const insert=this.db.prepare("INSERT INTO artifacts(org_id,id,officer_id,kind,payload,revision,status,created_at,updated_at,context_revision,source_refs,meeting_id,turn_ordinal) VALUES(?,?,?,?,?,1,'draft',?,?,?,?,?,?)");
    for(const a of prepared)insert.run(o.id,a.artifactId,a.officerId,a.proposal.type,JSON.stringify(a.proposal),now,now,o.revision,JSON.stringify(refs),turn?.context.meetingId??null,turn?turn.context.expectedTurn+1:null);
    if(turn){const ordinal=c.expectedTurn+1,history=[...c.history,{kind:'user',text:turn.message},...turn.result.results.map(x=>({kind:'officer',agentId:x.id,text:x.text}))];
-    const payload={reassessment:turn.result.reassessment,officerInference:turn.result.officerInference,inferenceDestinations:turn.result.inferenceDestinations,message:turn.message,results:turn.result.results,errors:turn.result.errors,receipts:turn.result.receipts,knowledge:turn.result.knowledge,plan:turn.result.plan,routing:turn.result.routing,calls:turn.result.calls,sourceRefs:refs,contextRevision:o.revision};
+    const payload={submissionId:turn.result.submissionId,reassessment:turn.result.reassessment,officerInference:turn.result.officerInference,inferenceDestinations:turn.result.inferenceDestinations,message:turn.message,results:turn.result.results,errors:turn.result.errors,receipts:turn.result.receipts,knowledge:turn.result.knowledge,plan:turn.result.plan,routing:turn.result.routing,calls:turn.result.calls,sourceRefs:refs,contextRevision:o.revision};
     this.db.prepare('INSERT INTO meeting_turns VALUES(?,?,?,?,?)').run(o.id,c.meetingId,ordinal,JSON.stringify(payload),now);
     this.recordRequirements(o,c.meetingId,ordinal,turn.result.results,officers,refs,now);
     this.db.prepare('UPDATE meeting_sessions SET turn_count=?,history=?,source_refs=? WHERE org_id=? AND id=?').run(ordinal,JSON.stringify(history),JSON.stringify(refs),o.id,c.meetingId);

@@ -154,7 +154,7 @@ The first command checks browser JavaScript syntax and runs the native Node test
 
 The application is intended for one principal on local loopback, not a publicly exposed multi-tenant service. Local databases and exports contain plaintext business information. Provider requests leave the machine; review terms and permissions before including confidential information. Provider retention, account billing and model availability require separate verification. Free-only restrictions are conservative, not a guarantee against every charge.
 
-No autonomous actions, external tools, background work, recursive delegation, automatic decision approval or guaranteed provider cancellation. No production release, installer or deployed service is claimed.
+No autonomous actions, external tools, background work, recursive delegation, automatic decision approval or guaranteed provider cancellation. Interrupted saved streaming submissions support bounded read-only replay and committed-turn lookup; no automatic resend. No production release, installer or deployed service is claimed.
 
 ## Contributing
 

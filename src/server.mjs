@@ -1,6 +1,7 @@
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {meetingEvents} from './meeting-events.mjs';
+import {meetingReplay,submissionId} from './meeting-replay.mjs';
 import {assertActive,meetingCancellation} from './meeting-cancellation.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
@@ -19,6 +20,7 @@ const assets=new Map([['/',['public/index.html','text/html']],['/app.js',['publi
 for(const id of library.agents.keys())assets.set('/portraits/'+id+'.png',['public/portraits/'+id+'.png','image/png']);
 const json=(r,s,b)=>{r.writeHead(s,{'Content-Type':'application/json; charset=utf-8'});r.end(JSON.stringify(b))};
 let busy=false,workspaceStore,activeMeeting=null;
+const replay=meetingReplay();
 async function store(){if(!workspaceStore){const dbPath=resolve(root,process.env.C_SUITE_DB_PATH??'local/workspace.sqlite');await mkdir(dirname(dbPath),{recursive:true,mode:0o700});workspaceStore=new WorkspaceStore(dbPath)}return workspaceStore}
 async function body(req){let size=0,chunks=[];for await(const c of req){size+=c.length;if(size>400000)throw new BoardError('Request too large',413);chunks.push(c)}try{return strictJson(Buffer.concat(chunks).toString())}catch{throw new BoardError('Invalid JSON')}}
 const server=createServer(async(req,res)=>{
@@ -32,7 +34,15 @@ const server=createServer(async(req,res)=>{
   if(req.method==='POST'&&path==='/api/workspace'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
    if(busy)return json(res,409,{error:'Meeting or workspace operation already in progress'});
-   busy=true;try{return json(res,200,(await store()).command(await body(req)))}finally{busy=false}
+   busy=true;try{const input=await body(req),result=(await store()).command(input);if(!['list','open','listMeetings','meetingHistory','knowledgeHistory','documentHistory','evidenceRegister','deletionPreview'].includes(input.action))replay.clear();return json(res,200,result)}finally{busy=false}
+  }
+  if(req.method==='POST'&&path==='/api/meeting/replay'){
+   if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
+   const input=await body(req);
+   if(!input||Object.keys(input).length!==3||!['organizationId','organizationRevision','submissionId'].every(k=>Object.hasOwn(input,k)))throw new BoardError('Exact submission and workspace scope required');
+   const id=submissionId(input.submissionId),db=await store(),scope=db.assertRevision(input.organizationId,input.organizationRevision);
+   const found=replay.get(scope,id);if(found?.status==='replay'||found?.status==='active')return json(res,200,found);
+   const committed=db.committedSubmission(scope.id,id);return json(res,200,committed?{status:'committed',...committed}:{status:'unavailable'});
   }
   if(req.method==='POST'&&path==='/api/meeting/cancel'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
@@ -70,9 +80,16 @@ const server=createServer(async(req,res)=>{
     }
     if(saved&&!db.refsCurrent(saved.id,db.mergeRefs(meetingContext.refs,knowledge.records)))throw new StoreError('Meeting source lineage is stale or exceeds its validation budget; start a new meeting',409);
     const stream=req.headers.accept==='application/x-ndjson';
+    const key=req.headers['x-boardroom-submission'];let remember=null;
+    if(key!==undefined){
+     if(!saved||!stream)throw new BoardError('Submission recovery requires a saved streaming meeting');
+     submissionId(key);
+     if(db.committedSubmission(saved.id,key))throw new StoreError('Submission already committed; recover instead',409);
+     assertActive(signal);remember=replay.begin(saved,key);
+    }
     if(stream){
      res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});res.flushHeaders();
-     emit=meetingEvents(meetingContext?.meetingId??randomUUID(),event=>{if(!res.destroyed)res.write(JSON.stringify(event)+'\n')},cancellation.turnId);
+     emit=meetingEvents(meetingContext?.meetingId??randomUUID(),event=>{remember?.(event);if(!res.destroyed)res.write(JSON.stringify(event)+'\n')},cancellation.turnId);
      emit('turn.started');
     }
     // Legacy clients retain the original no-key diagnostic; explicit mappings never fall back.
@@ -90,6 +107,7 @@ const server=createServer(async(req,res)=>{
     const result=await runMeeting({...input,model:plan.routes[input.mode==='direct'?input.agentId:'alex']?.model??input.model},{library,resolveInference,allowPaid,knowledge,broker,reassessment,signal,onProgress:(type,payload)=>emit?.(type,payload)});
     assertActive(signal);
     if(reassessment)result.reassessment=reassessment;
+    if(key!==undefined)result.submissionId=key;
     result.officerInference=plan.routes;result.inferenceDestinations=plan.destinations;
     if(saved){try{
      const records=db.save(saved.id,saved.revision,result.results.flatMap(x=>x.artifacts??[]),library.agents,broker?broker.records():knowledge.records,{context:meetingContext,message:input.message.trim(),result}),byId=new Map(records.map(x=>[x.artifactId,x]));
@@ -97,12 +115,12 @@ const server=createServer(async(req,res)=>{
      result.persistence={status:'saved',organizationId:saved.id,meetingId:meetingContext.meetingId,turn:meetingContext.expectedTurn+1};
     }catch{result.persistence={status:'failed',organizationId:saved.id,error:'Meeting and drafts not saved; export this meeting and start a new meeting before retrying'}}}
     if(saved&&result.persistence?.status==='saved'){try{result.evidenceRequirements=db.evidenceRegister(saved.id)}catch{result.evidenceRegisterUnavailable=true}}
-    if(emit){emit('turn.completed',{result});return res.end()}
+    if(emit){const finish=emit;emit=null;finish('turn.completed',{result});return res.end()}
     return json(res,200,result);
    }finally{activeMeeting=null;busy=false}
   }
   return json(res,404,{error:'Not found'});
- }catch(e){if(res.destroyed)return;const cancelled=!!cancellation?.signal.aborted;const error=cancelled?'Meeting cancelled before local commit; provider work or charges may still occur':(e instanceof BoardError||e instanceof StoreError)?e.message:'Local server error';if(emit){emit(cancelled?'turn.cancelled':'turn.failed',{error});return res.end()}return json(res,cancelled?409:(e instanceof BoardError||e instanceof StoreError)?e.status:500,{error,...(cancelled?{cancelled:true}:{})})}
+ }catch(e){const cancelled=!!cancellation?.signal.aborted;const error=cancelled?'Meeting cancelled before local commit; provider work or charges may still occur':(e instanceof BoardError||e instanceof StoreError)?e.message:'Local server error';if(emit){emit(cancelled?'turn.cancelled':'turn.failed',{error});if(!res.destroyed)return res.end();return}if(res.destroyed)return;if(res.headersSent){res.destroy();return}return json(res,cancelled?409:(e instanceof BoardError||e instanceof StoreError)?e.status:500,{error,...(cancelled?{cancelled:true}:{})})}
 });
 server.requestTimeout=30000;server.headersTimeout=15000;
 server.listen(port,'127.0.0.1',()=>console.log('C-Suite boardroom: '+origin));

@@ -313,3 +313,21 @@ test('source revision history and exports remain in the active organization',asy
  assert.ok(!descendants($('knowledgeList')).some(x=>x.textContent.includes('org-A archived content')));
  const exported=exportTranscript();assert.ok(exported.includes('B confidential source'));assert.ok(!exported.includes('A revised source'));assert.ok(!exported.includes('A confidential source'));assert.ok(!exported.includes('A earlier conversation'));
 });
+
+test('recovery verifies terminal identity and never resends or appends recovered results',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]},calls=[];
+ const target={organizationId:'org-A',organizationRevision:1,submissionId:'submission-A',turnId:'turn-A'};
+ const event=(sequence,type,payload={})=>({schemaVersion:1,meetingId:'meeting-A',turnId:'turn-A',sequence,eventId:'turn-A:'+sequence,type,payload});
+ const result={submissionId:target.submissionId,results:[{id:'alex',text:'Recovered answer'}],errors:[],receipts:[],persistence:{status:'saved',organizationId:'org-A',meetingId:'meeting-A',turn:1}},events=[event(1,'turn.started'),event(2,'turn.completed',{result})];let response={status:'replay',events};
+ const fetch=async(path,options)=>{calls.push({path,options});return {ok:true,json:async()=>path==='/api/config'?{agents:[],hasKey:false}:response}};
+ const AF=Object.getPrototypeOf(async function(){}).constructor,{state,inspectReplay,clearRecovery,controls}=await new AF('document','fetch','confirm',source+'\nreturn {state,inspectReplay,clearRecovery,controls};')(document,fetch,()=>true);
+ state.workspace={id:'org-A',revision:1};state.recovery=target;state.persistenceFailed=true;controls();assert.equal($('recoverMeeting').hidden,false);
+ await $('recoverMeeting').onclick();assert.equal(calls.at(-1).path,'/api/meeting/replay');assert.deepEqual(JSON.parse(calls.at(-1).options.body),{organizationId:'org-A',organizationRevision:1,submissionId:'submission-A'});
+ assert.match($('recoveryView').children[0].textContent,/Recovered answer/);assert.deepEqual(state.history,[]);assert.deepEqual(state.artifacts,[]);assert.equal(state.turn,0);assert.equal(state.persistenceFailed,true);
+ await $('recoverMeeting').onclick();assert.deepEqual(state.history,[]);assert.equal(calls.filter(x=>x.path==='/api/meeting').length,0);
+ assert.throws(()=>inspectReplay(events,{...target,submissionId:'other'}),/submission identity/);assert.throws(()=>inspectReplay(events,{...target,turnId:'other'}),/turn identity/);assert.throws(()=>inspectReplay([events[0]],target),/before final result/);assert.throws(()=>inspectReplay([...events,events[1]],target),/sequence/);
+ assert.equal(inspectReplay([events[0],event(2,'turn.cancelled',{error:'Cancelled'})],target).status,'cancelled');assert.equal(inspectReplay([events[0],event(2,'turn.failed',{error:'Failed'})],target).status,'failed');
+ response={status:'committed',meetingId:'meeting-A',turn:1};await $('recoverMeeting').onclick();assert.match($('recoveryView').children[0].textContent,/Original submission committed/);
+ state.workspace={id:'org-B',revision:1};const before=calls.length;await $('recoverMeeting').onclick();assert.equal(calls.length,before);clearRecovery();assert.equal($('recoverMeeting').hidden,true);assert.equal($('recoveryView').children.length,0);
+});
