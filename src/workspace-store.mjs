@@ -115,7 +115,7 @@ export class WorkspaceStore{
    const insert=this.db.prepare("INSERT INTO artifacts(org_id,id,officer_id,kind,payload,revision,status,created_at,updated_at,context_revision,source_refs,meeting_id,turn_ordinal) VALUES(?,?,?,?,?,1,'draft',?,?,?,?,?,?)");
    for(const a of prepared)insert.run(o.id,a.artifactId,a.officerId,a.proposal.type,JSON.stringify(a.proposal),now,now,o.revision,JSON.stringify(refs),turn?.context.meetingId??null,turn?turn.context.expectedTurn+1:null);
    if(turn){const ordinal=c.expectedTurn+1,history=[...c.history,{kind:'user',text:turn.message},...turn.result.results.map(x=>({kind:'officer',agentId:x.id,text:x.text}))];
-    const payload={message:turn.message,results:turn.result.results,errors:turn.result.errors,receipts:turn.result.receipts,knowledge:turn.result.knowledge,plan:turn.result.plan,routing:turn.result.routing,calls:turn.result.calls,sourceRefs:refs,contextRevision:o.revision};
+    const payload={officerInference:turn.result.officerInference,inferenceDestinations:turn.result.inferenceDestinations,message:turn.message,results:turn.result.results,errors:turn.result.errors,receipts:turn.result.receipts,knowledge:turn.result.knowledge,plan:turn.result.plan,routing:turn.result.routing,calls:turn.result.calls,sourceRefs:refs,contextRevision:o.revision};
     this.db.prepare('INSERT INTO meeting_turns VALUES(?,?,?,?,?)').run(o.id,c.meetingId,ordinal,JSON.stringify(payload),now);
     this.db.prepare('UPDATE meeting_sessions SET turn_count=?,history=?,source_refs=? WHERE org_id=? AND id=?').run(ordinal,JSON.stringify(history),JSON.stringify(refs),o.id,c.meetingId);
    }

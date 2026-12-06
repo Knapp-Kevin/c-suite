@@ -188,3 +188,9 @@ test('observable phases reflect actual calls and errors',async()=>{
  const r=await invoke({...input,mode:'chair'},async()=>{n++;if(n===1)return {text:JSON.stringify({delegates:[{id:'marcus',question:'Buyer?'},{id:'daniel',question:'Costs?'}]})};if(n===2)throw Error('provider unavailable');return {text:'response'}},{onProgress:(type,p)=>phases.push([type,p.officerId,p.phase])});
  assert.equal(r.calls,4);assert.deepEqual(phases,[['officer.started','alex','plan'],['officer.returned','alex','plan'],['officer.started','marcus','response'],['officer.failed','marcus','response'],['officer.started','daniel','response'],['officer.returned','daniel','response'],['officer.started','alex','synthesis'],['officer.returned','alex','synthesis']]);assert.equal(r.errors.length,1);
 });
+
+test('CEO planning and synthesis use Alex route; specialists use their own',async()=>{
+ const calls=[],models=new Map([['alex',{...free,id:'alex:free'}],['daniel',{...free,id:'daniel:free'}]]);
+ const result=await invoke({...input,mode:'chair',agentId:'alex'},async()=>{throw Error('unexpected default')},{resolveInference:async id=>({provider:id==='alex'?'openrouter':'anthropic',model:models.get(id),complete:async x=>{calls.push([id,x.model]);return {text:calls.length===1?'{"delegates":[{"id":"daniel","question":"Assess costs"}]}':'Advice',model:x.model}}})});
+ assert.deepEqual(calls,[['alex','alex:free'],['daniel','daniel:free'],['alex','alex:free']]);assert.equal(result.results[0].receipt.provider,'anthropic');assert.equal(result.results[1].receipt.provider,'openrouter');
+});

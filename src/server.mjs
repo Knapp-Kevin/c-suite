@@ -7,12 +7,12 @@ import {resolve,dirname} from 'node:path';
 import {WorkspaceStore,StoreError} from './workspace-store.mjs';
 import {loadLibrary} from './library.mjs';
 import {BoardError,isFree,knownPrice,textModel,runMeeting} from './meeting.mjs';
-import {openRouter} from './openrouter.mjs';
+import {selectProvider,providerInfo,PROVIDERS,inferencePlan} from './providers.mjs';
 import {strictJson} from './strict-json.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),port=Number(process.env.PORT??4173);
 if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Invalid port');
 const host='127.0.0.1:'+port,origin='http://'+host,allowPaid=process.env.ALLOW_PAID_MODELS==='1';
-const library=await loadLibrary(root),router=()=>openRouter(process.env.OPENROUTER_API_KEY);
+const library=await loadLibrary(root),router=id=>selectProvider(id,process.env);
 const assets=new Map([['/',['public/index.html','text/html']],['/app.js',['public/app.js','text/javascript']],['/style.css',['public/style.css','text/css']]]);
 for(const id of library.agents.keys())assets.set('/portraits/'+id+'.png',['public/portraits/'+id+'.png','image/png']);
 const json=(r,s,b)=>{r.writeHead(s,{'Content-Type':'application/json; charset=utf-8'});r.end(JSON.stringify(b))};
@@ -25,8 +25,8 @@ const server=createServer(async(req,res)=>{
  const path=(req.url??'').split('?')[0];let emit=null;
  try{
   if(req.method==='GET'&&assets.has(path)){const [p,m]=assets.get(path);let b;try{b=await readFile(resolve(root,p))}catch{return json(res,404,{error:'Not found'})}res.writeHead(200,{'Content-Type':m});return res.end(b)}
-  if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,meetingEvents:true,hasKey:!!process.env.OPENROUTER_API_KEY,agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
-  if(req.method==='GET'&&path==='/api/models'){const models=await router().models();return json(res,200,{models:models.filter(m=>textModel(m)&&knownPrice(m)&&(allowPaid||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:isFree(m)}))})}
+  if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,meetingEvents:true,hasKey:!!process.env.OPENROUTER_API_KEY,providers:providerInfo(process.env),agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
+  if(req.method==='GET'&&path==='/api/models'){const id=new URL(req.url,origin).searchParams.get('provider')??'openrouter';if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');if(id!=='openrouter'&&!allowPaid)throw new BoardError('Paid models disabled',403);const models=await router(id).models();return json(res,200,{provider:id,models:models.filter(m=>textModel(m)&&knownPrice(m)&&(allowPaid||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:id==='openrouter'&&isFree(m),priceSource:m.priceSource??'provider-catalog'}))})}
   if(req.method==='POST'&&path==='/api/workspace'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
    if(busy)return json(res,409,{error:'Meeting or workspace operation already in progress'});
@@ -54,9 +54,19 @@ const server=createServer(async(req,res)=>{
      emit=meetingEvents(meetingContext?.meetingId??randomUUID(),event=>{if(!res.destroyed)res.write(JSON.stringify(event)+'\n')});
      emit('turn.started');
     }
-    const provider=router(),models=await provider.models();
-    const complete=async args=>{if(stream&&res.destroyed)throw new BoardError('Client disconnected; no additional inference started',409);return provider.complete(args)};
-    const result=await runMeeting(input,{library,models,complete,allowPaid,knowledge,onProgress:(type,payload)=>emit?.(type,payload)});
+    // Legacy clients retain the original no-key diagnostic; explicit mappings never fall back.
+    if(input?.officerInference===undefined&&!process.env.OPENROUTER_API_KEY)router('openrouter');
+    const plan=inferencePlan(input,library.agents.keys(),allowPaid),catalogs=new Map();
+    const resolveInference=async id=>{
+     const route=plan.routes[id];if(!route)throw new BoardError('Officer has no authorized inference assignment');
+     if(!catalogs.has(route.provider)){const adapter=router(route.provider);catalogs.set(route.provider,{adapter,models:await adapter.models()})}
+     const {adapter,models}=catalogs.get(route.provider);
+     return {provider:route.provider,model:models.find(m=>m.id===route.model),complete:async args=>{if(stream&&res.destroyed)throw new BoardError('Client disconnected; no additional inference started',409);return adapter.complete(args)}};
+    };
+    // Consent covers every potential destination, including prior history and CEO synthesis.
+    if(saved&&meetingContext.expectedTurn>0){const prior=db.meetingHistory(saved.id,meetingContext.meetingId).turns.at(-1);const previous=prior?.inferenceDestinations??['openrouter'];if(plan.destinations.some(p=>!previous.includes(p))&&input.allowProviderSharing!==true)throw new StoreError('New provider destination requires explicit context-sharing consent',409)}
+    const result=await runMeeting({...input,model:plan.routes[input.mode==='direct'?input.agentId:'alex']?.model??input.model},{library,resolveInference,allowPaid,knowledge,onProgress:(type,payload)=>emit?.(type,payload)});
+    result.officerInference=plan.routes;result.inferenceDestinations=plan.destinations;
     if(saved){try{
      const records=db.save(saved.id,saved.revision,result.results.flatMap(x=>x.artifacts??[]),library.agents,knowledge.records,{context:meetingContext,message:input.message.trim(),result}),byId=new Map(records.map(x=>[x.artifactId,x]));
      for(const x of result.results)if(x.artifacts)x.artifacts=x.artifacts.map(a=>byId.get(a.artifactId));

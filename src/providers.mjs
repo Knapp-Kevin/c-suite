@@ -1,0 +1,31 @@
+import {BoardError} from './errors.mjs';
+import {openRouter} from './openrouter.mjs';
+import {directProvider} from './direct-provider.mjs';
+export const PROVIDERS=['openrouter','openai','anthropic'];
+const definitions={openrouter:['OpenRouter','OPENROUTER_API_KEY'],openai:['OpenAI','OPENAI_API_KEY','OPENAI_MODELS_JSON'],anthropic:['Claude (Anthropic)','ANTHROPIC_API_KEY','ANTHROPIC_MODELS_JSON']};
+export function providerInfo(env){return PROVIDERS.map(id=>({id,label:definitions[id][0],hasKey:!!env[definitions[id][1]],paidOnly:id!=='openrouter',catalogConfigured:id==='openrouter'||!!env[definitions[id][2]]}))}
+export function selectProvider(id,env,fetcher=fetch){
+ if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');
+ const [,key,catalog]=definitions[id];
+ return id==='openrouter'?openRouter(env[key],fetcher):directProvider(id,env[key],env[catalog],fetcher);
+}
+export function inferencePlan(input,agentIds,allowPaid){
+ const fail=message=>{throw new BoardError(message)};
+ const ids=new Set(agentIds),mapping=input?.officerInference;
+ if(mapping!==undefined&&(!mapping||typeof mapping!=='object'||Array.isArray(mapping)||Object.keys(mapping).length>ids.size))fail('Invalid officer inference assignments');
+ const overrides=Object.create(null);
+ for(const [id,route] of Object.entries(mapping??{})){
+  if(!ids.has(id)||!route||typeof route!=='object'||Object.keys(route).length!==2||!PROVIDERS.includes(route.provider)||typeof route.model!=='string'||!route.model.trim()||route.model.length>200)fail('Invalid officer inference assignment');
+  overrides[id]={provider:route.provider,model:route.model};
+ }
+ const candidateIds=input?.mode==='direct'?[input.agentId]:input?.mode==='council'?['alex',...(Array.isArray(input.participants)?input.participants:[])]:[...ids];
+ if(candidateIds.some(id=>!ids.has(id)))fail('Unknown officer');
+ const routes=Object.fromEntries(candidateIds.map(id=>[id,overrides[id]??{provider:'openrouter',model:input.model}]));
+ for(const route of Object.values(routes)){
+  if(typeof route.model!=='string'||!route.model.trim()||route.model.length>200)fail('Assign an inference model to every potential officer');
+  if(route.provider!=='openrouter'&&(!allowPaid||input.paid!==true))fail('Direct provider requires paid inference opt-in');
+ }
+ const destinations=[...new Set(Object.values(routes).map(r=>r.provider))].sort();
+ if((destinations.some(p=>p!=='openrouter')||destinations.length>1)&&input.allowProviderSharing!==true)fail('Explicit provider context-sharing consent required');
+ return {routes,destinations};
+}
