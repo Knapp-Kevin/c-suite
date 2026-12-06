@@ -1,4 +1,5 @@
 import {DatabaseSync} from 'node:sqlite';
+import {prepareWorkspacePath} from './workspace-file.mjs';
 import {randomUUID} from 'node:crypto';
 import {validateArtifacts} from './artifacts.mjs';
 import {selectKnowledge,knowledgeRefs} from './knowledge.mjs';
@@ -13,6 +14,7 @@ function str(v,max,empty=false){if(typeof v!=='string'||v.length>max||(!empty&&!
 function keys(v,expected){if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==expected.length||expected.some(k=>!Object.hasOwn(v,k)))bad('Invalid workspace command')}
 export class WorkspaceStore{
  constructor(path){
+  try{path=prepareWorkspacePath(path)}catch{bad('Workspace database path or permissions rejected; review local file settings',500)}
   this.db=new DatabaseSync(path);
   try{
    this.db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000;');

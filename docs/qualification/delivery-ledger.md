@@ -43,3 +43,7 @@ The offline runner now consolidates source-bound native/type/browser evidence fo
 ## Bounded remaining browser execution
 
 Owner direction: prepare all feasible non-browser evidence before a surgical ChatGPT Work acceptance session. Use [bounded Work handoff](browser-work-handoff.md) at a frozen main SHA. Complete-checkout native/type/README evidence remains unobserved in the connector fixture environment; only missing exact-head preflight gates may be executed once in the authorized Work checkout. Browser visual evidence is distinct from live inference, independent skill behavior, release disposition and issue closure. No baseline change.
+
+## Non-browser privacy increment
+
+#18: native SQLite reproduced a 0644 database in a 0755 directory; owner-only creation and existing-path checks integrated into WorkspaceStore. Six native helper/SQLite tests passed. Full-store integration, Windows ACL, actual deployment/provider privacy and remaining W1 gates still require qualification. See [W1 release evidence](w1-release.md). No issue closure or ratchet adjustment.
