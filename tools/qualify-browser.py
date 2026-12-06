@@ -1,4 +1,5 @@
 """Offline browser acceptance against the actual application and disposable SQLite data."""
+import argparse
 import json
 import os
 import socket
@@ -30,7 +31,18 @@ for(const [org,tag] of [[a,'A'],[b,'B']]){
 }console.log(JSON.stringify({a,b}));}finally{s.close()}
 """
 
-def main():
+def capture_directory(root):
+    local = root / 'local'
+    local.mkdir(exist_ok=True)
+    if local.is_symlink() or not local.is_dir():
+        raise RuntimeError('local/ must be a real directory')
+    return Path(tempfile.mkdtemp(prefix='browser-', dir=local))
+
+
+def main(capture=False):
+    evidence = capture_directory(ROOT) if capture else None
+    if evidence is not None:
+        print('Browser evidence directory: ' + str(evidence), flush=True)
     with tempfile.TemporaryDirectory(prefix='csuite-w1-browser-') as tmp:
         env = {k:v for k,v in os.environ.items() if k not in ('NODE_OPTIONS','NODE_PATH')}
         env.update(OPENROUTER_API_KEY='', OPENAI_API_KEY='', ANTHROPIC_API_KEY='', ALLOW_PAID_MODELS='0', C_SUITE_DB_PATH=str(Path(tmp)/'fixture.sqlite'))
@@ -75,16 +87,21 @@ def main():
                         expect(page.locator('#send')).to_be_disabled()
                         page.locator('#nav-consult').focus(); page.keyboard.press('Tab'); expect(page.locator('#nav-artifacts')).to_be_focused()
                         page.keyboard.press('Enter'); expect(page.locator('#view-artifacts')).to_be_visible()
+                        def open_workspace(org):
+                            page.locator('#nav-organization').click(); page.locator('#listWorkspaces').click(); page.locator('#savedWorkspaces').select_option(org['id']); page.locator('#openWorkspace').click(); expect(page.locator('#view-consult')).to_be_visible()
+                            expect(page.locator('#context')).to_have_value(org['context'])
+                        open_workspace(a); expect(page.locator('#send')).to_be_disabled()
                         for width,height in [(1280,900),(390,844)]:
                             page.set_viewport_size({'width':width,'height':height})
                             for view in ['consult','artifacts','knowledge','archive','organization','settings']:
                                 page.locator('#nav-'+view).click(); expect(page.locator('#view-'+view)).to_be_visible(); expect(page.locator('#nav-'+view)).to_have_attribute('aria-pressed','true')
                                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2'),f'Horizontal overflow in {view} at {width}px'
+                                if evidence is not None:
+                                    if view == 'artifacts': expect(page.get_by_role('heading',name='Fixture document',exact=True)).to_be_visible()
+                                    if view == 'knowledge': expect(page.locator('#knowledgeList')).to_contain_text('A private fixture')
+                                    page.screenshot(path=str(evidence / f'{width}x{height}-{view}.png'), animations='disabled')
                         page.set_viewport_size({'width':1280,'height':900})
-                        def open_workspace(org):
-                            page.locator('#nav-organization').click(); page.locator('#listWorkspaces').click(); page.locator('#savedWorkspaces').select_option(org['id']); page.locator('#openWorkspace').click(); expect(page.locator('#view-consult')).to_be_visible()
-                            expect(page.locator('#context')).to_have_value(org['context'])
-                        open_workspace(a); expect(page.locator('#send')).to_be_disabled(); page.locator('#nav-artifacts').click()
+                        page.locator('#nav-artifacts').click()
                         doc=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture document',exact=True))
                         doc.locator('summary').click(); doc.locator('textarea').fill('A revised document'); page.locator('#artifactSearch').fill('not present'); page.locator('#clearArtifactFilters').click(); expect(doc.locator('textarea')).to_have_value('A revised document')
                         doc.get_by_role('button',name='Save principal revision').click(); expect(doc.locator('pre').first).to_have_text('A revised document')
@@ -97,7 +114,7 @@ def main():
                         with page.expect_download() as downloaded: page.locator('#export').click()
                         data=json.loads(Path(downloaded.value.path()).read_text(encoding='utf-8')); assert any(x.get('body')=='A revised decision' and x.get('status')=='principal-approved' for x in data['artifacts']); assert 'B private fixture' not in json.dumps(data)
                         open_workspace(b); page.locator('#nav-knowledge').click(); expect(page.locator('#knowledgeList')).to_contain_text('B private fixture'); expect(page.locator('#knowledgeList')).not_to_contain_text('A private fixture'); assert not errors,errors; assert not external,external
-                        print(json.dumps({'status':'PASS','browser':browser.version,'viewports':[[1280,900],[390,844]],'scope':'offline actual UI; no inference, assistive technology or release approval'}))
+                        print(json.dumps({'status':'PASS','browser':browser.version,'viewports':[[1280,900],[390,844]],'captures':sorted(p.name for p in evidence.glob('*.png')) if evidence is not None else [],'scope':'offline actual UI; no inference, assistive technology or release approval'}))
                         return 0
                     finally: browser.close()
             finally:
@@ -106,4 +123,7 @@ def main():
                 except subprocess.TimeoutExpired: child.kill(); child.wait(timeout=5)
                 log.seek(0); print(log.read(),file=sys.stderr)
 
-if __name__=='__main__': sys.exit(main())
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--capture', action='store_true', help='Save viewport screenshots of the six existing views under an exclusive ignored local/browser-* directory')
+    sys.exit(main(parser.parse_args().capture))

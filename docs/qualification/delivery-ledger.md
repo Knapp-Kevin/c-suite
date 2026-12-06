@@ -39,3 +39,7 @@ The full private repository checkout and actual browser/live-provider evidence a
 ## Qualification execution consolidation
 
 The offline runner now consolidates source-bound native/type/browser evidence for #4/#6/#7/#18. No issue closure follows from installing the harness. Actual browser remains blocked by administrator navigation policy; live #10/#11 and independent reviews remain open. See [offline runner](offline-runner.md).
+
+## Bounded remaining browser execution
+
+Owner direction: prepare all feasible non-browser evidence before a surgical ChatGPT Work acceptance session. Use [bounded Work handoff](browser-work-handoff.md) at a frozen main SHA. Complete-checkout native/type/README evidence remains unobserved in the connector fixture environment; only missing exact-head preflight gates may be executed once in the authorized Work checkout. Browser visual evidence is distinct from live inference, independent skill behavior, release disposition and issue closure. No baseline change.
