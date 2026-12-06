@@ -109,3 +109,19 @@ test('deterministic scatter and pie geometry with exact data tables',async()=>{
  const table=pb.children.find(x=>x.tag==='table'),rows=table.children[1].children;assert.equal(rows[0].children[2].textContent,'25.00%');assert.equal(rows[1].children[2].textContent,'0.00%');assert.equal(rows[2].children[1].textContent,'6');
  assert.equal(sb.children.find(x=>x.tag==='table').children[1].children[2].children[2].textContent,'Missing');
 });
+
+test('stacked and waterfall derive totals and preserve input values',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),createElementNS:(ns,t)=>new Element(t),createTextNode:t=>t,querySelectorAll:()=>[]};
+ const fetch=async()=>({ok:true,json:async()=>({agents:[],allowPaid:false,hasKey:false})}),AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {stackedGeometry,waterfallGeometry,renderArtifact}=await new AF('document','fetch','confirm',source+'\nreturn {stackedGeometry,waterfallGeometry,renderArtifact};')(document,fetch,()=>true);
+ const s=[{label:'Q1',values:[1,2]},{label:'Q2',values:[0,4]}],w=[{label:'Opening',value:100},{label:'Cost',value:-130},{label:'Revenue',value:50}];
+ assert.deepEqual(stackedGeometry(s).totals,[3,4]);assert.deepEqual(stackedGeometry(s).rows[0],[{from:0,to:1},{from:1,to:3}]);
+ const g=waterfallGeometry(w);assert.equal(g.lo,-30);assert.equal(g.hi,100);assert.equal(g.rows[3].value,20);assert.equal(g.rows[1].from,100);assert.equal(g.rows[1].to,-30);
+ const b={type:'chart',title:'Fixture',officerId:'alex',status:'draft',sources:[],evidenceStatus:'hypothetical',unit:'cents'};
+ const sb=renderArtifact({...b,chartType:'stacked',series:['Sales','Other'],data:s}),wb=renderArtifact({...b,chartType:'waterfall',data:w});
+ const sr=sb.children.find(x=>x.tag==='table').children[1].children,wr=wb.children.find(x=>x.tag==='table').children[1].children;
+ assert.equal(sr[0].children[3].textContent,'3');assert.equal(wr[1].children[1].textContent,'-130');assert.equal(wr[3].children[1].textContent,'20');assert.equal(wr.length,4);
+ assert.equal(sb.children.find(x=>x.tag==='svg').children.filter(x=>x.tag==='rect').length,3);
+ assert.equal(wb.children.find(x=>x.tag==='svg').children.filter(x=>x.tag==='rect').length,4);
+});

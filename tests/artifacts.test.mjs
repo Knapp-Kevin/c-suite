@@ -18,3 +18,12 @@ test('pie accepts complete nonnegative parts with positive total',()=>{
  for(const data of [[{label:'A',value:0}],[{label:'A',value:-1},{label:'B',value:4}],[{label:'A',value:null},{label:'B',value:4}],Array.from({length:13},(_,i)=>({label:String(i),value:1}))])assert.throws(()=>validateArtifacts([{...q,data}]),/Invalid artifact proposal/);
  assert.deepEqual(validateArtifacts([{...q,data:[{label:'Only',value:1}]}])[0].data,[{label:'Only',value:1}]);
 });
+
+test('stacked composition and integer waterfall validate complete inputs',()=>{
+ const s={...p,chartType:'stacked',series:['Sales','Other'],data:[{label:'Q1',values:[1,2]},{label:'Q2',values:[0,4]}]};
+ assert.deepEqual(validateArtifacts([s]),[s]);
+ for(const q of [{...s,series:['Same','Same']},{...s,data:[{label:'A',values:[1]}]},{...s,data:[{label:'A',values:[1,-1]}]},{...s,data:[{label:'A',values:[1,null]}]},{...s,data:[{label:'A',values:[1,2],url:'x'}]}])assert.throws(()=>validateArtifacts([q]),/Invalid artifact proposal/);
+ const w={...p,chartType:'waterfall',unit:'cents',data:[{label:'Opening',value:100},{label:'Cost',value:-130},{label:'Revenue',value:50}]};
+ assert.deepEqual(validateArtifacts([w]),[w]);
+ for(const data of [[{label:'A',value:1}],[{label:'A',value:1},{label:'B',value:null}],[{label:'A',value:1},{label:'B',value:.5}],[{label:'A',value:1e15},{label:'B',value:1}],[{label:'A',value:1},{label:'Closing total',value:1}]])assert.throws(()=>validateArtifacts([{...w,data}]),/Invalid artifact proposal/);
+});

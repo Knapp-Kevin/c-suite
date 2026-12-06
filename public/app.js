@@ -74,6 +74,15 @@ function pieGeometry(data){
  const total=data.reduce((sum,d)=>sum+d.value,0);let offset=0;
  return {total,parts:data.map(d=>{const share=d.value/total*100,p={share,offset};offset+=share;return p})};
 }
+function stackedGeometry(data){
+ const totals=data.map(d=>d.values.reduce((a,b)=>a+b,0)),hi=Math.max(1,...totals);
+ return {lo:0,hi,totals,rows:data.map(d=>{let n=0;return d.values.map(v=>{const from=n;n+=v;return {from,to:n}})})};
+}
+function waterfallGeometry(data){
+ let running=0;const rows=data.map((d,i)=>{const from=i===0?0:running;running=from+d.value;return {label:d.label,from,to:running,value:d.value,kind:i===0?'opening':'change'}});
+ rows.push({label:'Closing total',from:0,to:running,value:running,kind:'closing'});
+ return {lo:Math.min(0,...rows.flatMap(r=>[r.from,r.to])),hi:Math.max(0,...rows.flatMap(r=>[r.from,r.to])),rows};
+}
 const PIE_COLORS=['#4477aa','#ee6677','#228833','#ccbb44','#66ccee','#aa3377','#bbbbbb','#ee8866','#44aa99','#997700','#88ccee','#667733'];
 function renderArtifact(a){
  const b=el('article',null,'artifact');b.append(el('h3',a.title),el('small',(agent(a.officerId)?.name??a.officerId)+' · '+a.type+' · '+(a.status??'draft')+' · '+(a.organizationId?'saved':'session only')+' · '+a.evidenceStatus+' (not verified)'));
@@ -84,11 +93,22 @@ function renderArtifact(a){
  b.append(el('p','Unit: '+a.unit+(a.chartType==='scatter'?' · X: '+a.xUnit:'')));
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 500 200');svg.setAttribute('role','img');svg.setAttribute('aria-label',a.title+'; exact values in table below');
  const draw=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n};
- const pie=a.chartType==='pie',scatter=a.chartType==='scatter';let shares=null;
+ const pie=a.chartType==='pie',scatter=a.chartType==='scatter',stacked=a.chartType==='stacked',waterfall=a.chartType==='waterfall';let shares=null,composition=null;
  if(pie){
   shares=pieGeometry(a.data);for(let i=0;i<shares.parts.length;i++){const p=shares.parts[i];if(p.share===0)continue;draw('circle',{cx:250,cy:92,r:65,fill:'none',stroke:PIE_COLORS[i],'stroke-width':48,pathLength:100,'stroke-dasharray':p.share+' '+Math.max(0,100-p.share),'stroke-dashoffset':-p.offset,transform:'rotate(-90 250 92)'})}
   draw('text',{x:250,y:88,'text-anchor':'middle',fill:'currentColor','font-size':12}).textContent='Total';
   draw('text',{x:250,y:105,'text-anchor':'middle',fill:'currentColor','font-size':12}).textContent=String(shares.total);
+ }else if(stacked||waterfall){
+  composition=stacked?stackedGeometry(a.data):waterfallGeometry(a.data);
+  const g=composition,count=stacked?a.data.length:g.rows.length,span=g.hi-g.lo||1,y=v=>20+(g.hi-v)/span*150,x=i=>40+(i+.5)*440/count,width=Math.min(32,330/count);
+  draw('line',{x1:40,x2:480,y1:y(0),y2:y(0),stroke:'currentColor','stroke-opacity':.5});
+  for(const [v,yy] of [[g.hi,20],[g.lo,170]])draw('text',{x:4,y:yy+4,fill:'currentColor','font-size':10}).textContent=String(v);
+  for(let i=0;i<count;i++){
+   const segments=stacked?g.rows[i]:[g.rows[i]];
+   for(let j=0;j<segments.length;j++){const p=segments[j],height=Math.abs(y(p.from)-y(p.to));if(height>0)draw('rect',{x:x(i)-width/2,y:Math.min(y(p.from),y(p.to)),width,height,fill:stacked?PIE_COLORS[j]:p.kind==='change'?(p.value>=0?'#228833':'#ee6677'):'#4477aa'})}
+   if(waterfall&&i<count-1)draw('line',{x1:x(i)+width/2,x2:x(i+1)-width/2,y1:y(g.rows[i].to),y2:y(g.rows[i].to),stroke:'currentColor','stroke-dasharray':'3 3'});
+   if(count<=8)draw('text',{x:x(i),y:192,'text-anchor':'middle',fill:'currentColor','font-size':10}).textContent=(stacked?a.data[i].label:g.rows[i].label).slice(0,12);
+  }
  }else{
   const g=chartGeometry(a.data,a.chartType);
   draw('line',{x1:40,x2:480,y1:g.zero,y2:g.zero,stroke:'currentColor','stroke-opacity':.5});
@@ -100,8 +120,10 @@ function renderArtifact(a){
   }
   if(scatter)for(const [v,x,anchor] of [[g.xLo,40,'start'],[g.xHi,480,'end']])draw('text',{x,y:192,'text-anchor':anchor,fill:'currentColor','font-size':10}).textContent=String(v);
  }
- b.append(svg);const table=el('table'),head=el('tr');for(const s of ['Label',...(scatter?[a.xUnit]:[]),a.unit,...(pie?['Share (rounded)']:[])]){const th=el('th',s);th.setAttribute('scope','col');head.append(th)}const thead=el('thead');thead.append(head);table.append(thead);const tbody=el('tbody');
- for(let i=0;i<a.data.length;i++){const d=a.data[i],tr=el('tr'),label=el('td',d.label);if(pie){const swatch=document.createElementNS('http://www.w3.org/2000/svg','svg');swatch.setAttribute('viewBox','0 0 12 12');swatch.setAttribute('width','12');swatch.setAttribute('height','12');swatch.setAttribute('class','chart-swatch');swatch.setAttribute('aria-hidden','true');const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');rect.setAttribute('width','12');rect.setAttribute('height','12');rect.setAttribute('fill',PIE_COLORS[i]);swatch.append(rect);label.append(swatch)}
+ b.append(svg);const table=el('table'),head=el('tr');for(const s of ['Label',...(stacked?[...a.series.map(s=>s+' ('+a.unit+')'),'Total ('+a.unit+')']:waterfall?['Change / balance ('+a.unit+')','Running balance ('+a.unit+')']:[...(scatter?[a.xUnit]:[]),a.unit,...(pie?['Share (rounded)']:[])])]){const th=el('th',s);th.setAttribute('scope','col');head.append(th)}const thead=el('thead');thead.append(head);table.append(thead);const tbody=el('tbody');
+ if(stacked){for(let i=0;i<a.data.length;i++){const d=a.data[i],tr=el('tr');tr.append(el('td',d.label),...d.values.map(v=>el('td',String(v))),el('td',String(composition.totals[i])));tbody.append(tr)}const legend=el('p','Series order (bottom to top): '+a.series.join(' · '));b.append(legend)}
+ else if(waterfall){for(const d of composition.rows){const tr=el('tr');tr.append(el('td',d.label+(d.kind==='closing'?' (calculated)':'')),el('td',String(d.value)),el('td',String(d.to)));tbody.append(tr)}}
+ else for(let i=0;i<a.data.length;i++){const d=a.data[i],tr=el('tr'),label=el('td',d.label);if(pie){const swatch=document.createElementNS('http://www.w3.org/2000/svg','svg');swatch.setAttribute('viewBox','0 0 12 12');swatch.setAttribute('width','12');swatch.setAttribute('height','12');swatch.setAttribute('class','chart-swatch');swatch.setAttribute('aria-hidden','true');const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');rect.setAttribute('width','12');rect.setAttribute('height','12');rect.setAttribute('fill',PIE_COLORS[i]);swatch.append(rect);label.append(swatch)}
   tr.append(label,...(scatter?[el('td',String(d.x))]:[]),el('td',d.value===null?'Missing':String(d.value)),...(pie?[el('td',shares.parts[i].share.toFixed(2)+'%')]:[]));tbody.append(tr)}
  table.append(tbody);b.append(table);return b;
 }
