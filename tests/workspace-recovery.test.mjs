@@ -4,6 +4,7 @@ import {mkdtempSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {WorkspaceStore} from '../src/workspace-store.mjs';
+import {DatabaseSync} from 'node:sqlite';
 import {backupWorkspace,restoreWorkspace} from '../src/workspace-recovery.mjs';
 test('backup and restore preserve all saved organizations without overwrite',()=>{
  const dir=mkdtempSync(join(tmpdir(),'c-suite-recovery-'));let s,restored;
@@ -27,4 +28,16 @@ test('scoped deletion requires unchanged complete preview and preserves other or
  assert.throws(()=>s.deleteWorkspace(a.id,1,b.id,p.digest),/Exact/);assert.throws(()=>s.deleteWorkspace(b.id,1,b.id,p.digest),/changed/);
  const r=s.deleteWorkspace(a.id,1,a.id,p.digest);assert.equal(r.deleted,true);assert.throws(()=>s.open(a.id),/not found/);assert.equal(s.open(b.id).artifacts.length,1);assert.equal(s.list().length,1);
  }finally{s.close()}
+});
+
+test('v4 backup restores prior turns and migrates to empty evidence register',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'c-suite-v4-'));let s,db;
+ try{
+  const source=join(dir,'original.sqlite');s=new WorkspaceStore(source);const a=s.create('Legacy','Facts').organization,c=s.meetingContext(a.id,1,null,0);
+  s.save(a.id,1,[],new Set(['daniel']),[],{context:c,message:'Historic question',result:{results:[{id:'daniel',text:'Historic answer'}],errors:[],receipts:[]}});s.close();s=null;
+  db=new DatabaseSync(source);db.exec('DROP TABLE evidence_dispositions; DROP TABLE evidence_requirements; PRAGMA user_version=4;');db.close();db=null;
+  const backup=backupWorkspace(source,join(dir,'v4.sqlite'));assert.equal(backup.schemaVersion,4);
+  const restored=restoreWorkspace(backup.path,join(dir,'restored.sqlite'),backup.sha256);assert.equal(restored.schemaVersion,4);
+  s=new WorkspaceStore(restored.path);assert.equal(s.meetingHistory(a.id,c.meetingId).turns.length,1);assert.deepEqual(s.evidenceRegister(a.id),[]);assert.equal(s.deletionPreview(a.id).counts.evidence_requirements,0);
+ }finally{db?.close();s?.close();rmSync(dir,{recursive:true,force:true})}
 });
