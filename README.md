@@ -196,3 +196,7 @@ The workspace opens on Organization setup and provides separate Consult, Artifac
 Consultation includes explicit readiness diagnostics and shortcuts to organization setup, runtime settings, saved archive recovery and artifacts. Edited but unapplied organization context disables sending. Unsent questions and unfinished source inputs are included in workspace-switch confirmation.
 
 See [Executive Workspace release qualification](docs/qualification/w1-release.md) for the current gate ledger and reproducible qualification sequence. Implementation is not release approval.
+
+### Provider acceptance boundary
+
+The OpenRouter adapter rejects malformed decimal prices, nonterminal/truncated responses, tool calls, unexpected actual model IDs and missing, malformed or nonzero reported cost in free-only mode. The explicit `openrouter/free` router is permitted to return a concrete `:free` model ID; an unrecognized alias or non-free suffix fails closed. Paid-mode unknown usage remains unknown, not zero. Rejection does not undo any provider charge; inspect provider account activity for disputed or missing receipts. This is a conservative compatibility boundary, not a guarantee of no billing. No automatic retries.

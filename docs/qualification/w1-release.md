@@ -27,3 +27,7 @@ Evidence: 331 assertions passed in the JavaScript fixture runner against the pro
 4. Resolve failures, repeat affected gates, record exact evidence and ask the principal for release disposition. Conference Mode and optional voice/3D are not prerequisites for W1.
 
 No GitHub Actions, no automatic release, no fabricated browser or provider results. No percentages imply readiness.
+
+## Provider boundary remediation
+
+The release review identified numeric-coercion and truncation defects. Successor source introduces strict price parsing, concrete model identity and terminal completion validation, free-mode receipt checking and a single adaptive artifact envelope. The dedicated `tests/provider-boundary.test.mjs` exercises these cases using synthetic provider responses; live acceptance remains open.

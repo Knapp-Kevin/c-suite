@@ -3,6 +3,9 @@ import {strictJson} from './strict-json.mjs';
 import {randomUUID} from 'node:crypto';
 import {ARTIFACT_CONTRACT,parseArtifactReply,validateArtifacts} from './artifacts.mjs';
 import {knowledgeRefs} from './knowledge.mjs';
+import {BoardError} from './errors.mjs';
+import {knownPrice,isFree} from './pricing.mjs';
+export {BoardError,knownPrice,isFree};
 // Organization-neutral executive interface; the portable cores remain unchanged.
 export const EXECUTIVE_MANDATES=Object.freeze({
  alex: {
@@ -53,12 +56,9 @@ export const EXECUTIVE_MANDATES=Object.freeze({
 });
 for(const mandate of Object.values(EXECUTIVE_MANDATES))Object.freeze(mandate);
 export const MAX_DELEGATES=4,MAX_CALLS=6,MAX_OUTPUT=1200;
-export class BoardError extends Error{constructor(message,status=400){super(message);this.status=status}}
 function bad(message,status=400){throw new BoardError(message,status)}
 function str(v,max,label,optional=false){if(typeof v!=='string'||v.length>max||(!optional&&!v.trim()))bad('Invalid '+label);return v.trim()}
-export function isFree(m){return !!m&&typeof m.id==='string'&&(m.id.endsWith(':free')||m.id==='openrouter/free')&&m.pricing&&['prompt','completion'].every(k=>m.pricing[k]!=null&&m.pricing[k]!==''&&Number(m.pricing[k])===0)&&Object.values(m.pricing).every(v=>v!=null&&v!==''&&Number.isFinite(Number(v))&&Number(v)===0)}
-export function knownPrice(m){return !!m?.pricing&&['prompt','completion'].every(k=>m.pricing[k]!=null&&m.pricing[k]!==''&&Number.isFinite(Number(m.pricing[k]))&&Number(m.pricing[k])>=0)&&Object.values(m.pricing).every(v=>v!=null&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0)}
-export function textModel(m){return m?.architecture?.input_modalities?.includes('text')&&m.architecture.output_modalities?.includes('text')&&Number.isSafeInteger(m.context_length)}
+export function textModel(m){return Array.isArray(m?.architecture?.input_modalities)&&m.architecture.input_modalities.includes('text')&&Array.isArray(m.architecture.output_modalities)&&m.architecture.output_modalities.includes('text')&&Number.isSafeInteger(m.context_length)&&m.context_length>0}
 // Omission means full stack; explicit narrowing never follows a context failure.
 export function selectSkills(agent,ids){
  if(ids===undefined)return agent.skills;
@@ -134,8 +134,8 @@ export async function runMeeting(input,{library,models,complete,allowPaid=false,
   const a=library.agents.get(id),skills=selectSkills(a,ids),prefs=appliedPreferences(req,a,skills),msg=messages(a,req,task,phase,peers,skills,library),maxTokens=phase==='plan'?500:req.artifactMode?3000:MAX_OUTPUT;
   if(req.artifactMode&&phase!=='plan'&&!adaptiveStage)msg[0].content+='\n\n'+ARTIFACT_CONTRACT;
   if(adaptiveStage){
-   msg[0].content+='\n\nADAPTIVE CONTEXT CONTRACT: Return only JSON {"answer":"substantive response","expandSkillIds":[],"missingEvidence":["specific unavailable fact"]}. '+(adaptiveStage==='initial'?'If an additional indexed method is genuinely necessary, return an empty answer and its nonempty expandSkillIds instead; do not repeat loaded methods.':'This is the final call; do not request more methods. Provide a useful provisional answer and identify missing evidence or specialist input.')+' Missing facts are not methods. Do not claim evidence you have not received. Available index: '+JSON.stringify(indexSummary(a));
-   if(req.artifactMode)msg[0].content+='\n'+ARTIFACT_CONTRACT+' In adaptive mode use all four keys: answer, expandSkillIds, missingEvidence, artifacts. An expansion request must have empty artifacts.';
+   msg[0].content+='\n\nADAPTIVE CONTEXT CONTRACT: Return only JSON '+(req.artifactMode?'{"answer":"substantive response","expandSkillIds":[],"missingEvidence":["specific unavailable fact"],"artifacts":[]}':'{"answer":"substantive response","expandSkillIds":[],"missingEvidence":["specific unavailable fact"]}')+'. '+(adaptiveStage==='initial'?'If an additional indexed method is genuinely necessary, return an empty answer and its nonempty expandSkillIds instead; do not repeat loaded methods.':'This is the final call; do not request more methods. Provide a useful provisional answer and identify missing evidence or specialist input.')+' Missing facts are not methods. Do not claim evidence you have not received. Available index: '+JSON.stringify(indexSummary(a));
+   if(req.artifactMode)msg[0].content+='\n'+ARTIFACT_CONTRACT.replace('Return only JSON {"answer":"substantive advisory response","artifacts":[]}. ','')+' The adaptive envelope must use all four keys: answer, expandSkillIds, missingEvidence, artifacts. An expansion request must have empty artifacts.';
   }
   assertContext(model,msg,maxTokens);calls++;onProgress('officer.started',{officerId:id,phase,stage:adaptiveStage,call:calls});
   const r=await complete({model:model.id,messages:msg,maxTokens,freeOnly:!req.paid});

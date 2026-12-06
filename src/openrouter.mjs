@@ -1,4 +1,5 @@
-import {BoardError} from './meeting.mjs';
+import {BoardError} from './errors.mjs';
+import {parsePrice} from './pricing.mjs';
 export function openRouter(key,fetcher=fetch){
  if(!key)throw new BoardError('Set OPENROUTER_API_KEY in .env',503);
  async function req(path,init={}){
@@ -7,13 +8,18 @@ export function openRouter(key,fetcher=fetch){
   try{return await r.json()}catch{throw new BoardError('Invalid provider response',502)}
  }
  return {
-  async models(){const r=await req('/models');if(!Array.isArray(r.data))throw new BoardError('Model catalog unavailable',502);return r.data},
+  async models(){const r=await req('/models');if(!Array.isArray(r?.data))throw new BoardError('Model catalog unavailable',502);return r.data},
   async complete({model,messages,maxTokens,freeOnly}){
    const provider={data_collection:'deny',allow_fallbacks:false,require_parameters:true};if(freeOnly)provider.max_price={prompt:0,completion:0,request:0,image:0};
    const r=await req('/chat/completions',{method:'POST',body:JSON.stringify({model,messages,max_completion_tokens:maxTokens,stream:false,provider,plugins:[{id:'web',enabled:false},{id:'response-healing',enabled:false}],transforms:[]})});
-   const c=r.choices?.[0];
-   if(r.error||!c||c.message?.tool_calls?.length||typeof c.message?.content!=='string')throw new BoardError('No usable advisory response',502);
-   if(freeOnly&&r.usage?.cost!=null&&Number(r.usage.cost)!==0)throw new BoardError('Nonzero reported cost in free mode; inspect account',502);
+   const c=r?.choices?.[0];
+   if(r?.error||!Array.isArray(r?.choices)||r.choices.length!==1||!c||c.message?.tool_calls?.length||c.message?.function_call||typeof c.message?.content!=='string'||!c.message.content.trim())throw new BoardError('No usable advisory response',502);
+   if(c.finish_reason!=='stop')throw new BoardError('Provider response did not finish normally; no advisory result accepted',502);
+   const actual=r.model;
+   if(typeof actual!=='string'||!actual.trim()||(model==='openrouter/free'?actual==='openrouter/free'||!actual.endsWith(':free'):actual!==model))throw new BoardError('Unexpected actual model; inspect provider account',502);
+   const cost=parsePrice(r.usage?.cost);
+   if(freeOnly&&cost!==0)throw new BoardError('Free-mode cost missing, malformed or nonzero; inspect account',502);
+   if(!freeOnly&&r.usage?.cost!=null&&cost===null)throw new BoardError('Malformed provider cost; inspect account',502);
    return {text:c.message.content,model:r.model,usage:r.usage,finishReason:c.finish_reason};
   }
  };
