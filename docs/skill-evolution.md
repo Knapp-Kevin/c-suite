@@ -44,3 +44,7 @@ External comparator: [sales-forecast at pinned revision](https://github.com/Autt
 ### Cross-functional skill access
 
 The [crossover index](../agents/crossover.json) pins adjacent methods and role-fit rationale independently of the core stacks. No duplicate package copies, expanded authority, or implicit tool access. Broader Skillz discovery leads are not loadable until complete package intake and explicit role binding. Adaptive routing and expansion require semantic sufficiency evaluation; a lower prompt byte count is not a quality oracle.
+
+### Absolute quality floor and package integrity
+
+See [whole-skill qualification](qualification/skill-packages.md) for the pinned-tree/file audit and native comparator regressions. All candidate protected and quality gates must pass before an improvement can be considered. A preference must additionally start from a passing canonical baseline. Identical output cannot substantiate an alleged improvement. No comparator disposition authorizes promotion.

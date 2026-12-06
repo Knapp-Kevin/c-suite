@@ -81,3 +81,5 @@ Unsaved document/decision revision resilience: session-only editor text keyed by
 ## Consolidated local acceptance runner
 
 `npm run qualify:w1` now runs the native, syntax, initial type and optional actual browser gates from a clean checkout and records SHA-bound receipts and raw logs. Three runner tests passed; targeted native bundle 41/41. CLI fixture verified fail/blocked status, log digest readback and dirty-checkout denial. Browser script compiled and started a disposable native server; navigation BLOCKED by administrator policy (exit 77); no browser journey pass. Full-checkout execution, live provider, independent quality, privacy and principal acceptance remain open. See [offline runner](offline-runner.md).
+
+Whole-skill qualification increment: 12/12 package pins and 92/92 manifest files matched; 52/52 role bindings resolve exact runtime versions. Native evolution comparator 9/9 tests passed; independent observed skill behavior, paired trials and README Gold gates remain open. See [skill package evidence](skill-packages.md).

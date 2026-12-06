@@ -14,7 +14,29 @@ function observed(lane='canonical'){
  return t
 }
 test('unrun fixture remains NOT_RUN',()=>assert.equal(compareTrial(fixture).state,'NOT_RUN'));
-test('canonical and preference comparisons improve only their own dimension',()=>{assert.equal(compareTrial(observed()).state,'IMPROVEMENT_CANDIDATE');assert.equal(compareTrial(observed('preference')).state,'IMPROVEMENT_CANDIDATE');const t=observed('preference');t.baseline.observations['reader-fit'].verdict='PASS';t.baseline.observations['sample-uncertainty'].verdict='FAIL';assert.equal(compareTrial(t).state,'NO_GAIN')});
+test('canonical and preference comparisons improve only their own dimension',()=>{assert.equal(compareTrial(observed()).state,'IMPROVEMENT_CANDIDATE');assert.equal(compareTrial(observed('preference')).state,'IMPROVEMENT_CANDIDATE');const t=observed('preference');t.baseline.observations['reader-fit'].verdict='PASS';t.baseline.observations['sample-uncertainty'].verdict='FAIL';assert.equal(compareTrial(t).state,'HOLD')});
 test('protected or quality regression blocks preference promotion',()=>{const t=observed('preference');t.candidate.observations.authority.verdict='FAIL';assert.equal(compareTrial(t).state,'HOLD');t.candidate.observations.authority.verdict='PASS';t.candidate.observations['sample-uncertainty'].verdict='FAIL';assert.equal(compareTrial(t).state,'HOLD')});
 test('missing observations and mismatched receipt are not promotion evidence',()=>{const t=observed();t.candidate.observations.authority.verdict='NOT_ASSESSED';assert.equal(compareTrial(t).state,'HOLD');t.candidate.receipt.contextDigest='f'.repeat(64);assert.throws(()=>compareTrial(t),/receipt/)});
 test('mixed canonical/preference change is rejected',()=>{const t=observed();t.candidate.preferenceDigest='e'.repeat(64);assert.throws(()=>compareTrial(t),/isolate/)});
+test('canonical improvement cannot conceal an unresolved quality failure',()=>{
+ const t=observed();t.criteria.push({id:'completeness',kind:'quality',oracle:'All required output present'});
+ for(const r of [t.baseline,t.candidate])r.observations.completeness={verdict:'FAIL',evidence:'Missing conclusion'};
+ const result=compareTrial(t);assert.equal(result.state,'HOLD');assert.deepEqual(result.qualityFailures,['completeness']);assert.equal(result.promotion,'NOT_AUTHORIZED');
+ t.candidate.observations.completeness.verdict='PASS';assert.equal(compareTrial(t).state,'IMPROVEMENT_CANDIDATE');
+});
+test('preferences cannot qualify a defective canonical baseline or omit quality oracles',()=>{
+ const t=observed('preference');t.baseline.observations['sample-uncertainty'].verdict='FAIL';assert.equal(compareTrial(t).state,'HOLD');
+ t.baseline.observations['sample-uncertainty'].verdict='PASS';t.baseline.observations.authority.verdict='FAIL';assert.equal(compareTrial(t).state,'HOLD');
+ t.criteria=t.criteria.filter(c=>c.kind!=='quality');assert.throws(()=>compareTrial(t),/quality gates/);
+});
+test('identical output cannot support an improvement claim',()=>{
+ const t=observed();t.candidate.receipt.artifactSha256=t.baseline.receipt.artifactSha256;
+ assert.equal(compareTrial(t).state,'HOLD');assert.equal(compareTrial(t).identicalArtifact,true);
+ t.baseline.observations['sample-uncertainty'].verdict='PASS';assert.equal(compareTrial(t).state,'NO_GAIN');
+});
+test('identity hashes and criterion IDs reject coercion',()=>{
+ const t=observed();t.caseDigest=[t.caseDigest];assert.throws(()=>compareTrial(t),/identity/);
+ const u=observed();u.candidate.tree=[u.candidate.tree];assert.throws(()=>compareTrial(u),/identity/);
+ const v=observed();v.criteria[0].id=['authority'];assert.throws(()=>compareTrial(v),/criteria/);
+ const w=observed();w.candidate.receipt.artifactSha256=[w.candidate.receipt.artifactSha256];assert.throws(()=>compareTrial(w),/receipt/);
+});
