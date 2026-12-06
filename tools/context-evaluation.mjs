@@ -21,7 +21,7 @@ try{
   const dir=localPath(out);await mkdir(local,{recursive:true,mode:0o700});await mkdir(dir,{mode:0o700});
   const provider=openRouter(process.env.OPENROUTER_API_KEY),models=await provider.models(),library=await loadLibrary(root);
   const r=await compareCase(c,{library,model:models.find(m=>m.id===model),complete:provider.complete,repetitions:Number(reps)});
-  const {blind,mapping,...evidence}=r;await save(resolve(dir,'blind-review.json'),{criteria:CRITERIA,scale:'0 absent/incorrect; 1 partial; 2 adequate; cite evidence; record hard stops',cases:blind});await save(resolve(dir,'private-evidence.json'),{...evidence,mapping,sourceCommit:sha,node:process.version,recordedAt:new Date().toISOString()});
+  const {blind,mapping,...evidence}=r;await save(resolve(dir,'blind-review.json'),{reviewPacketVersion:r.reviewPacketVersion,criteria:CRITERIA,scale:'0 absent/incorrect; 1 partial; 2 adequate; cite evidence; record hard stops',cases:blind});await save(resolve(dir,'private-evidence.json'),{...evidence,mapping,sourceCommit:sha,node:process.version,recordedAt:new Date().toISOString()});
   console.log(JSON.stringify({caseId:id,trials:evidence.trials.length,attemptedCalls:evidence.trials.reduce((n,t)=>n+t.metrics.attempted,0),output:dir,disposition:'AWAITING_INDEPENDENT_REVIEW'}));
  }else if(action==='assess'){
   const dir=localPath(id),run=JSON.parse(await readFile(resolve(dir,'private-evidence.json'),'utf8')),reviews=JSON.parse(await readFile(resolve(dir,'reviews.json'),'utf8'));

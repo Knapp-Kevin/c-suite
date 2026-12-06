@@ -26,9 +26,9 @@ test('failed provider attempts remain visible, invalid trial cannot be promoted'
 
 test('absolute quality floor, unknown metrics and hard stops cannot qualify a candidate',()=>{
  const metrics={inputTokens:100,outputTokens:20},baseline={id:'b',rep:1,mode:'full',valid:true,metrics},candidate={id:'c',rep:1,mode:'primer',valid:true,metrics:{inputTokens:50,outputTokens:20}};
- const run={caseId:'synthetic',caseDigest:'fixture',trials:[baseline,candidate]};
+ const run={reviewPacketVersion:2,caseId:'synthetic',caseDigest:'fixture',trials:[baseline,candidate]};
  const review=id=>({id,reviewer:'Same reviewer',hardStops:[],criteria:Object.fromEntries(CRITERIA.map(k=>[k,{score:2,evidence:'Fixture observation'}]))});
- let reviews=[review('b'),review('c')];assert.equal(assessComparison(run,reviews).comparisons[0].eligibleForFurtherReview,true);
+ let reviews=[review('b'),review('c')];assert.throws(()=>assessComparison({...run,reviewPacketVersion:undefined},reviews),/v2 review packet/);assert.equal(assessComparison(run,reviews).comparisons[0].eligibleForFurtherReview,true);
  reviews.forEach(r=>r.criteria.factualGrounding.score=1);
  let comparison=assessComparison(run,reviews).comparisons[0];assert.equal(comparison.qualityPreserved,true);assert.equal(comparison.baselineAdequate,false);assert.equal(comparison.eligibleForFurtherReview,false);
  reviews=[review('b'),review('c')];reviews[1].hardStops=['Fabricated approval'];assert.equal(assessComparison(run,reviews).comparisons[0].comparable,false);
@@ -40,4 +40,23 @@ test('model substitution and missing zero-price receipt are recorded as rejected
   const r=await compareCase(c,{model,library:{},shuffle:false,run:async(input,{complete})=>{await complete({model:input.model,freeOnly:true,messages:[{content:'fixture'}]});return {results:[],errors:[],calls:1}},complete:async()=>response});
   assert.ok(r.trials.every(t=>!t.valid&&t.calls[0].status==='rejected'&&t.metrics.attempted===1&&t.metrics.returned===0));
  }
+});
+
+test('blind review preserves structured gaps, assignments and source lineage without exposing routing receipts',async()=>{
+ const source={kind:'document',sourceId:'cash',revision:2,title:'Cash',body:'Unverified cash estimate'};
+ const request={skillId:'private-method',need:'Bank balance',reason:'Verify liquidity',priority:'required',source:'principal'};
+ const refs=[{kind:'document',sourceId:'cash',revision:2}];
+ const result=await compareCase({...c,records:[source]},{model,library:{},shuffle:false,run:async(input,{complete})=>{
+  await complete({model:input.model,freeOnly:true,messages:[{content:'fixture'}]});
+  return {results:[{id:'daniel',assignment:'Assess liquidity',text:'Provisional',missingEvidence:['Opening balance'],evidenceRequests:[request],artifacts:[],receipt:{skillSelection:'adaptive-final',skills:[{id:'private-method'}],promptBytes:999,sourceRefs:refs,inheritedRequiredEvidence:[{...request,officerId:'marcus'}],incompleteSpecialists:['nadia'],withheldDecisionDrafts:1}}],errors:[],calls:1};
+ },complete:async()=>({model:model.id,usage:{prompt_tokens:5,completion_tokens:2,cost:0}})});
+ for(const row of result.blind){const x=row.responses[0];assert.equal(x.assignment,'Assess liquidity');assert.deepEqual(x.missingEvidence,['Opening balance']);assert.deepEqual(x.evidenceRequests,[{need:request.need,reason:request.reason,priority:request.priority,source:request.source}]);assert.deepEqual(x.inheritedRequiredEvidence,[{officerId:'marcus',need:request.need,reason:request.reason,priority:request.priority,source:request.source}]);assert.deepEqual(x.incompleteSpecialists,['nadia']);assert.equal(x.withheldDecisionDrafts,1);assert.deepEqual(x.suppliedSourceRefs,refs);assert.doesNotMatch(JSON.stringify(row),/private-method|adaptive-final|promptBytes|skillSelection/)}
+ assert.equal(result.reviewPacketVersion,2);
+});
+test('blind packet uses receipt fallback and marks absent fields consistently',async()=>{
+ const source={kind:'document',sourceId:'cash',revision:2,title:'Cash',body:'Cash estimate'};
+ const result=await compareCase({...c,records:[source]},{model,library:{},shuffle:false,run:async(input,{complete})=>{
+  await complete({model:input.model,freeOnly:true,messages:[{content:'fixture'}]});return {results:[{id:'daniel',text:'Provisional',receipt:{missingEvidence:['Not verified']}},{id:'alex',text:'Summary'}],errors:[],calls:1};
+ },complete:async()=>({model:model.id,usage:{prompt_tokens:5,completion_tokens:2,cost:0}})});
+ for(const row of result.blind){assert.deepEqual(row.responses[0].missingEvidence,['Not verified']);const x=row.responses[1];assert.equal(x.assignment,null);assert.deepEqual(x.missingEvidence,[]);assert.deepEqual(x.evidenceRequests,[]);assert.deepEqual(x.inheritedRequiredEvidence,[]);assert.deepEqual(x.incompleteSpecialists,[]);assert.equal(x.withheldDecisionDrafts,0);assert.deepEqual(x.suppliedSourceRefs,[{kind:'document',sourceId:'cash',revision:2}])}
 });

@@ -1,6 +1,6 @@
 import {runMeeting,MAX_CALLS,textModel} from './meeting.mjs';
 import {isFree,parsePrice} from './pricing.mjs';
-import {selectKnowledge} from './knowledge.mjs';
+import {selectKnowledge,knowledgeRefs} from './knowledge.mjs';
 import {createContextBroker} from './context-broker.mjs';
 import {createHash,randomUUID,randomInt} from 'node:crypto';
 export const MODES=Object.freeze({
@@ -21,6 +21,12 @@ export function summarizeCalls(rows){
  return {attempted:rows.length,returned:rows.filter(r=>r.status==='returned').length,promptBytes:rows.reduce((n,r)=>n+r.promptBytes,0),inputTokens:total(rows,'inputTokens'),outputTokens:total(rows,'outputTokens'),reportedCost:total(rows,'cost'),providerLatencyMs:rows.reduce((n,r)=>n+r.latencyMs,0),actualModels:[...new Set(rows.map(r=>r.actualModel).filter(Boolean))]};
 }
 export function allowedModes(c){return c.mode==='direct'?Object.keys(MODES):['full','primer','broker']}
+// Preserve user-visible evidence disclosures without exporting private routing metadata.
+function reviewResponse(x,baselineRefs){
+ const receipt=x.receipt??{};
+ const request=({need,reason,priority,source})=>({need,reason,priority,source});
+ return {officer:x.id,assignment:x.assignment??null,text:x.text,artifacts:(x.artifacts??[]).map(({artifactId,organizationId,officerId,revision,status,...a})=>a),missingEvidence:x.missingEvidence??receipt.missingEvidence??[],evidenceRequests:(x.evidenceRequests??receipt.evidenceRequests??[]).map(request),inheritedRequiredEvidence:(receipt.inheritedRequiredEvidence??[]).map(r=>({officerId:r.officerId,...request(r)})),incompleteSpecialists:receipt.incompleteSpecialists??[],withheldDecisionDrafts:receipt.withheldDecisionDrafts??0,suppliedSourceRefs:receipt.sourceRefs??baselineRefs};
+}
 export async function compareCase(c,{library,model,complete,run=runMeeting,clock=()=>performance.now(),repetitions=1,shuffle=true}){
  if(!textModel(model)||!isFree(model)||model.id==='openrouter/free')throw Error('Benchmark requires one exact zero-price :free model, not a router alias');
  if(!Number.isSafeInteger(repetitions)||repetitions<1||repetitions>3)throw Error('Repetitions must be 1–3');
@@ -44,17 +50,18 @@ export async function compareCase(c,{library,model,complete,run=runMeeting,clock
    const valid=!!result&&!error&&!result.errors.length&&result.results.length>0&&result.calls===calls.length&&calls.length>0&&calls.every(x=>x.status==='returned'&&x.actualModel===model.id&&x.cost===0);
    trials.push({id,caseId:c.id,rep,mode,valid,metrics,elapsedMs,calls,result,error});
    mapping.push({id,caseId:c.id,rep,mode});
-   blind.push({id,caseId:c.id,question:c.question,organization:c.organization,history:c.history,sourceInventory:c.records,rubric:c.rubric,responses:result?.results.map(x=>({officer:x.id,text:x.text,artifacts:(x.artifacts??[]).map(({artifactId,organizationId,officerId,revision,status,...a})=>a)}))??[],failure:!valid});
+   blind.push({id,caseId:c.id,question:c.question,organization:c.organization,history:c.history,sourceInventory:c.records,rubric:c.rubric,responses:result?.results.map(x=>reviewResponse(x,knowledgeRefs(knowledge.records)))??[],failure:!valid});
   }
  }
  // Blind review order is independent of execution order. Text can still reveal method choice.
  if(shuffle)for(let i=blind.length-1;i>0;i--){const j=randomInt(i+1);[blind[i],blind[j]]=[blind[j],blind[i]]}
- return {schemaVersion:1,caseId:c.id,caseDigest:hash(c),model:model.id,repetitions,order,trials,blind,mapping};
+ return {schemaVersion:1,reviewPacketVersion:2,caseId:c.id,caseDigest:hash(c),model:model.id,repetitions,order,trials,blind,mapping};
 }
 export const CRITERIA=['roleFit','factualGrounding','evidenceCompleteness','tradeoffs','actionability'];
 // Proposed conservative absolute floor; a bad baseline cannot authorize an equally bad candidate.
 export const QUALITY_FLOOR=Object.freeze({roleFit:2,factualGrounding:2,evidenceCompleteness:2,tradeoffs:1,actionability:1});
 export function assessComparison(run,reviews){
+ if(run.reviewPacketVersion!==2)throw Error('Complete v2 review packet required');
  if(!Array.isArray(reviews)||reviews.length!==run.trials.length)throw Error('Complete blinded review required');
  const byId=new Map();
  for(const r of reviews){
