@@ -52,18 +52,20 @@ export class WorkspaceStore{
   return this.tx(()=>{const o=this.org(orgId),r=this.db.prepare('UPDATE knowledge_documents SET active=0,revision=revision+1 WHERE org_id=? AND id=? AND revision=? AND active=1').run(o.id,sourceId,revision);
    if(r.changes!==1)bad('Knowledge record missing or changed',409);return this.open(o.id)});
  }
- refsCurrent(orgId,refs){
-  if(!Array.isArray(refs)||refs.length>4)return false;
+ refsCurrent(orgId,refs,ancestors=new Set(),depth=0){
+  if(!Array.isArray(refs)||refs.length>4||depth>32)return false;
   return refs.every(ref=>{
    if(!ref||!uuid.test(ref.sourceId??'')||!Number.isSafeInteger(ref.revision))return false;
-   const row=ref.kind==='document'?this.db.prepare('SELECT revision FROM knowledge_documents WHERE org_id=? AND id=? AND active=1').get(orgId,ref.sourceId):ref.kind==='decision'?this.db.prepare("SELECT revision FROM artifacts WHERE org_id=? AND id=? AND kind='decision' AND status='principal-approved'").get(orgId,ref.sourceId):null;
-   return row?.revision===ref.revision;
+   if(ref.kind==='document')return this.db.prepare('SELECT revision FROM knowledge_documents WHERE org_id=? AND id=? AND active=1').get(orgId,ref.sourceId)?.revision===ref.revision;
+   if(ref.kind!=='decision'||ancestors.has(ref.sourceId))return false;
+   const row=this.db.prepare("SELECT revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND id=? AND kind='decision' AND status='principal-approved'").get(orgId,ref.sourceId);
+   return !!row&&row.revision===ref.revision&&row.context_revision!==null&&this.refsCurrent(orgId,JSON.parse(row.source_refs),new Set([...ancestors,ref.sourceId]),depth+1);
   });
  }
  retrieve(orgId,revision,query){
   const o=this.assertRevision(orgId,revision);query=str(query,8000);
   const docs=this.db.prepare('SELECT id,title,body,revision FROM knowledge_documents WHERE org_id=? AND active=1 ORDER BY id').all(o.id).map(r=>({kind:'document',sourceId:r.id,title:r.title,body:r.body,revision:r.revision,evidenceStatus:'principal-supplied-unverified'}));
-  const decisions=this.db.prepare("SELECT id,payload,revision,context_revision FROM artifacts WHERE org_id=? AND kind='decision' AND status='principal-approved' ORDER BY id").all(o.id).map(r=>{const p=JSON.parse(r.payload);return {kind:'decision',sourceId:r.id,title:p.title,body:p.body,revision:r.revision,contextRevision:r.context_revision,evidenceStatus:'historical-principal-decision-not-verified-fact'}});
+  const decisions=this.db.prepare("SELECT id,payload,revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND kind='decision' AND status='principal-approved' ORDER BY id").all(o.id).filter(r=>r.context_revision!==null&&this.refsCurrent(o.id,JSON.parse(r.source_refs),new Set([r.id]))).map(r=>{const p=JSON.parse(r.payload);return {kind:'decision',sourceId:r.id,title:p.title,body:p.body,revision:r.revision,contextRevision:r.context_revision,historicalContext:r.context_revision!==o.revision,evidenceStatus:'historical-principal-decision-not-verified-fact'}});
   return selectKnowledge([...docs,...decisions],query);
  }
  save(orgId,revision,items,officers,records=[]){

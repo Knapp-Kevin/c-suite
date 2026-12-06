@@ -80,10 +80,10 @@ test('saved workspace UI keeps same-name organization records separate and requi
  allowConfirm=true;await approve.onclick();assert.equal(state.artifacts[0].status,'principal-approved');assert.equal(state.decisionEvents.length,1);
  assert.equal($('artifactList').children[0].children.some(x=>x.textContent==='Approve decision'),false);
  state.history.push({kind:'user',text:'A history'});state.preferences={alex:[{fixture:true}]};state.skillChoice={alex:'@indexed'};
- $('savedWorkspaces').value=organizations[1].id;await $('openWorkspace').onclick();
+ $('prompt').value='A unsent confidential question';$('includeKnowledge').checked=true;$('savedWorkspaces').value=organizations[1].id;await $('openWorkspace').onclick();assert.equal($('prompt').value,'');assert.equal($('includeKnowledge').checked,false);
  assert.equal(state.workspace.id,organizations[1].id);assert.equal(state.org.context,'B private facts');assert.equal(state.artifacts.length,1);assert.equal(state.artifacts[0].body,'B private facts');assert.equal(state.artifacts[0].status,'draft');assert.deepEqual(state.decisionEvents,[]);assert.deepEqual(state.history,[]);assert.deepEqual(state.preferences,{});assert.deepEqual(state.skillChoice,{});
- $('artifactMode').checked=true;$('prompt').value='Draft question';await $('form').onsubmit({preventDefault(){}});
- const request=calls.find(x=>x.path==='/api/meeting').q;assert.equal(request.organizationId,organizations[1].id);assert.equal(request.organizationRevision,1);assert.equal(request.organization.context,'B private facts');assert.deepEqual(request.history,[]);
+ $('artifactMode').checked=true;$('includeKnowledge').checked=true;$('prompt').value='Draft question';await $('form').onsubmit({preventDefault(){}});
+ const request=calls.find(x=>x.path==='/api/meeting').q;assert.equal(request.organizationId,organizations[1].id);assert.equal(request.organizationRevision,1);assert.equal(request.includeKnowledge,true);assert.equal(request.organization.context,'B private facts');assert.deepEqual(request.history,[]);
  assert.equal(state.artifacts.length,2);assert.match($('error').textContent,/Drafts not saved/);assert.equal($('artifactList').children[1].children.some(x=>x.textContent==='Approve decision'),false);
  await $('reset').onclick();assert.equal(state.artifacts.length,1);assert.deepEqual(state.history,[]);
  $('apply').onclick();assert.equal(state.workspace,null);assert.deepEqual(state.artifacts,[]);

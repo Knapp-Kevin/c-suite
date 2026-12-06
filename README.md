@@ -155,3 +155,5 @@ See [workspace storage qualification](docs/qualification/workspace-storage.md) f
 ### Organizational knowledge
 
 In a saved workspace, add principal-supplied source text with a title. Enable **Include relevant saved knowledge in provider requests** to send a bounded task-matched selection of active sources and historical approved decisions to the configured provider. It is off by default and cleared on workspace switches/reset. Revocation excludes a source from future retrieval and blocks approval of dependent drafts. A changed organization context also blocks approval of old drafts; regenerate under the new context. Legacy drafts with unknown provenance cannot be approved. Knowledge is not independently verified, and retrieval may miss relevant records. No external sync, embeddings or source deletion.
+
+Revoking a source clears the active conversation after confirmation and excludes dependent approved decisions from automatic retrieval; historical decisions remain visible in the register. Export any needed conversation before revocation. Previously exported or manually supplied text is not recalled.

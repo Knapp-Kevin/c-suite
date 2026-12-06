@@ -4,6 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {WorkspaceStore} from '../src/workspace-store.mjs';
+import {DatabaseSync} from 'node:sqlite';
 const sharedId='10000000-0000-4000-8000-000000000001';
 const secondId='10000000-0000-4000-8000-000000000002';
 const draft=(body,id=sharedId,type='decision')=>({schemaVersion:1,type,title:'Review',body,evidenceStatus:'unverified',sources:[],artifactId:id,officerId:'daniel',revision:1,status:'draft'});
@@ -75,5 +76,34 @@ test('retrieval distinguishes approved decisions from unapproved generated docum
   assert.equal(s.retrieve(a.id,1,'revenue').records.length,0);
   s.decide(a.id,sharedId,1,'principal-approved');
   const records=s.retrieve(a.id,1,'revenue').records;assert.equal(records.length,1);assert.equal(records[0].kind,'decision');assert.equal(records[0].revision,2);assert.match(records[0].evidenceStatus,/historical/);
+ }finally{s.close()}
+});
+
+test('v1 migration retains legacy draft and approved history without manufacturing provenance',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'c-suite-v1-'));let s;
+ try{
+  const path=join(dir,'workspace.sqlite'),db=new DatabaseSync(path);
+  const org='10000000-0000-4000-8000-000000000009';
+  db.exec(`
+    CREATE TABLE organizations(id TEXT PRIMARY KEY,name TEXT NOT NULL,context TEXT NOT NULL,revision INTEGER NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL) STRICT;
+    CREATE TABLE artifacts(org_id TEXT NOT NULL REFERENCES organizations(id),id TEXT NOT NULL,officer_id TEXT NOT NULL,kind TEXT NOT NULL,payload TEXT NOT NULL,revision INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN ('draft','principal-approved','rejected')),created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(org_id,id)) STRICT;
+    CREATE TABLE decision_events(org_id TEXT NOT NULL,artifact_id TEXT NOT NULL,revision INTEGER NOT NULL,action TEXT NOT NULL CHECK(action IN ('principal-approved','rejected')),at TEXT NOT NULL,PRIMARY KEY(org_id,artifact_id,revision),FOREIGN KEY(org_id,artifact_id) REFERENCES artifacts(org_id,id)) STRICT;
+    PRAGMA user_version=1;`);
+  db.prepare('INSERT INTO organizations VALUES(?,?,?,1,?,?)').run(org,'Legacy','old context','time','time');
+  const payload=JSON.stringify({schemaVersion:1,type:'decision',title:'Revenue legacy',body:'Old recommendation',evidenceStatus:'unverified',sources:[]});
+  db.prepare('INSERT INTO artifacts VALUES(?,?,?,?,?,?,?,?,?)').run(org,sharedId,'daniel','decision',payload,1,'draft','time','time');
+  db.prepare('INSERT INTO artifacts VALUES(?,?,?,?,?,?,?,?,?)').run(org,secondId,'daniel','decision',payload,2,'principal-approved','time','time');
+  db.prepare('INSERT INTO decision_events VALUES(?,?,?,?,?)').run(org,secondId,2,'principal-approved','time');db.close();
+  s=new WorkspaceStore(path);const x=s.open(org);assert.equal(x.artifacts.length,2);assert.equal(x.decisions.length,1);assert.equal(x.artifacts.find(a=>a.artifactId===sharedId).contextRevision,null);assert.equal(x.artifacts.find(a=>a.artifactId===sharedId).approvalBlocked,true);assert.throws(()=>s.decide(org,sharedId,1,'principal-approved'),/stale or unknown/);assert.equal(s.retrieve(org,1,'revenue').records.length,0);assert.equal(s.decide(org,sharedId,1,'rejected').artifacts.find(a=>a.artifactId===sharedId).status,'rejected');
+  s.close();s=new WorkspaceStore(path);assert.equal(s.open(org).decisions.length,2);
+ }finally{s?.close();rmSync(dir,{recursive:true,force:true})}
+});
+test('revocation prevents indirect reuse through prior approved decisions',()=>{
+ const s=new WorkspaceStore(':memory:');try{
+  const a=s.create('A','').organization,source=s.addKnowledge(a.id,1,'Revenue','Revenue facts').knowledge[0];
+  s.save(a.id,1,[draft('Revenue plan')],officers,s.retrieve(a.id,1,'revenue').records);s.decide(a.id,sharedId,1,'principal-approved');
+  const first=s.retrieve(a.id,1,'revenue').records.find(x=>x.kind==='decision');assert.ok(first);
+  s.save(a.id,1,[draft('Revenue follow-up',secondId)],officers,[first]);s.decide(a.id,secondId,1,'principal-approved');assert.equal(s.retrieve(a.id,1,'revenue').records.length,3);
+  s.revokeKnowledge(a.id,source.id,1);assert.equal(s.retrieve(a.id,1,'revenue').records.length,0);assert.equal(s.open(a.id).decisions.length,2);assert.throws(()=>s.save(a.id,1,[draft('stale indirect','10000000-0000-4000-8000-000000000003')],officers,[first]),/Knowledge changed/);
  }finally{s.close()}
 });
