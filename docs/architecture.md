@@ -92,3 +92,5 @@ Recovery rejects leftover SQLite sidecars next to a new destination or trusted r
 ## W1 workspace shell
 
 The browser groups existing controls into six task-oriented views, with one shared state and no additional inference on navigation. Organization setup is the initial view; starting or opening a workspace enters consultation. Artifact type/status/title-officer filters and counts are computed locally over the selected workspace's records. Scope changes reset filters and prior session state. The error region remains visible across views. Responsive CSS and native controls provide baseline accessibility; actual viewport, keyboard/screen-reader and real browser acceptance remain outstanding.
+
+The consultation readiness panel distinguishes missing organization, API key/model, unapplied context, and failed saved continuation, with explicit navigation shortcuts. Sending is disabled until the applied context matches the form; navigation makes no inference calls. Artifact filters disable while busy and rerendered decision controls remain disabled during operations.

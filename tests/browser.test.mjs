@@ -178,3 +178,16 @@ test('workspace navigation and artifact discovery preserve state without inferen
  $('nav-consult').onclick();assert.equal(state.history.length,1);assert.equal(state.artifacts.length,3);assert.equal($('view-artifacts').hidden,true);assert.deepEqual(calls,['/api/config']);
  $('org').value='New company';$('apply').onclick();assert.equal(state.view,'consult');assert.equal(state.artifacts.length,0);assert.equal($('artifactSearch').value,'');assert.equal($('countDrafts').textContent,'0');assert.equal($('activeOrganization').textContent,'New company');
 });
+
+test('consultation readiness surfaces prerequisites and does not submit edited context',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element(id==='model'?'select':'div'));return ids.get(id)};
+ $('mode').value='direct';
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]};
+ const calls=[],free={id:'fixture/free:free',free:true,context_length:100000,pricing:{prompt:'0',completion:'0'}},fetch=async(path)=>{calls.push(path);return {ok:true,json:async()=>path==='/api/config'?{agents:[{id:'alex',name:'Alex Mercer',role:'CEO',version:'1',skills:[]}],hasKey:true}:{models:[free]}}},AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {state}=await new AF('document','fetch','confirm',source+'\nreturn {state};')(document,fetch,()=>true);
+ $('nav-consult').onclick();assert.match($('consultReadiness').textContent,/Select or create/);assert.equal($('send').disabled,true);
+ $('consultSetup').onclick();assert.equal(state.view,'organization');$('org').value='Company';$('apply').onclick();
+ assert.match($('consultReadiness').textContent,/Ready.*free-only/);assert.equal($('send').disabled,false);
+ $('context').value='Unsaved edits';$('context').oninput();assert.equal($('send').disabled,true);assert.match($('consultReadiness').textContent,/Apply or save/);assert.equal($('consultSetup').hidden,false);
+ $('consultArtifacts').onclick();assert.equal(state.view,'artifacts');assert.deepEqual(calls,['/api/config','/api/models']);
+});

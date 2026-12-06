@@ -52,6 +52,17 @@ function updateOverview(){
  $('activeOrganization').textContent=state.org?.name??'No organization selected';
  $('workspaceIdentity').textContent=state.org?state.org.name+' · '+(state.workspace?'saved workspace':'unsaved session'):'Select or create an organization to begin.';
 }
+function updateReadiness(){
+ const model=state.models.find(m=>m.id===$('model').value),setup=$('consultSetup'),settings=$('consultSettings');
+ const issues=[];if(!state.org)issues.push('Select or create an organization.');if(!state.hasKey)issues.push('Configure the local OpenRouter API key and restart.');else if(!model)issues.push('Choose an eligible inference model.');if(state.persistenceFailed)issues.push('Saved continuation is unavailable. Check the meeting archive, export unsaved results and start a new meeting.');
+ if(state.org&&(state.org.name!==$('org').value.trim()||state.org.context!==$('context').value.trim()))issues.push('Apply or save edited organization context.');
+ $('consultReadiness').textContent=issues.length?issues.join(' '):'Ready · '+model.id+(model.free?' · free-only model':' · paid model selected')+' · '+(state.workspace?'saved meeting':'session only');
+ setup.hidden=!!state.org&&!issues.includes('Apply or save edited organization context.');settings.hidden=!!state.hasKey&&!!model;
+ $('consultArchive').hidden=!state.persistenceFailed||!state.workspace;
+ $('consultArtifacts').textContent='View artifacts ('+state.artifacts.length+')';
+}
+$('consultSetup').onclick=()=>showView('organization');$('consultSettings').onclick=()=>showView('settings');$('consultArchive').onclick=()=>showView('archive');$('consultArtifacts').onclick=()=>showView('artifacts');
+$('org').oninput=controls;$('context').oninput=controls;$('model').onchange=controls;
 function readArtifactFilters(){state.artifactFilter={type:$('artifactType').value,status:$('artifactStatus').value,search:$('artifactSearch').value.trim().toLowerCase()};renderArtifacts()}
 function resetArtifactFilters(){state.artifactFilter={type:'',status:'',search:''};for(const id of ['artifactType','artifactStatus','artifactSearch'])$(id).value=''}
 for(const id of ['artifactType','artifactStatus'])$(id).onchange=readArtifactFilters;
@@ -59,9 +70,10 @@ $('artifactSearch').oninput=readArtifactFilters;
 $('clearArtifactFilters').onclick=()=>{resetArtifactFilters();renderArtifacts()};
 function controls(){
  updateOverview();
- const enabled=!!state.org&&!state.persistenceFailed&&!state.busy&&!!$('model').value&&state.hasKey;
+ updateReadiness();
+ const enabled=!!state.org&&!state.persistenceFailed&&!state.busy&&!!$('model').value&&state.hasKey&&state.org.name===$('org').value.trim()&&state.org.context===$('context').value.trim();
  $('send').disabled=!enabled;
- for(const id of ['apply','reset','refresh','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace'])$(id).disabled=state.busy;
+ for(const id of ['apply','reset','refresh','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace','artifactType','artifactStatus','artifactSearch','clearArtifactFilters'])$(id).disabled=state.busy;
  $('paid').disabled=state.busy||!state.allowPaid;
  $('model').disabled=state.busy||!state.models.length;
  document.querySelectorAll('.officer,#inviteList input,#preferences select,#skillChoice').forEach(e=>e.disabled=state.busy);
@@ -208,7 +220,7 @@ function renderArtifacts(){
  list.replaceChildren();for(const a of filtered)list.append(renderArtifact(a));
  $('artifactCount').textContent=filtered.length+' of '+state.artifacts.length+' artifacts';
  if(!filtered.length)$('artifactCount').textContent+=state.artifacts.length?' · no matching records':' · no artifacts yet';
- updateOverview();
+ controls();
 }
 function renderKnowledge(){const list=$('knowledgeList');list.replaceChildren();for(const k of state.knowledge){const b=el('article',null,'artifact');b.append(el('h3',k.title),el('small','Principal-supplied · revision '+k.revision+' · '+(k.active?'active':'revoked')),el('pre',k.body));if(k.active){const btn=el('button','Revoke source','secondary decision-action');btn.onclick=()=>{if(!state.workspace||state.busy||!confirm('Revoke this source from future retrieval and clear the current conversation? Export first if needed. Existing provenance is retained.'))return;return workspaceOperation(async()=>{const result=await workspaceCommand({action:'revokeKnowledge',organizationId:state.workspace.id,sourceId:k.id,revision:k.revision});state.meetingId=null;state.turn=0;state.persistenceFailed=false;state.history=[];state.receipts=[];$('messages').replaceChildren();$('prompt').value='';refreshRecords(result)})};b.append(btn)}list.append(b)}}
 function refreshRecords(r){const unsaved=state.artifacts.filter(a=>!a.organizationId);state.artifacts=[...r.artifacts,...unsaved];state.decisionEvents=r.decisions;state.supersessions=r.supersessions??[];state.knowledge=r.knowledge??[];renderArtifacts();renderKnowledge()}
@@ -219,7 +231,7 @@ $('openMeetingArchive').onclick=()=>{if(!state.workspace||!$('meetingArchive').v
 function workspaceCommand(command){return api('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(command)})}
 async function workspaceOperation(fn){if(state.busy)return;state.busy=true;error();controls();try{await fn()}catch(e){error(e.message)}finally{state.busy=false;controls()}}
 function enterWorkspace(result){clear();state.preferences={};state.skillChoice={};const o=result.organization;state.workspace={id:o.id,revision:o.revision};state.org={name:o.name,context:o.context};$('org').value=o.name;$('context').value=o.context;$('roomName').textContent=o.name+' workspace';$('workspaceStatus').textContent='Saved workspace · meeting turns and artifacts are stored locally';state.artifacts=result.artifacts;state.decisionEvents=result.decisions;state.supersessions=result.supersessions??[];state.knowledge=result.knowledge??[];renderArtifacts();renderKnowledge();updateMode();showView('consult')}
-function canSwitch(){return !state.history.length&&!state.artifacts.length||confirm('Switch workspace and clear current conversation and unsaved drafts? Export first if needed.')}
+function canSwitch(){return !state.history.length&&!state.artifacts.length&&!$('prompt').value.trim()&&!$('knowledgeTitle').value.trim()&&!$('knowledgeBody').value.trim()||confirm('Clear the current conversation, unsent question, unfinished source input and session drafts? Export or copy anything needed first.')}
 async function listWorkspaces(){const r=await workspaceCommand({action:'list'}),s=$('savedWorkspaces');s.replaceChildren();const empty=el('option','Select saved workspace');empty.value='';s.append(empty);for(const o of r.organizations){const opt=el('option',o.name+' · '+o.id.slice(0,8));opt.value=o.id;s.append(opt)}s.value=state.workspace?.id??''}
 $('previewDeletion').onclick=()=>{if(!state.workspace)return;return workspaceOperation(async()=>{state.deletionPreview=null;$('deletionConfirmation').value='';const r=await workspaceCommand({action:'deletionPreview',organizationId:state.workspace.id});state.deletionPreview=r;const view=$('deletionPreview');view.replaceChildren();view.append(el('strong',r.organization.name+' · '+r.organization.id),el('p',Object.entries(r.counts).map(([k,v])=>k.replaceAll('_',' ')+': '+v).join('; ')));view.append(el('p','Type the exact organization ID to confirm. This removes saved data from the active database, not existing backups or exports.'))})};
 $('deletionConfirmation').onchange=controls;$('deletionConfirmation').oninput=controls;
@@ -239,4 +251,4 @@ $('form').onsubmit=async e=>{e.preventDefault();if(state.busy||!state.org||state
  try{const r=await meetingRequest(request);if(state.workspace){if(r.persistence?.status==='saved'){state.meetingId=r.persistence.meetingId;state.turn=r.persistence.turn}else state.persistenceFailed=true}state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment);for(const a of x.artifacts??[]){state.artifacts.push(a)}}renderArtifacts();state.receipts.push({persistence:r.persistence,calls:r.calls,plan:r.plan,routing:r.routing,knowledge:r.knowledge,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';if(r.errors.length||r.persistence?.status==='failed')error([...r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message),...(r.persistence?.status==='failed'?[r.persistence.error]:[])].join('\n'));$('status').textContent=r.calls+' inference calls attempted'+(r.knowledge?.algorithm==='lexical-v1'?' · '+r.knowledge.refs.length+' knowledge records supplied; '+r.knowledge.omitted+' matching omitted':'');}catch(e){if(state.workspace&&state.meetingEvents)state.persistenceFailed=true;error(e.message);$('status').textContent='Request failed'}finally{$('meetingProgress').textContent=$('status').textContent;for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker','false');state.busy=false;controls()}
 };
 showView('organization');renderArtifacts();
-try{const c=await api('/api/config');Object.assign(state,c);buildBoard();$('status').textContent=c.hasKey?'Local runtime ready':'API key not configured';if(c.hasKey)await refresh();else error('Copy .env.example to .env and set your OpenRouter API key. Restart the server.');controls()}catch(e){error(e.message);$('status').textContent='Runtime unavailable'}
+try{const c=await api('/api/config');Object.assign(state,c);buildBoard();$('status').textContent=c.hasKey?'Local runtime ready':'API key not configured';if(c.hasKey)await refresh();else error('Copy .env.example to .env and set your OpenRouter API key. Restart the server.');controls()}catch(e){error(e.message);$('status').textContent='Runtime unavailable';controls()}
