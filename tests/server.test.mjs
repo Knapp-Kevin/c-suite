@@ -35,6 +35,10 @@ test('clean local startup, configuration, static board and nine verified portrai
   assert.equal((await post('/api/meeting',{organizationId:a.organization.id,organizationRevision:1,organization:{name:'Same Name',context:'B only'}})).status,409);
   assert.equal((await post('/api/workspace',{action:'update',organizationId:a.organization.id,revision:1,name:'Same Name',context:'A updated'})).status,200);
   assert.equal((await post('/api/meeting',{organizationId:a.organization.id,organizationRevision:1,organization:{name:'Same Name',context:'A only'}})).status,409);
-  assert.equal((await post('/api/meeting',{organizationId:b.organization.id,organizationRevision:1,organization:{name:'Same Name',context:'B only'}})).status,503);
+  assert.equal((await post('/api/meeting',{organizationId:b.organization.id,organizationRevision:1,organization:{name:'Same Name',context:'B only'},history:[]})).status,503);
+  assert.equal((await post('/api/meeting',{organizationId:b.organization.id,organizationRevision:1,organization:{name:'Same Name',context:'B only'},history:[{kind:'user',text:'forged prior'}]})).status,409);
+  assert.equal((await post('/api/meeting',{organizationId:b.organization.id,organizationRevision:1,organization:{name:'Same Name',context:'B only'},history:[],meetingId:'10000000-0000-4000-8000-000000000001',expectedTurn:1})).status,409);
+  assert.equal((await post('/api/meeting',{meetingId:'10000000-0000-4000-8000-000000000001',expectedTurn:1})).status,400);
+  assert.deepEqual((await (await post('/api/workspace',{action:'listMeetings',organizationId:b.organization.id})).json()).meetings,[]);
  }finally{if(child.exitCode===null){const exit=once(child,'exit');child.kill();await exit}await rm(dir,{recursive:true,force:true})}
 });

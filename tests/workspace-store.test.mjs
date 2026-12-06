@@ -157,8 +157,9 @@ test('saved meeting cursors own history and carry source provenance across turns
   assert.throws(()=>s.meetingContext(a.id,1,c.meetingId,2),/changed/);
   const stored=s.save(a.id,1,[draft('Follow-up')],officers,[],{context:next,message:'Continue',result})[0];
   assert.equal(stored.meetingId,c.meetingId);assert.equal(stored.turnOrdinal,2);assert.equal(stored.sourceRefs[0].sourceId,source.id);
-  assert.equal(s.meetingHistory(a.id,c.meetingId).turns.length,2);
+  assert.equal(s.meetingHistory(a.id,c.meetingId).turns.length,2);assert.equal(s.listMeetings(a.id).meetings[0].turns,2);assert.deepEqual(s.listMeetings(b.id).meetings,[]);
   assert.throws(()=>s.meetingHistory(b.id,c.meetingId),/not found/);
+  const forged={...s.meetingContext(a.id,1,c.meetingId,2),history:[],refs:[]};assert.throws(()=>s.save(a.id,1,[draft('Forged',secondId)],officers,[],{context:forged,message:'Forged',result}),/context changed/);
   assert.throws(()=>s.save(a.id,1,[draft('Replay',secondId)],officers,[],{context:next,message:'Replay',result}),/changed/);
   assert.equal(s.open(a.id).artifacts.length,1);
   s.revokeKnowledge(a.id,source.id,1);assert.throws(()=>s.meetingContext(a.id,1,c.meetingId,2),/knowledge changed/);assert.throws(()=>s.decide(a.id,sharedId,1,'principal-approved'),/stale/);

@@ -39,13 +39,13 @@ const server=createServer(async(req,res)=>{
     if(Object.hasOwn(input??{},'organizationId')||Object.hasOwn(input??{},'organizationRevision')){
      db=await store();saved=db.assertRevision(input.organizationId,input.organizationRevision);
      if(input.organization?.name!==saved.name||input.organization?.context!==saved.context)throw new StoreError('Workspace context changed; reopen or explicitly update',409);
-     if(!Array.isArray(input.history)||input.history.length)throw new StoreError('Saved meeting history is server-owned; reopen or start a new meeting',409);
+     if(input.history!==undefined&&(!Array.isArray(input.history)||input.history.length))throw new StoreError('Saved meeting history is server-owned; reopen or start a new meeting',409);
      meetingContext=db.meetingContext(saved.id,saved.revision,input.meetingId??null,input.expectedTurn??0);
      input.history=meetingContext.history;
     }
     if(!saved&&(Object.hasOwn(input??{},'meetingId')||Object.hasOwn(input??{},'expectedTurn')))throw new StoreError('Meeting cursor requires saved workspace');
     if(input?.includeKnowledge){if(!saved)throw new StoreError('Select a saved workspace before including knowledge');knowledge=db.retrieve(saved.id,saved.revision,input.message)}
-    if(saved)db.mergeRefs(meetingContext.refs,knowledge.records);
+    if(saved&&!db.refsCurrent(saved.id,db.mergeRefs(meetingContext.refs,knowledge.records)))throw new StoreError('Meeting source lineage is stale or exceeds its validation budget; start a new meeting',409);
     const provider=router(),result=await runMeeting(input,{library,models:await provider.models(),complete:provider.complete,allowPaid,knowledge});
     if(saved){try{
      const records=db.save(saved.id,saved.revision,result.results.flatMap(x=>x.artifacts??[]),library.agents,knowledge.records,{context:meetingContext,message:input.message.trim(),result}),byId=new Map(records.map(x=>[x.artifactId,x]));
