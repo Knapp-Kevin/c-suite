@@ -266,3 +266,10 @@ test('selected unresolved evidence withholds decision even if model reports no n
  const r=await invoke({...input,agentId:'daniel',artifactMode:true,evidenceMode:true},async x=>{assert.match(x.messages[1].content,/selected-evidence-reassessment/);return {text:JSON.stringify({answer:'Review',artifacts:[decision],evidenceRequests:[]})}},{reassessment});
  assert.equal(r.results[0].artifacts.length,0);assert.equal(r.receipts[0].withheldDecisionDrafts,1);assert.equal(r.receipts[0].reassessment.id,'r');
 });
+
+test('cancelled turn cannot begin another specialist or accept a late response',async()=>{
+ const controller=new AbortController(),progress=[],calls=[];
+ await assert.rejects(invoke({...input,mode:'chair'},async x=>{calls.push(x);if(calls.length===1)return {text:'{"delegates":[{"id":"daniel","question":"Assess cash"},{"id":"elena","question":"Assess positioning"}]}'};controller.abort();return {text:'Late result'}},{signal:controller.signal,onProgress:(type,payload)=>progress.push({type,payload})}),/cancelled/);
+ assert.equal(calls.length,2);assert.equal(progress.filter(e=>e.type==='officer.returned').length,1);assert.equal(calls[1].signal.aborted,true);
+ await assert.rejects(invoke(input,async()=>{throw Error('must not dispatch')},{signal:controller.signal}),/cancelled/);
+});

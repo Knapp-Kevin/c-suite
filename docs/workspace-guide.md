@@ -78,7 +78,7 @@ Saved meeting receipts can contain historical run-local preference information, 
 
 ## Observable meeting progress
 
-The browser negotiates an optional newline-delimited JSON phase stream with the local server. Officer/phase events report actual calls, returned responses and failures; validated results arrive in the terminal event after the save attempt. The JSON batch path remains available for other clients. No automatic retry on a broken stream; inspect the archive before a new saved meeting. No token streaming, reconnect/resume or provider cancellation guarantee.
+The browser negotiates an optional newline-delimited JSON phase stream with the local server. Officer/phase events report actual calls, returned responses and failures; validated results arrive in the terminal event after the save attempt. The JSON batch path remains available for other clients. No automatic retry on a broken stream; inspect the archive before a new saved meeting. No token streaming or reconnect/resume. **Stop consultation** requests cancellation of the exact active server turn, blocks later inference and prevents local commit if the stop reaches the server in time. Before a turn ID is available, stopping disconnects and the saved outcome is uncertain. A stop cannot undo an already committed turn or guarantee provider work/charges stop. Inspect the saved archive before retrying a disconnected request.
 
 ## Backup, restoration and workspace deletion
 

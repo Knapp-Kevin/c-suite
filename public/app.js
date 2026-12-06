@@ -2,6 +2,8 @@ const $=id=>document.getElementById(id);
 const state={profileBlocked:false,officerInference:{},providers:[],routeModels:[],view:'consult',artifactFilter:{type:'',status:'',search:''},agents:[],models:[],selected:'alex',org:null,workspace:null,meetingId:null,turn:0,persistenceFailed:false,knowledge:[],evidenceRequirements:[],reassessment:null,decisionEvents:[],supersessions:[],history:[],receipts:[],artifacts:[],preferences:{},skillChoice:{},busy:false,allowPaid:false,hasKey:false};
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const agent=id=>state.agents.find(a=>a.id===id);
+let activeAbort=null,activeTurnId=null,stopRequested=false,meetingInFlight=false;
+function cancelledError(message){return Object.assign(Error(message),{meetingCancelled:true})}
 function error(msg=''){$('error').textContent=msg;$('error').hidden=!msg}
 async function api(path,options){const r=await fetch(path,options);const d=await r.json();if(!r.ok)throw Error(d.error??'Request failed');return d}
 function eventReader(onProgress){
@@ -10,8 +12,9 @@ function eventReader(onProgress){
   if(terminal||!e||e.schemaVersion!==1||typeof e.turnId!=='string'||typeof e.meetingId!=='string'||e.sequence!==sequence+1||e.eventId!==e.turnId+':'+e.sequence)throw Error('Invalid meeting event sequence');
   if(sequence===0){if(e.type!=='turn.started')throw Error('Missing meeting start');turnId=e.turnId;meetingId=e.meetingId}
   else if(e.turnId!==turnId||e.meetingId!==meetingId||e.type==='turn.started')throw Error('Meeting event identity changed');
-  if(!['turn.started','officer.started','officer.returned','officer.failed','turn.completed','turn.failed'].includes(e.type))throw Error('Unknown meeting event');
+  if(!['turn.started','officer.started','officer.returned','officer.failed','turn.completed','turn.failed','turn.cancelled'].includes(e.type))throw Error('Unknown meeting event');
   sequence=e.sequence;
+  if(e.type==='turn.cancelled'){terminal=true;throw cancelledError(e.payload?.error??'Meeting cancelled before local commit')}
   if(e.type==='turn.failed'){terminal=true;throw Error(e.payload?.error??'Meeting failed')}
   if(e.type==='turn.completed'){terminal=true;result=e.payload?.result;if(!result||!Array.isArray(result.results)||!Array.isArray(result.errors)||!Array.isArray(result.receipts))throw Error('Invalid meeting result')}
   else onProgress(e);
@@ -19,7 +22,7 @@ function eventReader(onProgress){
 }
 function showProgress(e){
  const p=e.payload??{},who=agent(p.officerId)?.name??p.officerId??'Executive';
- if(e.type==='turn.started')$('status').textContent='Meeting started';
+ if(e.type==='turn.started'){activeTurnId=e.turnId;$('status').textContent='Meeting started';controls()}
  else if(e.type==='officer.started')$('status').textContent=who+' · '+p.phase+' · call '+p.call+' in progress';
  else if(e.type==='officer.returned')$('status').textContent=who+' · response received; validating';
  else if(e.type==='officer.failed')$('status').textContent=who+' · '+p.phase+' failed';
@@ -27,7 +30,7 @@ function showProgress(e){
  for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker',String(e.type==='officer.started'&&b.dataset.id===p.officerId));
 }
 async function meetingRequest(request){
- const options={method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(request)};
+ const options={...(activeAbort?{signal:activeAbort.signal}:{}),method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(request)};
  if(!state.meetingEvents)return api('/api/meeting',options);
  options.headers.Accept='application/x-ndjson';
  const response=await fetch('/api/meeting',options);
@@ -39,6 +42,11 @@ async function meetingRequest(request){
   if(pending.trim())throw Error('Incomplete meeting event');return events.finish();
  }finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
 }
+$('stopMeeting').onclick=async()=>{
+ if(!meetingInFlight||stopRequested)return;stopRequested=true;controls();
+ if(!activeTurnId){activeAbort?.abort();$('meetingProgress').textContent='Connection stop requested; check archive before retrying';return}
+ try{const ack=await api('/api/meeting/cancel',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({turnId:activeTurnId})});if(ack.requested!==true||ack.turnId!==activeTurnId)throw Error('Cancellation acknowledgement mismatch');if(meetingInFlight)$('meetingProgress').textContent='Stop requested; awaiting terminal result'}catch(e){if(meetingInFlight){stopRequested=false;error(e.message);controls()}}
+};
 const VIEWS=['consult','artifacts','knowledge','archive','organization','settings'];
 function showView(view){
  if(!VIEWS.includes(view))return;
@@ -72,6 +80,7 @@ for(const id of ['artifactType','artifactStatus'])$(id).onchange=readArtifactFil
 $('artifactSearch').oninput=readArtifactFilters;
 $('clearArtifactFilters').onclick=()=>{resetArtifactFilters();renderArtifacts()};
 function controls(){
+ $('stopMeeting').disabled=!meetingInFlight||stopRequested||(!activeAbort&&!activeTurnId);
  updateOverview();
  updateReadiness();
  const eligible=state.models.some(m=>m.id===$('model').value&&(m.free||(state.allowPaid&&$('paid').checked)));
@@ -313,8 +322,8 @@ $('mode').onchange=()=>{clearReassessment();$('providerConsent').checked=false;u
 function exportTranscript(){return JSON.stringify({organization:state.org,history:state.history,receipts:state.receipts,artifacts:state.artifacts,workspace:state.workspace,meetingId:state.meetingId,turn:state.turn,decisionEvents:state.decisionEvents,supersessions:state.supersessions,knowledge:state.knowledge,evidenceRequirements:state.evidenceRequirements},null,2)}
 $('export').onclick=()=>{const data=exportTranscript(),url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=el('a');a.href=url;a.download='boardroom-transcript.json';a.click();URL.revokeObjectURL(url)};
 $('form').onsubmit=async e=>{e.preventDefault();if(state.busy||!state.org||state.persistenceFailed)return;error();const text=$('prompt').value.trim();if(!text)return;const mode=$('mode').value,participants=[...document.querySelectorAll('#inviteList input:checked')].map(x=>x.value);if(mode==='council'&&!participants.length)return error('Invite at least one specialist.');if(state.history.length>16)return error('Meeting context limit reached. Export and start a new meeting.');if(state.org.name!==$('org').value.trim()||state.org.context!==$('context').value.trim())return error(state.workspace?'Save edited organization context before submitting.':'Apply the edited organization context before submitting.');if(!routeReadiness()||needsConsent()&&!$('providerConsent').checked)return error('Configure eligible officer routes and confirm provider sharing');if(state.reassessment&&(!state.workspace||mode!=='direct'||!$('includeKnowledge').checked||!$('evidenceMode').checked))return error('Reassessment requires saved direct consultation and evidence/knowledge sharing, or clear the selection');const request={...(state.reassessment?{reassessment:state.reassessment}:{}),officerInference:Object.fromEntries(Object.entries(state.officerInference).map(([id,{provider,model}])=>[id,{provider,model}])),allowProviderSharing:$('providerConsent').checked,mode,agentId:state.selected,model:$('model').value,paid:$('paid').checked,organization:state.org,message:text,history:state.workspace?[]:state.history,participants:mode==='council'?participants:[],preferences:state.preferences,artifactMode:$('artifactMode').checked,evidenceMode:$('evidenceMode').checked,primerMode:$('primerMode').checked,brokerMode:!!state.workspace&&$('includeKnowledge').checked&&$('evidenceMode').checked&&$('brokerMode').checked,includeKnowledge:!!state.workspace&&$('includeKnowledge').checked,...(state.workspace?{organizationId:state.workspace.id,organizationRevision:state.workspace.revision,meetingId:state.meetingId,expectedTurn:state.turn}:{}),...(mode==='direct'&&state.skillChoice[state.selected]?state.skillChoice[state.selected]==='@adaptive'?{skillMode:'adaptive'}:state.skillChoice[state.selected]==='@indexed'?{skillMode:'indexed'}:{skillIds:[state.skillChoice[state.selected]]}:{})};
- state.busy=true;controls();$('status').textContent='Meeting in progress';
- try{const r=await meetingRequest(request);if(state.workspace){if(r.persistence?.status==='saved'){state.meetingId=r.persistence.meetingId;state.turn=r.persistence.turn;if(Array.isArray(r.evidenceRequirements)){state.evidenceRequirements=r.evidenceRequirements;renderEvidence()}}else state.persistenceFailed=true}state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment);for(const a of x.artifacts??[]){state.artifacts.push(a)}}renderArtifacts();state.receipts.push({reassessment:r.reassessment,officerInference:r.officerInference,inferenceDestinations:r.inferenceDestinations,persistence:r.persistence,calls:r.calls,plan:r.plan,routing:r.routing,knowledge:r.knowledge,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';clearReassessment();$('providerConsent').checked=false;if(r.errors.length||r.persistence?.status==='failed')error([...r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message),...(r.persistence?.status==='failed'?[r.persistence.error]:[])].join('\n'));$('status').textContent=r.calls+' inference calls attempted'+(r.knowledge?.algorithm==='lexical-v1'?' · '+r.knowledge.refs.length+' source revisions in turn lineage; '+r.knowledge.omitted+' initial matches omitted'+(r.knowledge.broker?' · '+r.knowledge.broker.lookups+' broker lookups':''):'');}catch(e){if(state.workspace&&state.meetingEvents)state.persistenceFailed=true;error(e.message);$('status').textContent='Request failed'}finally{$('meetingProgress').textContent=$('status').textContent;for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker','false');state.busy=false;controls()}
+ activeAbort=typeof AbortController==='function'?new AbortController():null;activeTurnId=null;stopRequested=false;meetingInFlight=true;state.busy=true;controls();$('status').textContent='Meeting in progress';
+ try{const r=await meetingRequest(request);if(state.workspace){if(r.persistence?.status==='saved'){state.meetingId=r.persistence.meetingId;state.turn=r.persistence.turn;if(Array.isArray(r.evidenceRequirements)){state.evidenceRequirements=r.evidenceRequirements;renderEvidence()}}else state.persistenceFailed=true}state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment);for(const a of x.artifacts??[]){state.artifacts.push(a)}}renderArtifacts();state.receipts.push({reassessment:r.reassessment,officerInference:r.officerInference,inferenceDestinations:r.inferenceDestinations,persistence:r.persistence,calls:r.calls,plan:r.plan,routing:r.routing,knowledge:r.knowledge,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';clearReassessment();$('providerConsent').checked=false;if(r.errors.length||r.persistence?.status==='failed')error([...r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message),...(r.persistence?.status==='failed'?[r.persistence.error]:[])].join('\n'));$('status').textContent=r.calls+' inference calls attempted'+(r.knowledge?.algorithm==='lexical-v1'?' · '+r.knowledge.refs.length+' source revisions in turn lineage; '+r.knowledge.omitted+' initial matches omitted'+(r.knowledge.broker?' · '+r.knowledge.broker.lookups+' broker lookups':''):'');}catch(e){if(state.workspace&&!e.meetingCancelled&&(state.meetingEvents||stopRequested))state.persistenceFailed=true;$('providerConsent').checked=false;error(e.meetingCancelled?e.message:stopRequested?'Connection stopped; saved result may exist. Check archive before retrying. Provider charges may still occur.':e.message);$('status').textContent=e.meetingCancelled?'Meeting cancelled':stopRequested?'Connection stopped; outcome uncertain':'Request failed'}finally{meetingInFlight=false;activeTurnId=null;activeAbort=null;stopRequested=false;$('meetingProgress').textContent=$('status').textContent;for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker','false');state.busy=false;controls()}
 };
 showView('organization');renderArtifacts();
 try{const c=await api('/api/config');Object.assign(state,c);if(!state.providers.length)state.providers=[{id:'openrouter',label:'OpenRouter',hasKey:c.hasKey,paidOnly:false}];buildBoard();routeSelectors();restoreInferenceProfile();$('status').textContent=c.hasKey?'Local runtime ready':'API key not configured';if(c.hasKey)await refresh();else if(!state.providers.some(p=>p.hasKey))error('Copy .env.example to .env and set a provider API key. Restart the server.');controls()}catch(e){error(e.message);$('status').textContent='Runtime unavailable';controls()}

@@ -262,3 +262,11 @@ test('all six chart templates preserve exact export data and inert text, includi
  }
  state.artifacts=charts;assert.deepEqual(JSON.parse(exportTranscript()).artifacts,charts);
 });
+
+test('terminal cancellation cannot be replayed as completion',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]};
+ const AF=Object.getPrototypeOf(async function(){}).constructor;const {eventReader}=await new AF('document','fetch','confirm',source+'\nreturn {eventReader};')(document,async()=>({ok:true,json:async()=>({agents:[],hasKey:false})}),()=>true);
+ const reader=eventReader(()=>{}),event=(sequence,type,payload={})=>({schemaVersion:1,meetingId:'meeting',turnId:'turn',sequence,eventId:'turn:'+sequence,type,payload});
+ reader.accept(event(1,'turn.started'));assert.throws(()=>reader.accept(event(2,'turn.cancelled',{error:'Meeting cancelled before local commit'})),/cancelled/);assert.throws(()=>reader.accept(event(3,'turn.completed',{result:{results:[],errors:[],receipts:[]}})),/sequence/);assert.throws(()=>reader.finish(),/before final result/);
+});

@@ -1,6 +1,7 @@
 import {BoardError} from './errors.mjs';
 import {knownPrice} from './pricing.mjs';
 import {strictJson} from './strict-json.mjs';
+import {assertActive,providerSignal} from './meeting-cancellation.mjs';
 const fail=(message,status=502)=>{throw new BoardError(message,status)};
 export function directCatalog(raw){
  if(!raw)return [];
@@ -18,29 +19,30 @@ export function directProvider(kind,key,raw,fetcher=fetch){
  const models=directCatalog(raw),openai=kind==='openai',name=openai?'OpenAI':'Anthropic';
  const base=openai?'https://api.openai.com/v1':'https://api.anthropic.com/v1';
  const headers=openai?{Authorization:'Bearer '+key,'Content-Type':'application/json'}:{'x-api-key':key,'anthropic-version':'2023-06-01','Content-Type':'application/json'};
- async function req(path,body){
-  let response;try{response=await fetcher(base+path,{method:body?'POST':'GET',headers,redirect:'error',signal:AbortSignal.timeout(60000),...(body?{body:JSON.stringify(body)}:{})})}catch{fail(name+' unavailable or timed out')}
-  if(!response.ok)fail(name+' request failed ('+response.status+')',response.status===429?429:502);
-  let r;try{r=await response.json()}catch{fail('Invalid '+name+' response')}
+ async function req(path,body,signal){
+  assertActive(signal);
+  let response;try{response=await fetcher(base+path,{method:body?'POST':'GET',headers,redirect:'error',signal:providerSignal(signal),...(body?{body:JSON.stringify(body)}:{})})}catch{assertActive(signal);fail(name+' unavailable or timed out')}
+  assertActive(signal);if(!response.ok)fail(name+' request failed ('+response.status+')',response.status===429?429:502);
+  let r;try{r=await response.json();assertActive(signal)}catch{assertActive(signal);fail('Invalid '+name+' response')}
   if(!r||typeof r!=='object'||r.error)fail('Invalid '+name+' response');return r;
  }
  return {
-  async models(){
-   const available=[];for(const m of models){try{const r=await req('/models/'+encodeURIComponent(m.id));if(r.id===m.id)available.push(m)}catch(e){if(e instanceof BoardError&&e.message.endsWith('(404)'))continue;throw e}}return available;
+  async models({signal}={}){
+   const available=[];for(const m of models){try{const r=await req('/models/'+encodeURIComponent(m.id),undefined,signal);if(r.id===m.id)available.push(m)}catch(e){if(e instanceof BoardError&&e.message.endsWith('(404)'))continue;throw e}}return available;
   },
-  async complete({model,messages,maxTokens,freeOnly}){
+  async complete({model,messages,maxTokens,freeOnly,signal}){
    if(freeOnly)fail('Direct provider requires paid inference opt-in',403);
    if(!models.some(m=>m.id===model))fail('Model not in local provider allowlist',400);
    if(!Array.isArray(messages)||messages.some(m=>!['system','user','assistant'].includes(m.role)||typeof m.content!=='string'))fail('Invalid advisory messages',400);
    let r,text,usage;
    if(openai){
-    r=await req('/responses',{model,input:messages,max_output_tokens:Math.max(16,maxTokens),store:false,stream:false,tools:[]});
+    r=await req('/responses',{model,input:messages,max_output_tokens:Math.max(16,maxTokens),store:false,stream:false,tools:[]},signal);
     if(r.status!=='completed'||r.incomplete_details||!Array.isArray(r.output))fail('OpenAI response did not finish normally');
     const parts=[];for(const item of r.output){if(item.type==='reasoning')continue;if(item.type!=='message'||item.role!=='assistant'||item.status!=='completed'||!Array.isArray(item.content))fail('Unexpected OpenAI response item');for(const c of item.content){if(c.type!=='output_text'||typeof c.text!=='string')fail('No usable OpenAI advisory response');parts.push(c.text)}}
     text=parts.join('\n');usage=r.usage;
    }else{
     const system=messages.filter(m=>m.role==='system').map(m=>m.content).join('\n\n'),conversation=messages.filter(m=>m.role!=='system');
-    r=await req('/messages',{model,system,messages:conversation,max_tokens:maxTokens,stream:false});
+    r=await req('/messages',{model,system,messages:conversation,max_tokens:maxTokens,stream:false},signal);
     if(r.stop_reason!=='end_turn'||!Array.isArray(r.content)||r.role!=='assistant')fail('Anthropic response did not finish normally');
     const parts=[];for(const c of r.content){if(c.type==='thinking'||c.type==='redacted_thinking')continue;if(c.type!=='text'||typeof c.text!=='string')fail('No usable Anthropic advisory response');parts.push(c.text)}
     text=parts.join('\n');usage=r.usage;

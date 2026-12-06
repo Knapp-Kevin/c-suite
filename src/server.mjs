@@ -1,6 +1,7 @@
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {meetingEvents} from './meeting-events.mjs';
+import {assertActive,meetingCancellation} from './meeting-cancellation.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,dirname} from 'node:path';
@@ -17,13 +18,13 @@ const library=await loadLibrary(root),router=id=>selectProvider(id,process.env);
 const assets=new Map([['/',['public/index.html','text/html']],['/app.js',['public/app.js','text/javascript']],['/style.css',['public/style.css','text/css']]]);
 for(const id of library.agents.keys())assets.set('/portraits/'+id+'.png',['public/portraits/'+id+'.png','image/png']);
 const json=(r,s,b)=>{r.writeHead(s,{'Content-Type':'application/json; charset=utf-8'});r.end(JSON.stringify(b))};
-let busy=false,workspaceStore;
+let busy=false,workspaceStore,activeMeeting=null;
 async function store(){if(!workspaceStore){const dbPath=resolve(root,process.env.C_SUITE_DB_PATH??'local/workspace.sqlite');await mkdir(dirname(dbPath),{recursive:true,mode:0o700});workspaceStore=new WorkspaceStore(dbPath)}return workspaceStore}
 async function body(req){let size=0,chunks=[];for await(const c of req){size+=c.length;if(size>400000)throw new BoardError('Request too large',413);chunks.push(c)}try{return strictJson(Buffer.concat(chunks).toString())}catch{throw new BoardError('Invalid JSON')}}
 const server=createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
  if(req.headers.host!==host)return json(res,403,{error:'Local host only'});
- const path=(req.url??'').split('?')[0];let emit=null;
+ const path=(req.url??'').split('?')[0];let emit=null,cancellation=null;
  try{
   if(req.method==='GET'&&assets.has(path)){const [p,m]=assets.get(path);let b;try{b=await readFile(resolve(root,p))}catch{return json(res,404,{error:'Not found'})}res.writeHead(200,{'Content-Type':m});return res.end(b)}
   if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,meetingEvents:true,hasKey:!!process.env.OPENROUTER_API_KEY,providers:providerInfo(process.env),agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
@@ -33,11 +34,19 @@ const server=createServer(async(req,res)=>{
    if(busy)return json(res,409,{error:'Meeting or workspace operation already in progress'});
    busy=true;try{return json(res,200,(await store()).command(await body(req)))}finally{busy=false}
   }
+  if(req.method==='POST'&&path==='/api/meeting/cancel'){
+   if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
+   const input=await body(req);
+   if(!input||Object.keys(input).length!==1||typeof input.turnId!=='string')throw new BoardError('Exact turn ID required');
+   if(!activeMeeting||activeMeeting.turnId!==input.turnId)throw new BoardError('Turn no longer active; inspect its result or saved archive',409);
+   const first=activeMeeting.cancel();
+   return json(res,200,{requested:true,alreadyRequested:!first,turnId:input.turnId});
+  }
   if(req.method==='POST'&&path==='/api/meeting'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
    if(busy)return json(res,409,{error:'Meeting already in progress'});
-   busy=true;try{
-    const input=await body(req);let saved=null,db,meetingContext=null,reassessment=null,knowledge={algorithm:'disabled',records:[],matched:0,omitted:0};
+   busy=true;cancellation=meetingCancellation(res,randomUUID());activeMeeting=cancellation;const signal=cancellation.signal;try{
+    const input=await body(req);assertActive(signal);let saved=null,db,meetingContext=null,reassessment=null,knowledge={algorithm:'disabled',records:[],matched:0,omitted:0};
     if(input?.brokerMode!==undefined&&typeof input.brokerMode!=='boolean')throw new StoreError('Invalid broker mode');
     if(input?.brokerMode&&(!input.includeKnowledge||input.evidenceMode!==true))throw new StoreError('Context broker requires explicit saved knowledge and evidence mode');
     if(input?.includeKnowledge!==undefined&&typeof input.includeKnowledge!=='boolean')throw new StoreError('Invalid knowledge selection');
@@ -63,22 +72,23 @@ const server=createServer(async(req,res)=>{
     const stream=req.headers.accept==='application/x-ndjson';
     if(stream){
      res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});res.flushHeaders();
-     emit=meetingEvents(meetingContext?.meetingId??randomUUID(),event=>{if(!res.destroyed)res.write(JSON.stringify(event)+'\n')});
+     emit=meetingEvents(meetingContext?.meetingId??randomUUID(),event=>{if(!res.destroyed)res.write(JSON.stringify(event)+'\n')},cancellation.turnId);
      emit('turn.started');
     }
     // Legacy clients retain the original no-key diagnostic; explicit mappings never fall back.
     if(input?.officerInference===undefined&&!process.env.OPENROUTER_API_KEY)router('openrouter');
     const plan=inferencePlan(input,library.agents.keys(),allowPaid),catalogs=new Map();
     const resolveInference=async id=>{
-     const route=plan.routes[id];if(!route)throw new BoardError('Officer has no authorized inference assignment');
-     if(!catalogs.has(route.provider)){const adapter=router(route.provider);catalogs.set(route.provider,{adapter,models:await adapter.models()})}
-     const {adapter,models}=catalogs.get(route.provider);
-     return {provider:route.provider,model:models.find(m=>m.id===route.model),complete:async args=>{if(stream&&res.destroyed)throw new BoardError('Client disconnected; no additional inference started',409);return adapter.complete(args)}};
+     assertActive(signal);const route=plan.routes[id];if(!route)throw new BoardError('Officer has no authorized inference assignment');
+     if(!catalogs.has(route.provider)){const adapter=router(route.provider);catalogs.set(route.provider,{adapter,models:await adapter.models({signal})})}
+     assertActive(signal);const {adapter,models}=catalogs.get(route.provider);
+     return {provider:route.provider,model:models.find(m=>m.id===route.model),complete:async args=>{assertActive(signal);const result=await adapter.complete({...args,signal});assertActive(signal);return result}};
     };
     // Consent covers every potential destination, including prior history and CEO synthesis.
     if(saved&&meetingContext.expectedTurn>0){const prior=db.meetingHistory(saved.id,meetingContext.meetingId).turns.at(-1);const previous=prior?.inferenceDestinations??['openrouter'];if((plan.destinations.some(p=>!previous.includes(p))||previous.some(p=>!plan.destinations.includes(p)))&&input.allowProviderSharing!==true)throw new StoreError('New provider destination requires explicit context-sharing consent',409)}
     const broker=input.brokerMode?createContextBroker(knowledge,(query,options)=>db.retrieve(saved.id,saved.revision,query,options),records=>{db.assertRevision(saved.id,saved.revision);if(!db.refsCurrent(saved.id,db.mergeRefs(meetingContext.refs,records)))throw new StoreError('Broker source lineage changed',409)}):null;
-    const result=await runMeeting({...input,model:plan.routes[input.mode==='direct'?input.agentId:'alex']?.model??input.model},{library,resolveInference,allowPaid,knowledge,broker,reassessment,onProgress:(type,payload)=>emit?.(type,payload)});
+    const result=await runMeeting({...input,model:plan.routes[input.mode==='direct'?input.agentId:'alex']?.model??input.model},{library,resolveInference,allowPaid,knowledge,broker,reassessment,signal,onProgress:(type,payload)=>emit?.(type,payload)});
+    assertActive(signal);
     if(reassessment)result.reassessment=reassessment;
     result.officerInference=plan.routes;result.inferenceDestinations=plan.destinations;
     if(saved){try{
@@ -89,10 +99,10 @@ const server=createServer(async(req,res)=>{
     if(saved&&result.persistence?.status==='saved'){try{result.evidenceRequirements=db.evidenceRegister(saved.id)}catch{result.evidenceRegisterUnavailable=true}}
     if(emit){emit('turn.completed',{result});return res.end()}
     return json(res,200,result);
-   }finally{busy=false}
+   }finally{activeMeeting=null;busy=false}
   }
   return json(res,404,{error:'Not found'});
- }catch(e){const error=(e instanceof BoardError||e instanceof StoreError)?e.message:'Local server error';if(emit){emit('turn.failed',{error});return res.end()}return json(res,(e instanceof BoardError||e instanceof StoreError)?e.status:500,{error})}
+ }catch(e){if(res.destroyed)return;const cancelled=!!cancellation?.signal.aborted;const error=cancelled?'Meeting cancelled before local commit; provider work or charges may still occur':(e instanceof BoardError||e instanceof StoreError)?e.message:'Local server error';if(emit){emit(cancelled?'turn.cancelled':'turn.failed',{error});return res.end()}return json(res,cancelled?409:(e instanceof BoardError||e instanceof StoreError)?e.status:500,{error,...(cancelled?{cancelled:true}:{})})}
 });
 server.requestTimeout=30000;server.headersTimeout=15000;
 server.listen(port,'127.0.0.1',()=>console.log('C-Suite boardroom: '+origin));
