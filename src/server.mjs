@@ -1,7 +1,8 @@
 import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
-import {resolve} from 'node:path';
+import {resolve,dirname} from 'node:path';
+import {WorkspaceStore,StoreError} from './workspace-store.mjs';
 import {loadLibrary} from './library.mjs';
 import {BoardError,isFree,knownPrice,textModel,runMeeting} from './meeting.mjs';
 import {openRouter} from './openrouter.mjs';
@@ -13,7 +14,8 @@ const library=await loadLibrary(root),router=()=>openRouter(process.env.OPENROUT
 const assets=new Map([['/',['public/index.html','text/html']],['/app.js',['public/app.js','text/javascript']],['/style.css',['public/style.css','text/css']]]);
 for(const id of library.agents.keys())assets.set('/portraits/'+id+'.png',['public/portraits/'+id+'.png','image/png']);
 const json=(r,s,b)=>{r.writeHead(s,{'Content-Type':'application/json; charset=utf-8'});r.end(JSON.stringify(b))};
-let busy=false;
+let busy=false,workspaceStore;
+async function store(){if(!workspaceStore){const dbPath=resolve(root,process.env.C_SUITE_DB_PATH??'local/workspace.sqlite');await mkdir(dirname(dbPath),{recursive:true,mode:0o700});workspaceStore=new WorkspaceStore(dbPath)}return workspaceStore}
 async function body(req){let size=0,chunks=[];for await(const c of req){size+=c.length;if(size>400000)throw new BoardError('Request too large',413);chunks.push(c)}try{return strictJson(Buffer.concat(chunks).toString())}catch{throw new BoardError('Invalid JSON')}}
 const server=createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -23,13 +25,31 @@ const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&assets.has(path)){const [p,m]=assets.get(path);let b;try{b=await readFile(resolve(root,p))}catch{return json(res,404,{error:'Not found'})}res.writeHead(200,{'Content-Type':m});return res.end(b)}
   if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,hasKey:!!process.env.OPENROUTER_API_KEY,agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
   if(req.method==='GET'&&path==='/api/models'){const models=await router().models();return json(res,200,{models:models.filter(m=>textModel(m)&&knownPrice(m)&&(allowPaid||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:isFree(m)}))})}
+  if(req.method==='POST'&&path==='/api/workspace'){
+   if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
+   if(busy)return json(res,409,{error:'Meeting or workspace operation already in progress'});
+   busy=true;try{return json(res,200,(await store()).command(await body(req)))}finally{busy=false}
+  }
   if(req.method==='POST'&&path==='/api/meeting'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
    if(busy)return json(res,409,{error:'Meeting already in progress'});
-   busy=true;try{const input=await body(req),provider=router();return json(res,200,await runMeeting(input,{library,models:await provider.models(),complete:provider.complete,allowPaid}))}finally{busy=false}
+   busy=true;try{
+    const input=await body(req);let saved=null,db;
+    if(Object.hasOwn(input??{},'organizationId')||Object.hasOwn(input??{},'organizationRevision')){
+     db=await store();saved=db.assertRevision(input.organizationId,input.organizationRevision);
+     if(input.organization?.name!==saved.name||input.organization?.context!==saved.context)throw new StoreError('Workspace context changed; reopen or explicitly update',409);
+    }
+    const provider=router(),result=await runMeeting(input,{library,models:await provider.models(),complete:provider.complete,allowPaid});
+    if(saved){try{
+     const records=db.save(saved.id,saved.revision,result.results.flatMap(x=>x.artifacts??[]),library.agents),byId=new Map(records.map(x=>[x.artifactId,x]));
+     for(const x of result.results)if(x.artifacts)x.artifacts=x.artifacts.map(a=>byId.get(a.artifactId));
+     result.persistence={status:'saved',organizationId:saved.id};
+    }catch{result.persistence={status:'failed',organizationId:saved.id,error:'Drafts not saved; export this meeting and reopen workspace before retrying'}}}
+    return json(res,200,result);
+   }finally{busy=false}
   }
   return json(res,404,{error:'Not found'});
- }catch(e){return json(res,e instanceof BoardError?e.status:500,{error:e instanceof BoardError?e.message:'Local server error'})}
+ }catch(e){return json(res,(e instanceof BoardError||e instanceof StoreError)?e.status:500,{error:(e instanceof BoardError||e instanceof StoreError)?e.message:'Local server error'})}
 });
 server.requestTimeout=30000;server.headersTimeout=15000;
 server.listen(port,'127.0.0.1',()=>console.log('C-Suite boardroom: '+origin));

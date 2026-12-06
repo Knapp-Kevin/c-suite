@@ -29,7 +29,7 @@ The initial source candidate is organization-neutral. Supply your own business c
 
 ### Prerequisites
 
-- Node.js 22 or later.
+- Node.js 22.13 or later (built-in SQLite; Node 22.16 is the first locally exercised storage-test version in this development increment).
 - Git access to this repository.
 - An OpenRouter API key for live inference. No API key or external service is required for the automated offline tests.
 
@@ -145,3 +145,7 @@ Use the [boardroom implementation issue](https://github.com/Knapp-Kevin/c-suite/
 ### Workspace artifact slice
 
 Enable **Request structured artifacts** when asking an officer for a document, decision draft or line/bar chart. Text-only model output is validated and rendered using fixed templates with exact data tables; no image generation or remote chart code. All artifacts are unapproved, session-only drafts with unverified evidence labels, included in transcript export. Save before switching organizations or resetting. Persistent decision register, approval transitions and other chart types remain pending (#7–#9).
+
+### Saved workspaces and decision register
+
+Choose **Create saved workspace** explicitly, or open an existing workspace by its unique ID. In saved mode, generated drafts are stored in `local/workspace.sqlite`; an unsaved session remains available. Local workspace context can be updated explicitly; a stale revision is rejected. Approve or reject a saved decision draft using the principal confirmation controls. Approval records a decision, not real-world execution. Saved artifacts and decision events are available after reopening the workspace; transcript history and preferences remain session-only. Local single-principal use only, no remote access or multi-user authorization. The database is plaintext; protect it with local OS account permissions and disk encryption as appropriate. No cloud sync or automatic inclusion of stored documents in inference. Backup, deletion, document revision and retrieval remain pending (#7, #9). To use a different local file set `C_SUITE_DB_PATH` before launch.

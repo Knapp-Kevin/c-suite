@@ -47,5 +47,5 @@ test('browser bootstrap, price display, submission and reset regression (DOM fix
  $('skillChoice').value='@adaptive';$('skillChoice').onchange();$('prompt').value='Adaptive question';await $('form').onsubmit({preventDefault(){}});
  assert.equal(JSON.parse(calls.filter(x=>x.path==='/api/meeting')[1].options.body).skillMode,'adaptive');
  state.preferences={alex:[{fixture:true}]};$('reset').onclick();
- assert.equal(state.history.length,0);assert.deepEqual(state.preferences,{});assert.deepEqual(state.skillChoice,{});assert.deepEqual(state.artifacts,[]);assert.equal($('artifactList').children.length,0);
+ assert.equal(state.history.length,0);assert.deepEqual(state.preferences,{});assert.deepEqual(state.skillChoice,{});assert.deepEqual(state.artifacts,[]);assert.equal(state.workspace,null);assert.equal($('artifactList').children.length,0);
 });
