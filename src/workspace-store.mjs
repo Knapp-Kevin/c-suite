@@ -22,7 +22,7 @@ export class WorkspaceStore{
     CREATE TABLE artifacts(org_id TEXT NOT NULL REFERENCES organizations(id),id TEXT NOT NULL,officer_id TEXT NOT NULL,kind TEXT NOT NULL,payload TEXT NOT NULL,revision INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN ('draft','principal-approved','rejected')),created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(org_id,id)) STRICT;
     CREATE TABLE decision_events(org_id TEXT NOT NULL,artifact_id TEXT NOT NULL,revision INTEGER NOT NULL,action TEXT NOT NULL CHECK(action IN ('principal-approved','rejected')),at TEXT NOT NULL,PRIMARY KEY(org_id,artifact_id,revision),FOREIGN KEY(org_id,artifact_id) REFERENCES artifacts(org_id,id)) STRICT;
     PRAGMA user_version=1;`));
-   else if(![1,2,3,4,5].includes(version))bad('Unsupported workspace schema',500);
+   else if(![1,2,3,4,5,6].includes(version))bad('Unsupported workspace schema',500);
    if(version<2)this.tx(()=>this.db.exec(`
     ALTER TABLE artifacts ADD COLUMN context_revision INTEGER;
     ALTER TABLE artifacts ADD COLUMN source_refs TEXT NOT NULL DEFAULT '[]';
@@ -42,6 +42,9 @@ export class WorkspaceStore{
     CREATE TABLE evidence_requirements(org_id TEXT NOT NULL,id TEXT NOT NULL,meeting_id TEXT NOT NULL,turn_ordinal INTEGER NOT NULL,officer_id TEXT NOT NULL,context_revision INTEGER NOT NULL,request TEXT NOT NULL,skill_pin TEXT,origin_refs TEXT NOT NULL,revision INTEGER NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(org_id,id),FOREIGN KEY(org_id,meeting_id,turn_ordinal) REFERENCES meeting_turns(org_id,meeting_id,ordinal)) STRICT;
     CREATE TABLE evidence_dispositions(org_id TEXT NOT NULL,requirement_id TEXT NOT NULL,revision INTEGER NOT NULL,action TEXT NOT NULL CHECK(action IN ('accepted','dismissed','reopened')),context_revision INTEGER NOT NULL,note TEXT NOT NULL,source_refs TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(org_id,requirement_id,revision),FOREIGN KEY(org_id,requirement_id) REFERENCES evidence_requirements(org_id,id)) STRICT;
     PRAGMA user_version=5;`));
+   if(version<6)this.tx(()=>this.db.exec(`
+    CREATE TABLE knowledge_revisions(org_id TEXT NOT NULL,source_id TEXT NOT NULL,revision INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(org_id,source_id,revision),FOREIGN KEY(org_id,source_id) REFERENCES knowledge_documents(org_id,id)) STRICT;
+    PRAGMA user_version=6;`));
   }catch(e){this.db.close();throw e}
  }
  tx(fn){this.db.exec('BEGIN IMMEDIATE');try{const v=fn();this.db.exec('COMMIT');return v}catch(e){this.db.exec('ROLLBACK');throw e}}
@@ -64,6 +67,26 @@ export class WorkspaceStore{
   title=str(title,160);body=str(body,6000);
   return this.tx(()=>{const o=this.assertRevision(orgId,revision);if(this.db.prepare('SELECT count(*) AS n FROM knowledge_documents WHERE org_id=?').get(o.id).n>=1000)bad('Knowledge inventory limit reached',409);
    this.db.prepare('INSERT INTO knowledge_documents VALUES(?,?,?,?,1,1)').run(o.id,randomUUID(),title,body);return this.open(o.id)});
+ }
+ reviseKnowledge(orgId,contextRevision,sourceId,revision,title,body){
+  id(sourceId);rev(revision);title=str(title,160);body=str(body,6000);
+  return this.tx(()=>{const o=this.assertRevision(orgId,contextRevision),row=this.db.prepare('SELECT * FROM knowledge_documents WHERE org_id=? AND id=? AND revision=? AND active=1').get(o.id,sourceId,revision);
+   if(!row)bad('Knowledge record missing or changed',409);
+   if(row.title===title&&row.body===body)bad('Knowledge revision has no changes',409);
+   if(this.db.prepare('SELECT count(*) AS n FROM knowledge_revisions WHERE org_id=? AND source_id=?').get(o.id,sourceId).n>=100)bad('Knowledge revision limit reached; retain this source and add a new one',409);
+   this.db.prepare('INSERT INTO knowledge_revisions VALUES(?,?,?,?,?,?)').run(o.id,sourceId,revision,row.title,row.body,new Date().toISOString());
+   this.db.prepare('UPDATE knowledge_documents SET title=?,body=?,revision=revision+1 WHERE org_id=? AND id=?').run(title,body,o.id,sourceId);
+   return this.open(o.id);
+  });
+ }
+ knowledgeHistory(orgId,sourceId){
+  const o=this.org(orgId);id(sourceId);
+  const row=this.db.prepare('SELECT title,body,revision,active FROM knowledge_documents WHERE org_id=? AND id=?').get(o.id,sourceId);
+  if(!row)bad('Knowledge source not found',404);
+  const versions=this.db.prepare('SELECT revision,title,body,at AS archivedAt FROM knowledge_revisions WHERE org_id=? AND source_id=? ORDER BY revision').all(o.id,sourceId).map(x=>({...x,active:false}));
+  // Revocation advances the lineage revision but retains the last content. Do not fabricate an edit.
+  versions.push({revision:row.revision,title:row.title,body:row.body,archivedAt:null,active:!!row.active,...(!row.active?{revoked:true,contentRevision:row.revision-1}:{})});
+  return {sourceId,versions};
  }
  revokeKnowledge(orgId,sourceId,revision){
   id(sourceId);rev(revision);
@@ -269,6 +292,8 @@ export class WorkspaceStore{
    case 'create':keys(input,['action','name','context']);return this.create(input.name,input.context);
    case 'update':keys(input,['action','organizationId','revision','name','context']);return this.update(input.organizationId,input.revision,input.name,input.context);
    case 'addKnowledge':keys(input,['action','organizationId','revision','title','body']);return this.addKnowledge(input.organizationId,input.revision,input.title,input.body);
+   case 'reviseKnowledge':keys(input,['action','organizationId','contextRevision','sourceId','revision','title','body']);return this.reviseKnowledge(input.organizationId,input.contextRevision,input.sourceId,input.revision,input.title,input.body);
+   case 'knowledgeHistory':keys(input,['action','organizationId','sourceId']);return this.knowledgeHistory(input.organizationId,input.sourceId);
    case 'revokeKnowledge':keys(input,['action','organizationId','sourceId','revision']);return this.revokeKnowledge(input.organizationId,input.sourceId,input.revision);
    case 'listMeetings':keys(input,['action','organizationId']);return this.listMeetings(input.organizationId);
    case 'meetingHistory':keys(input,['action','organizationId','meetingId']);return this.meetingHistory(input.organizationId,input.meetingId);

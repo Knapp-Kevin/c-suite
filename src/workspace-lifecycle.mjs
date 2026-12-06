@@ -5,7 +5,8 @@ export const scopeTablesV4=[
  ['decision_supersessions','prior_id'],['decision_events','artifact_id,revision'],
  ['artifacts','id'],['meeting_sessions','id'],['knowledge_documents','id'],['organizations','id']
 ];
-export const scopeTables=[['evidence_dispositions','requirement_id,revision'],['evidence_requirements','id'],...scopeTablesV4];
+export const scopeTablesV5=[['evidence_dispositions','requirement_id,revision'],['evidence_requirements','id'],...scopeTablesV4];
+export const scopeTables=[['knowledge_revisions','source_id,revision'],...scopeTablesV5];
 export function scopeSnapshot(db,orgId){
  const hash=createHash('sha256'),counts={};hash.update(JSON.stringify(['workspace-deletion-v1',orgId]));
  for(const [table,order] of scopeTables){

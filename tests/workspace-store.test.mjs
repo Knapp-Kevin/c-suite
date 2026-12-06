@@ -205,3 +205,24 @@ test('authoritative reassessment pins accepted support and blocks stale draft ap
  s.disposeEvidence(a.id,req.id,2,1,'reopened','More review',[]);assert.equal(s.open(a.id).artifacts[0].approvalBlocked,true);assert.throws(()=>s.decide(a.id,sharedId,1,'principal-approved'),/stale/);
  }finally{s.close()}
 });
+
+test('knowledge revisions retain prior text and invalidate dependent decisions, meetings and evidence',()=>{
+ const s=new WorkspaceStore(':memory:');try{
+  const a=s.create('Same','A').organization,b=s.create('Same','B').organization,source=s.addKnowledge(a.id,1,'Revenue','Revenue 40').knowledge[0];
+  s.addKnowledge(b.id,1,'Revenue','Revenue SECRET B');
+  const records=s.retrieve(a.id,1,'Revenue').records,c=s.meetingContext(a.id,1,null,0),need={skillId:null,need:'Revenue',reason:'Allocation',priority:'required',source:'workspace'};
+  s.save(a.id,1,[draft('Based on 40')],officers,records,{context:c,message:'Assess',result:{results:[{id:'daniel',text:'Review',receipt:{skills:[],evidenceRequests:[need]}}],errors:[],receipts:[]}});
+  const requirement=s.evidenceRegister(a.id)[0];s.disposeEvidence(a.id,requirement.id,1,1,'accepted','Supports reassessment',[{kind:'document',sourceId:source.id,revision:1}]);
+  assert.throws(()=>s.reviseKnowledge(b.id,1,source.id,1,'Revenue','B edit'),/missing or changed/);
+  assert.throws(()=>s.reviseKnowledge(a.id,2,source.id,1,'Revenue','Stale context'),/Workspace changed/);
+  assert.throws(()=>s.reviseKnowledge(a.id,1,source.id,1,'Revenue','Revenue 40'),/no changes/);
+  const changed=s.command({action:'reviseKnowledge',organizationId:a.id,contextRevision:1,sourceId:source.id,revision:1,title:'Revenue revised',body:'Revenue 20'});
+  assert.equal(changed.knowledge[0].id,source.id);assert.equal(changed.knowledge[0].revision,2);assert.equal(changed.artifacts[0].approvalBlocked,true);assert.equal(changed.evidenceRequirements[0].status,'review-required');
+  assert.throws(()=>s.meetingContext(a.id,1,c.meetingId,1),/knowledge changed/);assert.throws(()=>s.decide(a.id,sharedId,1,'principal-approved'),/stale/);assert.throws(()=>s.reviseKnowledge(a.id,1,source.id,1,'Revenue','Stale edit'),/changed/);
+  const selected=s.retrieve(a.id,1,'Revenue').records;assert.equal(selected.length,1);assert.equal(selected[0].body,'Revenue 20');assert.equal(selected[0].revision,2);
+  const history=s.command({action:'knowledgeHistory',organizationId:a.id,sourceId:source.id});assert.deepEqual(history.versions.map(v=>v.body),['Revenue 40','Revenue 20']);assert.deepEqual(history.versions.map(v=>v.revision),[1,2]);assert.throws(()=>s.knowledgeHistory(b.id,source.id),/not found/);
+  const before=s.deletionPreview(a.id);s.revokeKnowledge(a.id,source.id,2);assert.throws(()=>s.deleteWorkspace(a.id,1,a.id,before.digest),/changed/);assert.throws(()=>s.reviseKnowledge(a.id,1,source.id,3,'Revenue','Reactivate'),/changed/);
+  const revoked=s.knowledgeHistory(a.id,source.id).versions.at(-1);assert.equal(revoked.revoked,true);assert.equal(revoked.contentRevision,2);assert.equal(s.retrieve(a.id,1,'Revenue').records.length,0);
+  const preview=s.deletionPreview(a.id);assert.equal(preview.counts.knowledge_revisions,1);s.deleteWorkspace(a.id,1,a.id,preview.digest);assert.equal(s.open(b.id).knowledge[0].body,'Revenue SECRET B');
+ }finally{s.close()}
+});
