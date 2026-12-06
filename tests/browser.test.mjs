@@ -189,5 +189,7 @@ test('consultation readiness surfaces prerequisites and does not submit edited c
  $('consultSetup').onclick();assert.equal(state.view,'organization');$('org').value='Company';$('apply').onclick();
  assert.match($('consultReadiness').textContent,/Ready.*free-only/);assert.equal($('send').disabled,false);
  $('context').value='Unsaved edits';$('context').oninput();assert.equal($('send').disabled,true);assert.match($('consultReadiness').textContent,/Apply or save/);assert.equal($('consultSetup').hidden,false);
+ $('context').value='';$('context').oninput();$('model').value='not-an-eligible-model';$('model').onchange();assert.equal($('send').disabled,true);assert.match($('consultReadiness').textContent,/Choose an eligible/);
+ $('model').value=free.id;$('model').onchange();assert.equal($('send').disabled,false);
  $('consultArtifacts').onclick();assert.equal(state.view,'artifacts');assert.deepEqual(calls,['/api/config','/api/models']);
 });

@@ -1,0 +1,29 @@
+# Executive Workspace release qualification
+
+## W1 implementation checkpoint
+
+The six-view workspace shell landed in `e84949f6558c044246c6a79fd9a3c38a575ac1e3`. Readiness and context guards landed in `1a67dec9e1fed20d5c159dc38be8dafc190ed3bd`. The successor adds an explicit eligible-model check and executable markup contract.
+
+Evidence: 331 assertions passed in the JavaScript fixture runner against the proposed source/test bodies, including navigation, filter/search, scope reset, consultation readiness, invalid model denial, prior lifecycle regressions and static markup binding. The markup contains 77 unique IDs; all prior 48 controls remain represented. No inference call is made by local navigation. This is not a native Node full-suite or real browser result.
+
+## Release gate ledger
+
+| Gate | Evidence required | Disposition |
+|---|---|---|
+| Workspace feature baseline | Source and bounded regression evidence | Implemented, not release-qualified |
+| Native suite | Clean checkout at exact SHA, Node >=22.13, `npm run check`, full output and exit code | Open |
+| Local HTTP and browser | Actual server, desktop and narrow viewport, keyboard navigation, workspace switching, charts, revision/decision controls, archive, recovery, progress and failed stream | Open |
+| Recovery | Full checkout backup/restore and isolated synthetic deletion, no real business data | Open |
+| Inference | Explicitly authorized free-model run with fictional business inputs, actual model and cost receipts, malformed/truncated and unavailable-provider paths | Open |
+| Decision quality | Independent review across all nine officers, disconfirming evidence and uncertainty, direct/council/CEO modes | Open |
+| Security and privacy | Loopback/origin, scope, provider disclosure, paid opt-in, local file permissions and data lifecycle limitations | Open for release acceptance |
+| Principal release decision | Reviewed evidence and explicit release approval | Open |
+
+## Reproducible sequence
+
+1. Record the exact main SHA and Node/browser/OS versions. Run `npm run check` from the complete checkout; retain unedited output. Stop on failure.
+2. Start `npm start` with a temporary `C_SUITE_DB_PATH` and no real business information. Verify startup, no-key readiness, every view, wide/narrow layout, focus and keyboard operation. Exercise saved workspace isolation, archive, deletion and recovery using disposable organizations only. Test actual HTTP phase stream and disconnected responses with controlled provider fixtures before live calls.
+3. Configure a locally held API key only for an authorized live trial. Keep paid inference disabled. Use fictional inputs; record model IDs, actual usage, output and limitations. Assess every officer and bounded multi-officer flow using independent review.
+4. Resolve failures, repeat affected gates, record exact evidence and ask the principal for release disposition. Conference Mode and optional voice/3D are not prerequisites for W1.
+
+No GitHub Actions, no automatic release, no fabricated browser or provider results. No percentages imply readiness.

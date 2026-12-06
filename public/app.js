@@ -53,7 +53,7 @@ function updateOverview(){
  $('workspaceIdentity').textContent=state.org?state.org.name+' · '+(state.workspace?'saved workspace':'unsaved session'):'Select or create an organization to begin.';
 }
 function updateReadiness(){
- const model=state.models.find(m=>m.id===$('model').value),setup=$('consultSetup'),settings=$('consultSettings');
+ const model=state.models.find(m=>m.id===$('model').value&&(m.free||(state.allowPaid&&$('paid').checked))),setup=$('consultSetup'),settings=$('consultSettings');
  const issues=[];if(!state.org)issues.push('Select or create an organization.');if(!state.hasKey)issues.push('Configure the local OpenRouter API key and restart.');else if(!model)issues.push('Choose an eligible inference model.');if(state.persistenceFailed)issues.push('Saved continuation is unavailable. Check the meeting archive, export unsaved results and start a new meeting.');
  if(state.org&&(state.org.name!==$('org').value.trim()||state.org.context!==$('context').value.trim()))issues.push('Apply or save edited organization context.');
  $('consultReadiness').textContent=issues.length?issues.join(' '):'Ready · '+model.id+(model.free?' · free-only model':' · paid model selected')+' · '+(state.workspace?'saved meeting':'session only');
@@ -71,7 +71,8 @@ $('clearArtifactFilters').onclick=()=>{resetArtifactFilters();renderArtifacts()}
 function controls(){
  updateOverview();
  updateReadiness();
- const enabled=!!state.org&&!state.persistenceFailed&&!state.busy&&!!$('model').value&&state.hasKey&&state.org.name===$('org').value.trim()&&state.org.context===$('context').value.trim();
+ const eligible=state.models.some(m=>m.id===$('model').value&&(m.free||(state.allowPaid&&$('paid').checked)));
+ const enabled=!!state.org&&!state.persistenceFailed&&!state.busy&&eligible&&state.hasKey&&state.org.name===$('org').value.trim()&&state.org.context===$('context').value.trim();
  $('send').disabled=!enabled;
  for(const id of ['apply','reset','refresh','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace','artifactType','artifactStatus','artifactSearch','clearArtifactFilters'])$(id).disabled=state.busy;
  $('paid').disabled=state.busy||!state.allowPaid;
