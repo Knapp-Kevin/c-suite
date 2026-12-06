@@ -64,7 +64,7 @@ const server=createServer(async(req,res)=>{
      return {provider:route.provider,model:models.find(m=>m.id===route.model),complete:async args=>{if(stream&&res.destroyed)throw new BoardError('Client disconnected; no additional inference started',409);return adapter.complete(args)}};
     };
     // Consent covers every potential destination, including prior history and CEO synthesis.
-    if(saved&&meetingContext.expectedTurn>0){const prior=db.meetingHistory(saved.id,meetingContext.meetingId).turns.at(-1);const previous=prior?.inferenceDestinations??['openrouter'];if(plan.destinations.some(p=>!previous.includes(p))&&input.allowProviderSharing!==true)throw new StoreError('New provider destination requires explicit context-sharing consent',409)}
+    if(saved&&meetingContext.expectedTurn>0){const prior=db.meetingHistory(saved.id,meetingContext.meetingId).turns.at(-1);const previous=prior?.inferenceDestinations??['openrouter'];if((plan.destinations.some(p=>!previous.includes(p))||previous.some(p=>!plan.destinations.includes(p)))&&input.allowProviderSharing!==true)throw new StoreError('New provider destination requires explicit context-sharing consent',409)}
     const result=await runMeeting({...input,model:plan.routes[input.mode==='direct'?input.agentId:'alex']?.model??input.model},{library,resolveInference,allowPaid,knowledge,onProgress:(type,payload)=>emit?.(type,payload)});
     result.officerInference=plan.routes;result.inferenceDestinations=plan.destinations;
     if(saved){try{

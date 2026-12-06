@@ -11,7 +11,8 @@ export function selectProvider(id,env,fetcher=fetch){
 }
 export function inferencePlan(input,agentIds,allowPaid){
  const fail=message=>{throw new BoardError(message)};
- const ids=new Set(agentIds),mapping=input?.officerInference;
+ if(!input||!['direct','chair','council'].includes(input.mode))fail('Invalid meeting mode');
+ const ids=new Set(agentIds),mapping=input.officerInference;
  if(mapping!==undefined&&(!mapping||typeof mapping!=='object'||Array.isArray(mapping)||Object.keys(mapping).length>ids.size))fail('Invalid officer inference assignments');
  const overrides=Object.create(null);
  for(const [id,route] of Object.entries(mapping??{})){

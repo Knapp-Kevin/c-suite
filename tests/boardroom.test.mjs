@@ -194,3 +194,11 @@ test('CEO planning and synthesis use Alex route; specialists use their own',asyn
  const result=await invoke({...input,mode:'chair',agentId:'alex'},async()=>{throw Error('unexpected default')},{resolveInference:async id=>({provider:id==='alex'?'openrouter':'anthropic',model:models.get(id),complete:async x=>{calls.push([id,x.model]);return {text:calls.length===1?'{"delegates":[{"id":"daniel","question":"Assess costs"}]}':'Advice',model:x.model}}})});
  assert.deepEqual(calls,[['alex','alex:free'],['daniel','daniel:free'],['alex','alex:free']]);assert.equal(result.results[0].receipt.provider,'anthropic');assert.equal(result.results[1].receipt.provider,'openrouter');
 });
+
+test('skill evidence requirements withhold unsupported decision drafts and survive text history',async()=>{
+ const skill=library.agents.get('elena').skills[0],need={skillId:skill.id,need:'Audience baseline',reason:'Needed for the decision',priority:'required',source:'principal'};
+ const decision={schemaVersion:1,type:'decision',title:'Decision',body:'Provisional',evidenceStatus:'unverified',sources:[]};
+ const r=await invoke({...input,evidenceMode:true,artifactMode:true},async x=>{assert.match(x.messages[0].content,/Active method input cards/);return {text:JSON.stringify({answer:'Provisional analysis',artifacts:[decision],evidenceRequests:[need]})}});
+ assert.equal(r.results.length,1);assert.equal(r.results[0].artifacts.length,0);assert.equal(r.receipts[0].withheldDecisionDrafts,1);assert.deepEqual(r.receipts[0].evidenceRequests,[need]);assert.match(r.results[0].text,/Audience baseline/);
+ const invalid=await invoke({...input,evidenceMode:true},async()=>({text:JSON.stringify({answer:'Draft',evidenceRequests:[{...need,skillId:'unknown'}]})}));assert.equal(invalid.results.length,0);assert.match(invalid.errors[0].message,/Invalid evidence request/);
+});

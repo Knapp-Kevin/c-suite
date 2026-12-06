@@ -31,3 +31,5 @@ No GitHub Actions, no automatic release, no fabricated browser or provider resul
 ## Provider boundary remediation
 
 The release review identified numeric-coercion and truncation defects. Successor source introduces strict price parsing, concrete model identity and terminal completion validation, free-mode receipt checking and a single adaptive artifact envelope. The dedicated `tests/provider-boundary.test.mjs` exercises these cases using synthetic provider responses; live acceptance remains open.
+
+Provider boundary native result at `fb91207f29247c06b043c6678451c09e62954de4`: 2/2 exact-source Node 22.16 provider-boundary tests with synthetic HTTP responses, no live calls. Source follow-on adds per-officer OpenAI/Anthropic/OpenRouter routing and skill-evidence/context-primer options. These new paths require native and live acceptance; the original gate ledger remains open.
