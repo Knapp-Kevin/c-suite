@@ -145,10 +145,10 @@ test('adaptive context expands once, retains full persona and marks evidence gap
   n++;assert.equal(x.freeOnly,true);
   if(n===1){assert.ok(!x.messages[0].content.includes(a.core));return {text:JSON.stringify({skillIds:[core.id]})}}
   assert.ok(x.messages[0].content.includes(a.core));assert.ok(x.messages[0].content.includes(core.content));
-  if(n===2){assert.ok(!x.messages[0].content.includes('PINNED SKILL '+cross.id+'@'));return {text:JSON.stringify({answer:'',expandSkillIds:[cross.id],missingEvidence:[]})}}
-  assert.ok(x.messages[0].content.includes(cross.content));return {text:JSON.stringify({answer:'Provisional financial view',expandSkillIds:[],missingEvidence:['Actual signed revenue commitments']})};
+  if(n===2){assert.ok(!x.messages[0].content.includes('PINNED SKILL '+cross.id+'@'));return {text:JSON.stringify({answer:'',expandSkillIds:[cross.id],missingEvidence:['Opening balance not supplied']})}}
+  assert.ok(x.messages[0].content.includes(cross.content));assert.match(x.messages[1].content,/Opening balance not supplied/);return {text:JSON.stringify({answer:'Provisional financial view',expandSkillIds:[],missingEvidence:['Actual signed revenue commitments']})};
  });
- assert.equal(r.calls,3);assert.equal(r.results.length,1);assert.equal(r.results[0].text,'Provisional financial view');assert.deepEqual(r.results[0].missingEvidence,['Actual signed revenue commitments']);assert.equal(r.receipts[0].adaptiveStatus,'EXPANSION_REQUESTED');assert.equal(r.receipts[1].adaptiveStatus,'ANSWER');assert.deepEqual(r.routing.expansionRequested,[cross.id]);
+ assert.equal(r.calls,3);assert.equal(r.results.length,1);assert.equal(r.results[0].text,'Provisional financial view');assert.deepEqual(r.results[0].missingEvidence,['Opening balance not supplied','Actual signed revenue commitments']);assert.deepEqual(r.results[0].receipt.missingEvidence,r.results[0].missingEvidence);assert.equal(r.receipts[0].adaptiveStatus,'EXPANSION_REQUESTED');assert.equal(r.receipts[1].adaptiveStatus,'ANSWER');assert.deepEqual(r.routing.expansionRequested,[cross.id]);
 });
 test('adaptive context contracts on narrow work and rejects repeated or unauthorized expansion',async()=>{
  const a=library.agents.get('elena'),core=a.skills[0],cross=a.crossoverSkills[0],req={...input,skillMode:'adaptive'};
@@ -169,4 +169,16 @@ test('opt-in artifact response binds officer and draft authority and rejects inv
  const r=await invoke({...input,artifactMode:true},async x=>{assert.match(x.messages[0].content,/artifacts/);return {text:JSON.stringify({answer:'Example',artifacts:[p]})}});
  assert.equal(r.results[0].text,'Example');assert.equal(r.results[0].artifacts[0].status,'draft');assert.equal(r.results[0].artifacts[0].officerId,'elena');assert.ok(r.results[0].artifacts[0].artifactId);assert.deepEqual(r.results[0].artifacts[0].data,p.data);
  const q=await invoke({...input,artifactMode:true},async()=>({text:JSON.stringify({answer:'Example',artifacts:[{...p,status:'approved'}]})}));assert.equal(q.results.length,0);assert.match(q.errors[0].message,/Invalid artifact proposal/);
+});
+
+test('adaptive artifact mode retains initial evidence gaps and validates final draft',async()=>{
+ const a=library.agents.get('daniel'),core=a.skills[0],cross=a.crossoverSkills.find(s=>s.id==='meddpicc-opportunity-assurance');
+ const p={schemaVersion:1,type:'decision',title:'Provisional forecast decision',body:'Do not commit without receipts',evidenceStatus:'unverified',sources:[]};
+ let n=0;const r=await invoke({...input,agentId:'daniel',skillMode:'adaptive',artifactMode:true},async x=>{
+  n++;if(n===1)return {text:JSON.stringify({skillIds:[core.id]})};
+  if(n===2)return {text:JSON.stringify({answer:'',expandSkillIds:[cross.id],missingEvidence:['Actual receipts unavailable'],artifacts:[]})};
+  assert.match(x.messages[1].content,/Actual receipts unavailable/);
+  return {text:JSON.stringify({answer:'Provisional only',expandSkillIds:[],missingEvidence:[],artifacts:[p]})};
+ });
+ assert.equal(r.calls,3);assert.equal(r.results.length,1);assert.deepEqual(r.results[0].missingEvidence,['Actual receipts unavailable']);assert.equal(r.results[0].artifacts[0].status,'draft');assert.equal(r.results[0].artifacts[0].officerId,'daniel');assert.equal(r.results[0].artifacts[0].body,p.body);
 });
