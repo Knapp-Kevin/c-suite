@@ -19,3 +19,10 @@ test('broker never records a denied source packet and limits aggregate and per-p
  for(let i=1;i<25;i++)b.record(b.task('topic'+i,'Strategy','daniel'));
  assert.ok(b.records().length<=12);assert.ok(b.receipt().lookups<=8);
 });
+
+test('broker enforces packet size and turn-level unique revision cap',()=>{
+ const rows=Array.from({length:30},(_,i)=>row('id'+i,'common topic '+i,'common '+i+' '+('x'.repeat(5000)))),empty={algorithm:'lexical-v1',records:[],matched:0,omitted:0};
+ const b=createContextBroker(empty,(q,o)=>selectKnowledge(rows,q,o),()=>{});
+ for(let i=0;i<8;i++){const packet=b.task('common topic '+(i*2),'Strategy','officer'+i);assert.ok(packet.records.length<=2);b.record(packet)}
+ assert.ok(b.records().length<=12);assert.equal(b.receipt().lookups,8);
+});

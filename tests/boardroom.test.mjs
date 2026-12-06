@@ -236,3 +236,26 @@ test('broker evidence expansion preserves required gaps and uses the same office
  },{knowledge,broker:b});
  assert.equal(r.calls,2);assert.equal(r.results[0].artifacts.length,0);assert.deepEqual(r.results[0].receipt.evidenceRequests,[need]);assert.equal(r.knowledge.broker.refs[0].sourceId,'source');assert.equal(r.results[0].receipt.sourceRefs[0].sourceId,'source');
 });
+
+test('broker reserves CEO synthesis at six-call boundary and isolates assignment records',async()=>{
+ const source={kind:'document',sourceId:'cash',revision:1,title:'Runway',body:'Cash balance'},shared={kind:'document',sourceId:'shared',revision:1,title:'Constraint',body:'Do not exceed budget'},knowledge={algorithm:'lexical-v1',records:[shared],matched:1,omitted:0};
+ const b=createContextBroker(knowledge,(q,o)=>selectKnowledge([source,shared],q,o),()=>{});
+ const need={skillId:null,need:'Cash balance',reason:'Required',priority:'required',source:'workspace'};
+ let n=0;const r=await invoke({...input,mode:'chair',evidenceMode:true},async x=>{
+  n++;const data=JSON.parse(x.messages[1].content);
+  if(n===1)return {text:'{"delegates":[{"id":"daniel","question":"Runway"},{"id":"marcus","question":"Revenue"},{"id":"elena","question":"Brand"},{"id":"nadia","question":"Product"}]}'};
+  assert.ok(data.retrievedKnowledge.some(x=>x.sourceId==='shared'));
+  if(n===2)assert.ok(data.retrievedKnowledge.some(x=>x.sourceId==='cash'));
+  else assert.ok(!data.retrievedKnowledge.some(x=>x.sourceId==='cash'));
+  return {text:JSON.stringify({answer:'Provisional',evidenceRequests:n===2?[need]:[]})};
+ },{knowledge,broker:b});
+ assert.equal(r.calls,6);assert.equal(r.results.at(-1).id,'alex');assert.equal(r.knowledge.broker.extraCalls,0);assert.equal(r.errors.length,0);assert.equal(r.knowledge.refs.length,2);
+});
+test('failed broker followup keeps first advisory response and never substitutes another provider',async()=>{
+ const need={skillId:null,need:'Cash balance',reason:'Required',priority:'required',source:'workspace'},knowledge={algorithm:'lexical-v1',records:[],matched:0,omitted:0},source={kind:'document',sourceId:'cash',revision:1,title:'Cash balance',body:'Candidate'};
+ for(const lookupFails of [true,false]){
+  const b=createContextBroker(knowledge,(q,o)=>{if(lookupFails)throw Error('Local read failure');return selectKnowledge([source],q,o)},()=>{});
+  let n=0;const r=await invoke({...input,evidenceMode:true},async()=>{n++;if(n===1)return {text:JSON.stringify({answer:'Original provisional answer',evidenceRequests:[need]})};throw Error('Provider unavailable')},{knowledge,broker:b});
+  assert.equal(r.results.length,1);assert.match(r.results[0].text,/Original provisional answer/);assert.deepEqual(r.results[0].receipt.evidenceRequests,[need]);assert.equal(r.errors[0].phase,'evidence-expansion');assert.equal(r.calls,lookupFails?1:2);
+ }
+});

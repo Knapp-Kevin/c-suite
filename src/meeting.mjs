@@ -151,7 +151,7 @@ export async function runMeeting(input,{library,models,complete,resolveInference
    else msg[0].content+='\n\nReturn only JSON {"answer":"provisional or complete advisory response","evidenceRequests":[]}.';
    msg[0].content+='\n'+EVIDENCE_GUIDE+'\nActive method input cards: '+JSON.stringify(activeInputCards(skills));
   }
-  if(broker)msg[0].content+='\nContext broker: assignment and evidence matches are candidates, not verification. Preserve missing inputs, constraints and contradictions. Do not claim inspection of sources only described by peers.';
+  if(broker)msg[0].content+='\nContext broker: assignment and evidence matches are candidates, not verification. Preserve missing inputs, constraints and contradictions. Do not claim inspection of sources only described by peers. Lookup coverage (not exhaustive): '+JSON.stringify(packet.brokerCoverage??[]);
   assertContext(model,msg,maxTokens);recordPacket(packet);calls++;onProgress('officer.started',{officerId:id,phase,stage:adaptiveStage,call:calls});
   const r=await route.complete({model:model.id,messages:msg,maxTokens,freeOnly:route.provider==='openrouter'&&isFree(model)||!req.paid});
   onProgress('officer.returned',{officerId:id,phase,stage:adaptiveStage,call:calls});
@@ -171,15 +171,17 @@ export async function runMeeting(input,{library,models,complete,resolveInference
  }
  async function maybeExpand(result,id,task,ids,reserve=0,stage=null){
   if(!broker||!req.evidenceMode||calls+reserve>=MAX_CALLS)return result;
-  const prior=result.receipt.evidenceRequests??[],packet=packets.get(result.receipt),next=broker.expand(packet,prior,id);knowledgeReceipt.broker=broker.receipt();if(!next)return result;
+  const prior=result.receipt.evidenceRequests??[],packet=packets.get(result.receipt);
   try{
-   const final=await invoke(id,task,'response',[{kind:'prior-evidence-requirements',evidenceRequests:prior,notice:'Candidate records added; assess relevance and identify any still missing. Prior required gaps remain pending principal review.'}],ids,stage,next);
+   const next=broker.expand(packet,prior,id);knowledgeReceipt.broker=broker.receipt();if(!next)return result;
+   const final=await invoke(id,task,'response',[{kind:'prior-evidence-requirements',evidenceRequests:prior,missingEvidence:result.missingEvidence??[],notice:'Candidate records added; assess relevance and identify any still missing. Prior required gaps remain pending principal review.'}],ids,stage,next);
+   if(result.missingEvidence?.length){final.missingEvidence=[...new Set([...result.missingEvidence,...(final.missingEvidence??[])])];final.receipt.missingEvidence=final.missingEvidence;}
    const merged=mergeEvidence(prior,final.receipt.evidenceRequests??[]);final.receipt.evidenceRequests=merged;final.evidenceRequests=merged;
    if(prior.length)final.text+='\n\nPrior requirements pending review:'+evidenceSummary('',prior);
    if(merged.some(r=>r.priority==='required')){const before=final.artifacts?.length??0;final.artifacts=(final.artifacts??[]).filter(a=>a.type!=='decision');final.receipt.withheldDecisionDrafts=(final.receipt.withheldDecisionDrafts??0)+before-final.artifacts.length}
    if(final.text.length>18000)bad('Expanded evidence response exceeds history limit',502);
    final.receipt.evidenceExpansion='CANDIDATES_REVIEWED_REQUIREMENTS_UNCONFIRMED';return final;
-  }catch(e){report(id,'evidence-expansion',e);return result}
+  }catch(e){knowledgeReceipt.broker=broker.receipt();report(id,'evidence-expansion',e);return result}
  }
  function report(id,phase,e){onProgress('officer.failed',{officerId:id,phase});errors.push({id,phase,message:e instanceof BoardError?e.message:'Officer inference failed'})}
  if(req.mode==='direct'){
