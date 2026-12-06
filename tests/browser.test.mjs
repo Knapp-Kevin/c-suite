@@ -285,3 +285,31 @@ test('late stop acknowledgement cannot alter another consultation',async()=>{
   assert.equal($('meetingProgress').textContent,'New turn progress');assert.equal($('error').textContent,'');assert.equal(stopped(),false);
  }
 });
+
+test('source revision history and exports remain in the active organization',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]};
+ const records=['A','B'].map(name=>({organization:{id:'org-'+name,name:'Same',context:name+' facts',revision:1},artifacts:[],decisions:[],knowledge:[{id:'same-source',title:'Revenue',body:name+' confidential source',revision:1,active:true}]}));
+ const calls=[];let allowed=true;
+ const fetch=async(path,options)=>{
+  if(path==='/api/config')return {ok:true,json:async()=>({agents:[],hasKey:false})};
+  const command=JSON.parse(options.body);calls.push(command);const record=records.find(r=>r.organization.id===command.organizationId);
+  if(command.action==='knowledgeHistory')return {ok:true,json:async()=>({versions:[{...record.knowledge[0],body:record.organization.id+' archived content',active:false,archivedAt:'2026-12-05'}]})};
+  if(command.action==='reviseKnowledge'){record.knowledge[0]={...record.knowledge[0],title:command.title,body:command.body,revision:2}}
+  return {ok:true,json:async()=>JSON.parse(JSON.stringify(record))};
+ };
+ const AF=Object.getPrototypeOf(async function(){}).constructor,{state,exportTranscript}=await new AF('document','fetch','confirm',source+'\nreturn {state,exportTranscript};')(document,fetch,()=>allowed);
+ const descendants=e=>[e,...e.children.flatMap(descendants)],open=async id=>{$('savedWorkspaces').value=id;await $('openWorkspace').onclick()};
+ await open('org-A');assert.equal(state.knowledge[0].body,'A confidential source');
+ const card=$('knowledgeList').children[0],nodes=descendants(card),load=nodes.find(x=>x.textContent==='Load source versions'),save=nodes.find(x=>x.textContent==='Save source revision');
+ await load.onclick();assert.ok(descendants(card).some(x=>x.textContent==='org-A archived content'));
+ assert.ok(exportTranscript().includes('A confidential source'));assert.ok(!exportTranscript().includes('B confidential source'));
+ const editor=nodes.find(x=>x.tag==='textarea');editor.value='A revised source';allowed=false;await save.onclick();assert.equal(calls.filter(x=>x.action==='reviseKnowledge').length,0);
+ allowed=true;state.history=[{kind:'user',text:'A earlier conversation'}];state.meetingId='meeting-A';state.turn=1;$('providerConsent').checked=true;await save.onclick();
+ assert.deepEqual(calls.at(-1),{action:'reviseKnowledge',organizationId:'org-A',contextRevision:1,sourceId:'same-source',revision:1,title:'Revenue',body:'A revised source'});
+ assert.equal(state.knowledge[0].revision,2);assert.deepEqual(state.history,[]);assert.equal(state.meetingId,null);assert.equal($('providerConsent').checked,false);
+ await open('org-B');assert.equal(state.knowledge[0].body,'B confidential source');assert.equal(state.knowledge[0].revision,1);
+ const before=calls.length;await load.onclick();await save.onclick();assert.equal(calls.length,before);
+ assert.ok(!descendants($('knowledgeList')).some(x=>x.textContent.includes('org-A archived content')));
+ const exported=exportTranscript();assert.ok(exported.includes('B confidential source'));assert.ok(!exported.includes('A revised source'));assert.ok(!exported.includes('A confidential source'));assert.ok(!exported.includes('A earlier conversation'));
+});
