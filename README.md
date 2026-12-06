@@ -167,3 +167,7 @@ The nine fictional portraits retain their recorded [source and content identitie
 ### Developer type checks
 
 The runtime remains dependency-free. For development, the initial strict TypeScript boundary checks five existing JavaScript modules and shared contracts with TypeScript 5.8.3. Install the pinned compiler locally with `npm install --no-save --package-lock=false typescript@5.8.3`, or set `C_SUITE_TSC_JS` to that installed compiler entrypoint. Run `npm run check:types` or `npm run check:all`. No JavaScript is emitted. See [type foundation qualification](docs/qualification/typescript-foundation.md).
+
+### Consolidated offline qualification
+
+From a clean checkout, run `npm run qualify:w1` to collect exact-commit native, type and optional Chromium browser evidence. See [offline qualification runner](docs/qualification/offline-runner.md) for optional Python/Playwright setup, receipt interpretation and remaining live/independent gates. The runner cannot approve a release or silently convert a blocked gate to a pass.

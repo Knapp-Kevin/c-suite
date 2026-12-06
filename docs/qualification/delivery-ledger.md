@@ -35,3 +35,7 @@ Snapshot: 2026-12-06, qualification source `f99611f50afd7b16ef96fc4ce95b278fe907
 3. Obtain #18 W1 disposition without conflating later lanes with W1 readiness. Then advance #12–#15 in staged order; #16 and #17 remain optional until their own conditions are met. Do not close optional scope as delivered without implementation and qualification or an explicit owner-approved disposition.
 
 The full private repository checkout and actual browser/live-provider evidence are not available in the current connector fixture environment. A native isolated module pass is not a full-checkout pass. No inferred independent review or release approval.
+
+## Qualification execution consolidation
+
+The offline runner now consolidates source-bound native/type/browser evidence for #4/#6/#7/#18. No issue closure follows from installing the harness. Actual browser remains blocked by administrator navigation policy; live #10/#11 and independent reviews remain open. See [offline runner](offline-runner.md).

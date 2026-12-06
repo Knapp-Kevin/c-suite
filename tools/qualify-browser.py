@@ -1,0 +1,109 @@
+"""Offline browser acceptance against the actual application and disposable SQLite data."""
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+try:
+    from playwright.sync_api import sync_playwright, expect, Error
+except ImportError:
+    print('BLOCKED: install Python Playwright and a supported Chromium browser')
+    sys.exit(77)
+
+ROOT = Path(__file__).resolve().parent.parent
+NODE = os.environ.get('C_SUITE_NODE', 'node')
+SEED = """import {WorkspaceStore} from './src/workspace-store.mjs';
+import {randomUUID} from 'node:crypto';
+const s=new WorkspaceStore(process.env.C_SUITE_DB_PATH);
+try{const a=s.create('Same fixture name','Fictional A').organization,b=s.create('Same fixture name','Fictional B').organization;
+for(const [org,tag] of [[a,'A'],[b,'B']]){
+ s.addKnowledge(org.id,1,'Fixture source',tag+' private fixture');
+ const base={schemaVersion:1,officerId:'daniel',revision:1,status:'draft',evidenceStatus:'hypothetical',sources:[]};
+ const items=[{...base,artifactId:randomUUID(),type:'document',title:'Fixture document',body:tag+' document'},{...base,artifactId:randomUUID(),type:'decision',title:'Fixture decision',body:tag+' decision'},{...base,artifactId:randomUUID(),type:'chart',title:'Fixture chart',chartType:'bar',unit:'units',data:[{label:'Zero',value:0},{label:'Missing',value:null},{label:'Three',value:3}]}];
+ const c=s.meetingContext(org.id,1,null,0);s.save(org.id,1,items,new Set(['daniel']),[],{context:c,message:'Fictional consultation',result:{results:[{id:'daniel',text:tag+' historical response'}],errors:[],receipts:[]}});
+ if(tag==='A')a.meetingId=c.meetingId;
+}console.log(JSON.stringify({a,b}));}finally{s.close()}
+"""
+
+def main():
+    with tempfile.TemporaryDirectory(prefix='csuite-w1-browser-') as tmp:
+        env = {k:v for k,v in os.environ.items() if k not in ('NODE_OPTIONS','NODE_PATH')}
+        env.update(OPENROUTER_API_KEY='', OPENAI_API_KEY='', ANTHROPIC_API_KEY='', ALLOW_PAID_MODELS='0', C_SUITE_DB_PATH=str(Path(tmp)/'fixture.sqlite'))
+        seed = subprocess.run([NODE,'--input-type=module','-e',SEED],cwd=ROOT,env=env,capture_output=True,text=True,check=True,timeout=15)
+        a,b = (lambda x:(x['a'],x['b']))(json.loads(seed.stdout))
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
+        origin=f'http://127.0.0.1:{port}'; env['PORT']=str(port)
+        with open(Path(tmp)/'server.log','w+',encoding='utf-8') as log:
+            child=subprocess.Popen([NODE,'src/server.mjs'],cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT)
+            try:
+                for _ in range(100):
+                    if child.poll() is not None: raise RuntimeError('Server exited during startup')
+                    try:
+                        with urllib.request.urlopen(origin+'/api/config',timeout=1) as response:
+                            config=json.load(response); break
+                    except OSError: time.sleep(.05)
+                else: raise RuntimeError('Server did not become ready')
+                with sync_playwright() as p:
+                    options={'headless':True}
+                    if os.environ.get('C_SUITE_CHROMIUM'): options['executable_path']=os.environ['C_SUITE_CHROMIUM']
+                    try: browser=p.chromium.launch(**options)
+                    except Error as exc:
+                        if "Executable doesn't exist" in str(exc): print('BLOCKED: Chromium executable unavailable'); return 77
+                        raise
+                    try:
+                        page=browser.new_page(viewport={'width':1280,'height':900},accept_downloads=True)
+                        page.set_default_timeout(5000)
+                        errors=[]; external=[]
+                        page.on('pageerror',lambda e:errors.append(str(e)))
+                        page.on('dialog',lambda dialog:dialog.accept())
+                        def route_request(route):
+                            if route.request.url.startswith(origin+'/'): route.continue_()
+                            else: external.append(route.request.url); route.abort()
+                        page.route('**/*',route_request)
+                        try: page.goto(origin,wait_until='load')
+                        except Error as exc:
+                            if 'ERR_BLOCKED_BY_ADMINISTRATOR' in str(exc): print('BLOCKED: browser administrator policy prevents local navigation'); return 77
+                            raise
+                        assert len(config['agents'])==9 and config['allowPaid'] is False and config['hasKey'] is False
+                        expect(page.locator('#view-organization')).to_be_visible()
+                        expect(page.locator('#send')).to_be_disabled()
+                        page.locator('#nav-consult').focus(); page.keyboard.press('Tab'); expect(page.locator('#nav-artifacts')).to_be_focused()
+                        page.keyboard.press('Enter'); expect(page.locator('#view-artifacts')).to_be_visible()
+                        for width,height in [(1280,900),(390,844)]:
+                            page.set_viewport_size({'width':width,'height':height})
+                            for view in ['consult','artifacts','knowledge','archive','organization','settings']:
+                                page.locator('#nav-'+view).click(); expect(page.locator('#view-'+view)).to_be_visible(); expect(page.locator('#nav-'+view)).to_have_attribute('aria-pressed','true')
+                                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2'),f'Horizontal overflow in {view} at {width}px'
+                        page.set_viewport_size({'width':1280,'height':900})
+                        def open_workspace(org):
+                            page.locator('#nav-organization').click(); page.locator('#listWorkspaces').click(); page.locator('#savedWorkspaces').select_option(org['id']); page.locator('#openWorkspace').click(); expect(page.locator('#view-consult')).to_be_visible()
+                            expect(page.locator('#context')).to_have_value(org['context'])
+                        open_workspace(a); expect(page.locator('#send')).to_be_disabled(); page.locator('#nav-artifacts').click()
+                        doc=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture document',exact=True))
+                        doc.locator('summary').click(); doc.locator('textarea').fill('A revised document'); page.locator('#artifactSearch').fill('not present'); page.locator('#clearArtifactFilters').click(); expect(doc.locator('textarea')).to_have_value('A revised document')
+                        doc.get_by_role('button',name='Save principal revision').click(); expect(doc.locator('pre').first).to_have_text('A revised document')
+                        decision=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture decision',exact=True))
+                        decision.locator('summary').click(); decision.locator('textarea').fill('A revised decision'); decision.get_by_role('button',name='Approve decision').click(); expect(page.locator('#error')).to_contain_text('Save or discard')
+                        decision.get_by_role('button',name='Save principal revision').click(); expect(decision.locator('pre').first).to_have_text('A revised decision'); decision.get_by_role('button',name='Approve decision').click(); expect(page.locator('#countApproved')).to_have_text('1')
+                        chart=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture chart',exact=True)); expect(chart.get_by_role('table')).to_be_visible(); expect(chart.get_by_role('cell',name='0',exact=True)).to_be_visible(); expect(chart.get_by_role('cell',name='Missing',exact=True).last).to_be_visible()
+                        page.locator('#nav-archive').click(); page.locator('#listMeetings').click(); page.locator('#meetingArchive').select_option(a['meetingId']); page.locator('#openMeetingArchive').click(); expect(page.locator('#archiveView')).to_contain_text('A historical response')
+                        page.locator('#nav-consult').click()
+                        with page.expect_download() as downloaded: page.locator('#export').click()
+                        data=json.loads(Path(downloaded.value.path()).read_text(encoding='utf-8')); assert any(x.get('body')=='A revised decision' and x.get('status')=='principal-approved' for x in data['artifacts']); assert 'B private fixture' not in json.dumps(data)
+                        open_workspace(b); page.locator('#nav-knowledge').click(); expect(page.locator('#knowledgeList')).to_contain_text('B private fixture'); expect(page.locator('#knowledgeList')).not_to_contain_text('A private fixture'); assert not errors,errors; assert not external,external
+                        print(json.dumps({'status':'PASS','browser':browser.version,'viewports':[[1280,900],[390,844]],'scope':'offline actual UI; no inference, assistive technology or release approval'}))
+                        return 0
+                    finally: browser.close()
+            finally:
+                child.terminate()
+                try: child.wait(timeout=5)
+                except subprocess.TimeoutExpired: child.kill(); child.wait(timeout=5)
+                log.seek(0); print(log.read(),file=sys.stderr)
+
+if __name__=='__main__': sys.exit(main())
