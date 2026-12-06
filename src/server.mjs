@@ -56,7 +56,7 @@ const server=createServer(async(req,res)=>{
      // Mandatory support is never silently displaced by relevance ranking.
      const support=selected.records,chars=support.reduce((n,r)=>n+JSON.stringify(r).length,0);
      if(chars>12000)throw new StoreError('Reassessment supporting records exceed initial context budget; review the supporting sources',409);
-     const other=support.length===4||chars===12000?{records:[],matched:0,omitted:0}:db.retrieve(saved.id,saved.revision,input.message,{exclude:reassessment.sourceRefs,maxRecords:4-support.length,maxChars:12000-chars});
+     const other=db.retrieve(saved.id,saved.revision,input.message,{exclude:reassessment.sourceRefs,maxRecords:4-support.length,maxChars:12000-chars});
      knowledge={algorithm:'lexical-v1',records:[...support,...other.records],matched:support.length+other.matched,omitted:other.omitted};
     }
     if(saved&&!db.refsCurrent(saved.id,db.mergeRefs(meetingContext.refs,knowledge.records)))throw new StoreError('Meeting source lineage is stale or exceeds its validation budget; start a new meeting',409);

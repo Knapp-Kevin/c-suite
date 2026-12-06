@@ -206,3 +206,15 @@ test('officer model assignments require explicit sharing consent and are include
  $('prompt').value='Assess strategy';$('evidenceMode').checked=true;$('primerMode').checked=true;await $('form').onsubmit({preventDefault(){}});
  const request=JSON.parse(calls.find(c=>c.path==='/api/meeting').options.body);assert.deepEqual(request.officerInference,{alex:{provider:'anthropic',model:paid.id}});assert.equal(request.allowProviderSharing,true);assert.equal(request.evidenceMode,true);assert.equal(request.primerMode,true);assert.equal($('providerConsent').checked,false);
 });
+
+test('evidence register prepares a visible exact reassessment without inference',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const organization={id:'org-a',name:'A',context:'Facts',revision:1},r={id:'requirement-a',organizationId:'org-a',officerId:'daniel',meetingId:'meeting-a',turnOrdinal:1,revision:2,status:'principal-accepted',originCurrent:true,skillPin:null,request:{need:'Cash balance',reason:'Allocation',priority:'required',source:'workspace'},history:[{revision:2,action:'accepted',note:'Review',sourceRefs:[]}]},calls=[];
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]};
+ const fetch=async(path,options)=>{calls.push(path);return {ok:true,json:async()=>path==='/api/config'?{agents:[{id:'daniel',name:'Daniel',skills:[],version:'1'}],hasKey:false}:{organization,artifacts:[],decisions:[],knowledge:[],evidenceRequirements:[r]}}};
+ const AF=Object.getPrototypeOf(async function(){}).constructor;const {state}=await new AF('document','fetch','confirm',source+'\nreturn {state};')(document,fetch,()=>true);
+ $('savedWorkspaces').value=organization.id;await $('openWorkspace').onclick();assert.equal(state.evidenceRequirements.length,1);assert.match($('evidenceCount').textContent,/1 recorded/);
+ const prepare=$('evidenceList').children[0].children.find(x=>x.textContent==='Prepare reassessment');await prepare.onclick();
+ assert.deepEqual(state.reassessment,{id:r.id,revision:2});assert.equal(state.selected,'daniel');assert.equal($('mode').value,'direct');assert.equal($('includeKnowledge').checked,true);assert.equal($('evidenceMode').checked,true);assert.match($('reassessmentLabel').textContent,/Cash balance/);assert.equal(state.view,'consult');assert.deepEqual(calls,['/api/config','/api/workspace']);
+ $('clearReassessment').onclick();assert.equal(state.reassessment,null);assert.equal($('clearReassessment').hidden,true);
+});

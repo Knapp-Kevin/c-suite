@@ -200,6 +200,7 @@ test('authoritative reassessment pins accepted support and blocks stale draft ap
  req=s.disposeEvidence(a.id,req.id,1,1,'accepted','Supporting evidence',[{kind:'document',sourceId:source.id,revision:1}]).evidenceRequirements[0];
  assert.throws(()=>s.reassessment(a.id,1,pick,'daniel'),/changed/);
  const selected=s.reassessment(a.id,1,{id:req.id,revision:2},'daniel');assert.equal(selected.records[0].body,'Cash evidence');assert.equal(selected.requirement.status,'principal-accepted');
+ assert.throws(()=>s.save(a.id,1,[draft('No support')],officers,[],{context:next,message:'Reassess',result:{...result,reassessment:selected.requirement}}),/support not included/);
  const saved=s.save(a.id,1,[draft('Reassessed')],officers,selected.records,{context:next,message:'Reassess',result:{...result,reassessment:selected.requirement}})[0];assert.equal(saved.sourceRefs[0].sourceId,source.id);
  s.disposeEvidence(a.id,req.id,2,1,'reopened','More review',[]);assert.equal(s.open(a.id).artifacts[0].approvalBlocked,true);assert.throws(()=>s.decide(a.id,sharedId,1,'principal-approved'),/stale/);
  }finally{s.close()}

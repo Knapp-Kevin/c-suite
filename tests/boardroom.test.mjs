@@ -259,3 +259,10 @@ test('failed broker followup keeps first advisory response and never substitutes
   assert.equal(r.results.length,1);assert.match(r.results[0].text,/Original provisional answer/);assert.deepEqual(r.results[0].receipt.evidenceRequests,[need]);assert.equal(r.errors[0].phase,'evidence-expansion');assert.equal(r.calls,lookupFails?1:2);
  }
 });
+
+test('selected unresolved evidence withholds decision even if model reports no new gaps',async()=>{
+ const reassessment={id:'r',revision:1,officerId:'daniel',status:'pending',request:{need:'Cash',reason:'Allocation',priority:'required',source:'workspace'}};
+ const decision={schemaVersion:1,type:'decision',title:'Allocation',body:'Draft',evidenceStatus:'unverified',sources:[]};
+ const r=await invoke({...input,agentId:'daniel',artifactMode:true,evidenceMode:true},async x=>{assert.match(x.messages[1].content,/selected-evidence-reassessment/);return {text:JSON.stringify({answer:'Review',artifacts:[decision],evidenceRequests:[]})}},{reassessment});
+ assert.equal(r.results[0].artifacts.length,0);assert.equal(r.receipts[0].withheldDecisionDrafts,1);assert.equal(r.receipts[0].reassessment.id,'r');
+});

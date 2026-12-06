@@ -117,7 +117,7 @@ export class WorkspaceStore{
    if(c){if(c.expectedTurn===0){id(c.meetingId);if(c.history.length||c.refs.length)bad('New meeting has prior context',409);this.db.prepare('INSERT INTO meeting_sessions VALUES(?,?,?,0,?,?)').run(o.id,c.meetingId,o.revision,'[]','[]')}else{const actual=this.meetingContext(o.id,o.revision,c.meetingId,c.expectedTurn);if(JSON.stringify(actual.history)!==JSON.stringify(c.history)||JSON.stringify(actual.refs)!==JSON.stringify(c.refs))bad('Meeting context changed',409);c=actual}}
    const refs=c?this.mergeRefs(c.refs,records):preliminaryRefs;
    if(!this.refsCurrent(o.id,refs))bad('Knowledge changed; regenerate drafts',409);
-   if(turn?.result?.reassessment){const r=turn.result.reassessment,current=this.reassessment(o.id,o.revision,{id:r.id,revision:r.revision},r.officerId).requirement;if(JSON.stringify(current)!==JSON.stringify(r))bad('Reassessment requirement changed',409);if(r.request.priority==='required'&&r.status!=='principal-accepted'&&prepared.some(a=>a.proposal.type==='decision'))bad('Unresolved selected evidence requirement',409);}
+   if(turn?.result?.reassessment){const r=turn.result.reassessment,current=this.reassessment(o.id,o.revision,{id:r.id,revision:r.revision},r.officerId).requirement;if(JSON.stringify(current)!==JSON.stringify(r))bad('Reassessment requirement changed',409);if(!r.sourceRefs.every(ref=>records.some(x=>x.kind===ref.kind&&x.sourceId===ref.sourceId&&x.revision===ref.revision)))bad('Reassessment support not included in current packet',409);if(r.request.priority==='required'&&r.status!=='principal-accepted'&&prepared.some(a=>a.proposal.type==='decision'))bad('Unresolved selected evidence requirement',409);}
    const insert=this.db.prepare("INSERT INTO artifacts(org_id,id,officer_id,kind,payload,revision,status,created_at,updated_at,context_revision,source_refs,meeting_id,turn_ordinal) VALUES(?,?,?,?,?,1,'draft',?,?,?,?,?,?)");
    for(const a of prepared)insert.run(o.id,a.artifactId,a.officerId,a.proposal.type,JSON.stringify(a.proposal),now,now,o.revision,JSON.stringify(refs),turn?.context.meetingId??null,turn?turn.context.expectedTurn+1:null);
    if(turn){const ordinal=c.expectedTurn+1,history=[...c.history,{kind:'user',text:turn.message},...turn.result.results.map(x=>({kind:'officer',agentId:x.id,text:x.text}))];
@@ -211,10 +211,10 @@ export class WorkspaceStore{
    }
   }
  }
- evidenceRegister(orgId){
-  const o=this.org(orgId);
-  const rows=this.db.prepare('SELECT * FROM evidence_requirements WHERE org_id=? ORDER BY created_at,id').all(o.id);
-  const events=this.db.prepare('SELECT * FROM evidence_dispositions WHERE org_id=? ORDER BY requirement_id,revision').all(o.id),byId=new Map();
+ evidenceRegister(orgId,requirementId=null){
+  const o=this.org(orgId),specific=requirementId!==null,args=specific?[o.id,id(requirementId)]:[o.id];
+  const rows=this.db.prepare('SELECT * FROM evidence_requirements WHERE org_id=?'+(specific?' AND id=?':'')+' ORDER BY created_at,id').all(...args);
+  const events=this.db.prepare('SELECT * FROM evidence_dispositions WHERE org_id=?'+(specific?' AND requirement_id=?':'')+' ORDER BY requirement_id,revision').all(...args),byId=new Map();
   for(const e of events){const list=byId.get(e.requirement_id)??[];list.push({revision:e.revision,action:e.action,contextRevision:e.context_revision,note:e.note,sourceRefs:JSON.parse(e.source_refs),at:e.at});byId.set(e.requirement_id,list)}
   return rows.map(r=>{
    const history=byId.get(r.id)??[],last=history.at(-1),originRefs=JSON.parse(r.origin_refs);
@@ -225,7 +225,7 @@ export class WorkspaceStore{
  }
  reassessment(orgId,contextRevision,selection,officerId){
   keys(selection,['id','revision']);id(selection.id);rev(selection.revision);
-  const o=this.assertRevision(orgId,contextRevision),r=this.evidenceRegister(o.id).find(x=>x.id===selection.id);
+  const o=this.assertRevision(orgId,contextRevision),r=this.evidenceRegister(o.id,selection.id)[0];
   if(!r||r.revision!==selection.revision||r.officerId!==officerId)bad('Reassessment requirement missing, changed or assigned to another officer',409);
   const accepted=r.status==='principal-accepted',last=r.history.at(-1),refs=accepted?last.sourceRefs:[];
   const records=refs.map(ref=>{
@@ -239,7 +239,7 @@ export class WorkspaceStore{
  reassessmentCurrent(orgId,meetingId,ordinal){
   if(!meetingId||!ordinal)return true;
   const row=this.db.prepare('SELECT payload FROM meeting_turns WHERE org_id=? AND meeting_id=? AND ordinal=?').get(orgId,meetingId,ordinal);
-  const previous=row?JSON.parse(row.payload).reassessment:null;if(!previous)return true;
+  if(!row)return false;const previous=JSON.parse(row.payload).reassessment;if(!previous)return true;
   try{const {requirement}=this.reassessment(orgId,previous.contextRevision,{id:previous.id,revision:previous.revision},previous.officerId);return requirement.status===previous.status&&(requirement.request.priority!=='required'||requirement.status==='principal-accepted')}catch{return false}
  }
  disposeEvidence(orgId,requirementId,revision,contextRevision,action,note,sourceRefs){
@@ -251,7 +251,7 @@ export class WorkspaceStore{
   return this.tx(()=>{const o=this.assertRevision(orgId,contextRevision),row=this.db.prepare('SELECT revision FROM evidence_requirements WHERE org_id=? AND id=?').get(o.id,requirementId);
    if(!row||row.revision!==revision)bad('Evidence requirement missing or changed',409);
    if(!this.refsCurrent(o.id,sourceRefs))bad('Evidence source missing, revoked or changed',409);
-   const current=this.evidenceRegister(o.id).find(x=>x.id===requirementId);
+   const current=this.evidenceRegister(o.id,requirementId)[0];
    if(action==='reopened'&&current.status==='pending'||action!=='reopened'&&!['pending','review-required'].includes(current.status))bad('Evidence disposition requires reopening or fresh review',409);
    this.db.prepare('INSERT INTO evidence_dispositions VALUES(?,?,?,?,?,?,?,?)').run(o.id,requirementId,revision+1,action,o.revision,note,JSON.stringify(sourceRefs),new Date().toISOString());
    this.db.prepare('UPDATE evidence_requirements SET revision=revision+1 WHERE org_id=? AND id=?').run(o.id,requirementId);
