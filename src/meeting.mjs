@@ -154,7 +154,7 @@ export async function runMeeting(input,{library,models,complete,resolveInference
   if(!r||typeof r.text!=='string'||!r.text.trim()||r.text.length>18000)bad('Invalid inference response',502);
   const rec={...receipt(a,prefs,skills),skillSelection:adaptiveStage?'adaptive-'+adaptiveStage:req.skillMode==='indexed'?(ids===undefined?'indexed-core':'indexed-selected'):ids===undefined?'full-stack':req.mode==='direct'?'principal-selected':'ceo-selected',promptBytes:msg.reduce((n,x)=>n+Buffer.byteLength(x.content),0),phase,context:msg.contextReceipt,provider:route.provider,requestedModel:model.id,actualModel:r.model??'unknown',usage:r.usage??null,finishReason:r.finishReason??'unknown'};
   let raw=r.text,requests=[];if(req.evidenceMode&&phase!=='plan'){try{const e=splitEvidence(raw,skills);raw=e.raw;requests=e.requests;rec.evidenceRequests=requests}catch{receipts.push(rec);bad('Invalid evidence request',502)}}
-  const finalize=(answer,proposals)=>{const blocked=requests.some(x=>x.priority==='required');const filtered=blocked?proposals.filter(x=>x.type!=='decision'):proposals;rec.withheldDecisionDrafts=proposals.length-filtered.length;return {text:evidenceSummary(answer,requests),artifacts:materialize(id,filtered)}};
+  const finalize=(answer,proposals)=>{const blocked=requests.some(x=>x.priority==='required');const filtered=blocked?proposals.filter(x=>x.type!=='decision'):proposals;rec.withheldDecisionDrafts=proposals.length-filtered.length;const text=evidenceSummary(answer,requests);if(text.length>18000)bad('Evidence response exceeds history limit',502);return {text,artifacts:materialize(id,filtered)}};
   if(adaptiveStage){
    rec.adaptiveStatus='INVALID';receipts.push(rec);
    const parsed=parseAdaptiveReply(raw,a,skills,adaptiveStage==='initial',req.artifactMode);
@@ -187,6 +187,7 @@ export async function runMeeting(input,{library,models,complete,resolveInference
      const final=await invoke(req.agentId,req.message,'response',[{kind:'prior-adaptive-evidence-gaps',missingEvidence:first.missingEvidence,evidenceRequests:first.evidenceRequests??[]}],expanded,'final');
      final.missingEvidence=[...new Set([...first.missingEvidence,...final.missingEvidence])];final.receipt.missingEvidence=final.missingEvidence;
      if(req.evidenceMode){const merged=mergeEvidence(first.evidenceRequests??[],final.evidenceRequests??[]);final.evidenceRequests=merged;final.receipt.evidenceRequests=merged;if(first.evidenceRequests?.length)final.text+='\n\nPrior unresolved requirements:\n'+evidenceSummary('',first.evidenceRequests);if(merged.some(x=>x.priority==='required')){const before=final.artifacts.length;final.artifacts=final.artifacts.filter(a=>a.type!=='decision');final.receipt.withheldDecisionDrafts+=before-final.artifacts.length}}
+     if(final.text.length>18000)bad('Expanded evidence response exceeds history limit',502);
      results.push(final);
     }else results.push(first);
    }else results.push(await invoke(req.agentId,req.message,'response',[],ids));
@@ -196,6 +197,19 @@ export async function runMeeting(input,{library,models,complete,resolveInference
  let delegates=req.participants.map(id=>({id,question:req.message}));
  if(req.mode==='chair'){try{plan=parsePlan((await invoke('alex',req.message,'plan')).text,library);delegates=plan}catch(e){report('alex','plan',e);return {results,errors,calls,receipts,plan,knowledge:knowledgeReceipt}}}
  for(const d of delegates){try{results.push(await invoke(d.id,d.question,'response',[],d.skillIds))}catch(e){report(d.id,'response',e)}}
- try{results.push(await invoke('alex',req.message,'synthesis',[...results.map(x=>({id:x.id,question:x.assignment,text:x.text,...(req.artifactMode?{artifacts:x.artifacts??[]}: {})})),...errors.map(x=>({id:x.id,question:delegates.find(d=>d.id===x.id)?.question??req.message,error:x.message}))]));if(req.evidenceMode){const synthesis=results.at(-1),required=results.slice(0,-1).flatMap(x=>(x.receipt?.evidenceRequests??[]).filter(r=>r.priority==='required').map(r=>({...r,officerId:x.id})));if(required.length){const before=synthesis.artifacts?.length??0;synthesis.artifacts=(synthesis.artifacts??[]).filter(a=>a.type!=='decision');synthesis.receipt.withheldDecisionDrafts=(synthesis.receipt.withheldDecisionDrafts??0)+before-synthesis.artifacts.length;synthesis.receipt.inheritedRequiredEvidence=required;synthesis.text+='\n\nUnresolved specialist evidence requirements: '+required.map(r=>r.officerId+': '+r.need).join('; ')}}}catch(e){report('alex','synthesis',e)}
+ try{
+  const synthesis=await invoke('alex',req.message,'synthesis',[...results.map(x=>({id:x.id,question:x.assignment,text:x.text,...(req.artifactMode?{artifacts:x.artifacts??[]}: {})})),...errors.map(x=>({id:x.id,question:delegates.find(d=>d.id===x.id)?.question??req.message,error:x.message}))]);
+  if(req.evidenceMode){
+   const required=results.flatMap(x=>(x.receipt?.evidenceRequests??[]).filter(r=>r.priority==='required').map(r=>({...r,officerId:x.id})));
+   if(required.length||errors.length){
+    const before=synthesis.artifacts?.length??0;synthesis.artifacts=(synthesis.artifacts??[]).filter(a=>a.type!=='decision');synthesis.receipt.withheldDecisionDrafts=(synthesis.receipt.withheldDecisionDrafts??0)+before-synthesis.artifacts.length;synthesis.receipt.inheritedRequiredEvidence=required;synthesis.receipt.incompleteSpecialists=errors.map(x=>x.id);
+    if(required.length)synthesis.text+='\n\nUnresolved specialist evidence requirements: '+required.map(r=>r.officerId+': '+r.need).join('; ');
+    if(errors.length)synthesis.text+='\n\nMissing specialist responses: '+errors.map(x=>x.id).join(', ');
+   }
+   if(synthesis.text.length>18000)bad('Synthesis evidence response exceeds history limit',502);
+  }
+  results.push(synthesis);
+ }catch(e){report('alex','synthesis',e)}
+
  return {results,errors,calls,receipts,plan,knowledge:knowledgeReceipt};
 }

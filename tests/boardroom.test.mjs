@@ -202,3 +202,25 @@ test('skill evidence requirements withhold unsupported decision drafts and survi
  assert.equal(r.results.length,1);assert.equal(r.results[0].artifacts.length,0);assert.equal(r.receipts[0].withheldDecisionDrafts,1);assert.deepEqual(r.receipts[0].evidenceRequests,[need]);assert.match(r.results[0].text,/Audience baseline/);
  const invalid=await invoke({...input,evidenceMode:true},async()=>({text:JSON.stringify({answer:'Draft',evidenceRequests:[{...need,skillId:'unknown'}]})}));assert.equal(invalid.results.length,0);assert.match(invalid.errors[0].message,/Invalid evidence request/);
 });
+
+test('required evidence survives adaptive skill expansion without a decision draft',async()=>{
+ const a=library.agents.get('elena'),core=a.skills[0],cross=a.crossoverSkills[0],need={skillId:core.id,need:'Verified customer feedback',reason:'Positioning depends on it',priority:'required',source:'workspace'},decision={schemaVersion:1,type:'decision',title:'Decision',body:'Draft',evidenceStatus:'unverified',sources:[]};
+ let n=0;const r=await invoke({...input,skillMode:'adaptive',evidenceMode:true,artifactMode:true},async x=>{
+  n++;if(n===1)return {text:JSON.stringify({skillIds:[core.id]})};
+  assert.match(x.messages[0].content,/"artifacts":\[\],"evidenceRequests":\[\]/);
+  if(n===2)return {text:JSON.stringify({answer:'',expandSkillIds:[cross.id],missingEvidence:[],artifacts:[],evidenceRequests:[need]})};
+  assert.match(x.messages[1].content,/Verified customer feedback/);return {text:JSON.stringify({answer:'Provisional',expandSkillIds:[],missingEvidence:[],artifacts:[decision],evidenceRequests:[]})};
+ });
+ assert.equal(r.calls,3);assert.equal(r.results.length,1);assert.equal(r.results[0].artifacts.length,0);assert.equal(r.receipts.at(-1).withheldDecisionDrafts,1);assert.deepEqual(r.results[0].evidenceRequests,[need]);assert.match(r.results[0].text,/Verified customer feedback/);
+});
+test('CEO synthesis cannot bypass required specialist evidence or missing specialist responses',async()=>{
+ const need={skillId:null,need:'Cash position',reason:'Allocation depends on it',priority:'required',source:'principal'},decision={schemaVersion:1,type:'decision',title:'Decision',body:'Draft',evidenceStatus:'unverified',sources:[]};
+ for(const missing of [false,true]){
+  let n=0;const r=await invoke({...input,mode:'chair',evidenceMode:true,artifactMode:true},async x=>{
+   n++;if(n===1)return {text:'{"delegates":[{"id":"daniel","question":"Assess capital"}]}'};
+   if(n===2){if(missing)throw Error('Unavailable');return {text:JSON.stringify({answer:'Provisional',artifacts:[],evidenceRequests:[need]})}}
+   assert.match(x.messages[1].content,missing?/Officer inference failed/:/Cash position/);return {text:JSON.stringify({answer:'Provisional synthesis',artifacts:[decision],evidenceRequests:[]})};
+  });
+  const synthesis=r.results.at(-1);assert.equal(synthesis.id,'alex');assert.equal(synthesis.artifacts.length,0);assert.equal(synthesis.receipt.withheldDecisionDrafts,1);assert.match(synthesis.text,missing?/Missing specialist responses/:/Unresolved specialist evidence/);
+ }
+});

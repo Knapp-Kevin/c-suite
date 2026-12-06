@@ -193,3 +193,16 @@ test('consultation readiness surfaces prerequisites and does not submit edited c
  $('model').value=free.id;$('model').onchange();assert.equal($('send').disabled,false);
  $('consultArtifacts').onclick();assert.equal(state.view,'artifacts');assert.deepEqual(calls,['/api/config','/api/models']);
 });
+
+test('officer model assignments require explicit sharing consent and are included in requests',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element(['model','routeOfficer','routeProvider','routeModel'].includes(id)?'select':'div'));return ids.get(id)};
+ $('mode').value='direct';
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[],createTextNode:t=>t};
+ const calls=[],free={id:'fixture:free',free:true,context_length:100000,pricing:{prompt:'0',completion:'0'}},paid={id:'claude-fixture',free:false,context_length:100000,pricing:{prompt:'0.000001',completion:'0.000002'}};
+ const fetch=async(path,options)=>{calls.push({path,options});return {ok:true,json:async()=>path==='/api/config'?{agents:[{id:'alex',name:'Alex',skills:[],version:'1'}],providers:[{id:'openrouter',label:'OpenRouter',hasKey:true},{id:'anthropic',label:'Claude',hasKey:true,paidOnly:true}],hasKey:true,allowPaid:true}:path==='/api/models'?{models:[free]}:path==='/api/models?provider=anthropic'?{provider:'anthropic',models:[paid]}:{results:[],errors:[],receipts:[],calls:1,inferenceDestinations:['anthropic']}}};
+ const AF=Object.getPrototypeOf(async function(){}).constructor;const {state}=await new AF('document','fetch','confirm',source+'\nreturn {state};')(document,fetch,()=>true);
+ $('org').value='Example';$('apply').onclick();$('routeOfficer').value='alex';$('routeProvider').value='anthropic';await $('loadRouteModels').onclick();$('routeModel').value=paid.id;$('saveRoute').onclick();
+ assert.equal(state.officerInference.alex.model,paid.id);assert.equal($('send').disabled,true);$('paid').checked=true;$('paid').onchange();assert.equal($('send').disabled,true);$('providerConsent').checked=true;$('providerConsent').onchange();assert.equal($('send').disabled,false);
+ $('prompt').value='Assess strategy';$('evidenceMode').checked=true;$('primerMode').checked=true;await $('form').onsubmit({preventDefault(){}});
+ const request=JSON.parse(calls.find(c=>c.path==='/api/meeting').options.body);assert.deepEqual(request.officerInference,{alex:{provider:'anthropic',model:paid.id}});assert.equal(request.allowProviderSharing,true);assert.equal(request.evidenceMode,true);assert.equal(request.primerMode,true);assert.equal($('providerConsent').checked,false);
+});
