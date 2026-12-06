@@ -1,0 +1,18 @@
+// Deterministic task-local retrieval. Ranking is a heuristic, not evidence verification.
+const STOP=new Set('a an and are as at be by can could do for from how i in is it me of on or our please should that the their this to us was we what when where which who will with would you your'.split(' '));
+const words=s=>new Set(String(s).normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu)?.filter(w=>w.length>=2&&!STOP.has(w))??[]);
+export function selectKnowledge(rows,query){
+ const terms=[...words(query)].slice(0,64);
+ const ranked=rows.map(row=>{
+  const title=words(row.title),body=words(row.body);
+  return {row,score:terms.reduce((n,w)=>n+(title.has(w)?4:0)+(body.has(w)?1:0),0)};
+ }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||(a.row.sourceId<b.row.sourceId?-1:a.row.sourceId>b.row.sourceId?1:0));
+ const records=[];let chars=0,omitted=0;
+ for(const {row} of ranked){
+  const size=JSON.stringify(row).length;
+  if(records.length>=4||chars+size>12000){omitted++;continue}
+  records.push(row);chars+=size;
+ }
+ return {algorithm:'lexical-v1',records,matched:ranked.length,omitted};
+}
+export function knowledgeRefs(records){return records.map(({kind,sourceId,revision})=>({kind,sourceId,revision}))}

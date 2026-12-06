@@ -34,14 +34,16 @@ const server=createServer(async(req,res)=>{
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
    if(busy)return json(res,409,{error:'Meeting already in progress'});
    busy=true;try{
-    const input=await body(req);let saved=null,db;
+    const input=await body(req);let saved=null,db,knowledge={algorithm:'disabled',records:[],matched:0,omitted:0};
+    if(input?.includeKnowledge!==undefined&&typeof input.includeKnowledge!=='boolean')throw new StoreError('Invalid knowledge selection');
     if(Object.hasOwn(input??{},'organizationId')||Object.hasOwn(input??{},'organizationRevision')){
      db=await store();saved=db.assertRevision(input.organizationId,input.organizationRevision);
      if(input.organization?.name!==saved.name||input.organization?.context!==saved.context)throw new StoreError('Workspace context changed; reopen or explicitly update',409);
     }
-    const provider=router(),result=await runMeeting(input,{library,models:await provider.models(),complete:provider.complete,allowPaid});
+    if(input?.includeKnowledge){if(!saved)throw new StoreError('Select a saved workspace before including knowledge');knowledge=db.retrieve(saved.id,saved.revision,input.message)}
+    const provider=router(),result=await runMeeting(input,{library,models:await provider.models(),complete:provider.complete,allowPaid,knowledge});
     if(saved){try{
-     const records=db.save(saved.id,saved.revision,result.results.flatMap(x=>x.artifacts??[]),library.agents),byId=new Map(records.map(x=>[x.artifactId,x]));
+     const records=db.save(saved.id,saved.revision,result.results.flatMap(x=>x.artifacts??[]),library.agents,knowledge.records),byId=new Map(records.map(x=>[x.artifactId,x]));
      for(const x of result.results)if(x.artifacts)x.artifacts=x.artifacts.map(a=>byId.get(a.artifactId));
      result.persistence={status:'saved',organizationId:saved.id};
     }catch{result.persistence={status:'failed',organizationId:saved.id,error:'Drafts not saved; export this meeting and reopen workspace before retrying'}}}

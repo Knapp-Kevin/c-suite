@@ -44,3 +44,36 @@ test('batch rollback, nondecision denial and command schema',()=>{
   assert.equal(s.command({action:'list'}).organizations.length,1);
  }finally{s.close()}
 });
+
+test('provenance binds approval to organization revision and active source revisions',()=>{
+ const s=new WorkspaceStore(':memory:');try{
+  const a=s.create('A','initial').organization,b=s.create('B','other').organization;
+  const ar=s.addKnowledge(a.id,1,'Revenue outlook','Revenue pipeline assumption 40').knowledge[0];
+  s.addKnowledge(b.id,1,'Revenue outlook','Revenue pipeline SECRET B');
+  const selected=s.retrieve(a.id,1,'revenue pipeline');
+  assert.equal(selected.records.length,1);assert.equal(selected.records[0].sourceId,ar.id);assert.ok(!JSON.stringify(selected).includes('SECRET B'));
+  s.save(a.id,1,[draft('A decision')],officers,selected.records);
+  assert.deepEqual(s.open(a.id).artifacts[0].sourceRefs,[{kind:'document',sourceId:ar.id,revision:1}]);
+  assert.equal(s.open(a.id).artifacts[0].contextRevision,1);
+  s.revokeKnowledge(a.id,ar.id,1);
+  assert.equal(s.retrieve(a.id,1,'revenue').records.length,0);
+  assert.equal(s.open(a.id).artifacts[0].approvalBlocked,true);
+  assert.throws(()=>s.decide(a.id,sharedId,1,'principal-approved'),/stale or unknown/);
+  assert.throws(()=>s.save(a.id,1,[draft('stale source',secondId)],officers,selected.records),/Knowledge changed/);
+  assert.equal(s.decide(a.id,sharedId,1,'rejected').artifacts[0].status,'rejected');
+  s.save(a.id,1,[draft('fresh',secondId)],officers);
+  s.update(a.id,1,'A','changed');
+  assert.throws(()=>s.decide(a.id,secondId,1,'principal-approved'),/stale or unknown/);
+  assert.equal(s.open(a.id).artifacts.find(x=>x.artifactId===secondId).approvalBlocked,true);
+  assert.throws(()=>s.revokeKnowledge(b.id,ar.id,1),/missing or changed/);
+ }finally{s.close()}
+});
+test('retrieval distinguishes approved decisions from unapproved generated documents',()=>{
+ const s=new WorkspaceStore(':memory:');try{
+  const a=s.create('A','').organization;
+  s.save(a.id,1,[draft('Revenue approved plan'),draft('Revenue draft document',secondId,'document')],officers);
+  assert.equal(s.retrieve(a.id,1,'revenue').records.length,0);
+  s.decide(a.id,sharedId,1,'principal-approved');
+  const records=s.retrieve(a.id,1,'revenue').records;assert.equal(records.length,1);assert.equal(records[0].kind,'decision');assert.equal(records[0].revision,2);assert.match(records[0].evidenceStatus,/historical/);
+ }finally{s.close()}
+});

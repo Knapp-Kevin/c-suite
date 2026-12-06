@@ -1,6 +1,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {validateArtifacts} from './artifacts.mjs';
+import {selectKnowledge,knowledgeRefs} from './knowledge.mjs';
 export class StoreError extends Error{constructor(message,status=400){super(message);this.status=status}}
 const bad=(message,status)=>{throw new StoreError(message,status)};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -19,7 +20,12 @@ export class WorkspaceStore{
     CREATE TABLE artifacts(org_id TEXT NOT NULL REFERENCES organizations(id),id TEXT NOT NULL,officer_id TEXT NOT NULL,kind TEXT NOT NULL,payload TEXT NOT NULL,revision INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN ('draft','principal-approved','rejected')),created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(org_id,id)) STRICT;
     CREATE TABLE decision_events(org_id TEXT NOT NULL,artifact_id TEXT NOT NULL,revision INTEGER NOT NULL,action TEXT NOT NULL CHECK(action IN ('principal-approved','rejected')),at TEXT NOT NULL,PRIMARY KEY(org_id,artifact_id,revision),FOREIGN KEY(org_id,artifact_id) REFERENCES artifacts(org_id,id)) STRICT;
     PRAGMA user_version=1;`));
-   else if(version!==1)bad('Unsupported workspace schema',500);
+   else if(version!==1&&version!==2)bad('Unsupported workspace schema',500);
+   if(version<2)this.tx(()=>this.db.exec(`
+    ALTER TABLE artifacts ADD COLUMN context_revision INTEGER;
+    ALTER TABLE artifacts ADD COLUMN source_refs TEXT NOT NULL DEFAULT '[]';
+    CREATE TABLE knowledge_documents(org_id TEXT NOT NULL REFERENCES organizations(id),id TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,revision INTEGER NOT NULL,active INTEGER NOT NULL CHECK(active IN (0,1)),PRIMARY KEY(org_id,id)) STRICT;
+    PRAGMA user_version=2;`));
   }catch(e){this.db.close();throw e}
  }
  tx(fn){this.db.exec('BEGIN IMMEDIATE');try{const v=fn();this.db.exec('COMMIT');return v}catch(e){this.db.exec('ROLLBACK');throw e}}
@@ -29,29 +35,58 @@ export class WorkspaceStore{
  list(){return this.db.prepare('SELECT id,name,revision FROM organizations ORDER BY name,id').all().map(x=>({...x}))}
  open(orgId){
   const organization=this.org(orgId);
-  const artifacts=this.db.prepare('SELECT * FROM artifacts WHERE org_id=? ORDER BY created_at,id').all(organization.id).map(row=>({...JSON.parse(row.payload),organizationId:row.org_id,artifactId:row.id,officerId:row.officer_id,revision:row.revision,status:row.status,createdAt:row.created_at,updatedAt:row.updated_at}));
+  const artifacts=this.db.prepare('SELECT * FROM artifacts WHERE org_id=? ORDER BY created_at,id').all(organization.id).map(row=>({...JSON.parse(row.payload),organizationId:row.org_id,artifactId:row.id,officerId:row.officer_id,revision:row.revision,status:row.status,createdAt:row.created_at,updatedAt:row.updated_at,contextRevision:row.context_revision,sourceRefs:JSON.parse(row.source_refs),approvalBlocked:row.kind==='decision'&&row.status==='draft'&&(row.context_revision!==organization.revision||!this.refsCurrent(organization.id,JSON.parse(row.source_refs)))}));
   const decisions=this.db.prepare('SELECT artifact_id AS artifactId,revision,action,at FROM decision_events WHERE org_id=? ORDER BY at,artifact_id,revision').all(organization.id).map(x=>({...x}));
-  return {organization,artifacts,decisions};
+  const knowledge=this.db.prepare('SELECT id,title,body,revision,active FROM knowledge_documents WHERE org_id=? ORDER BY title,id').all(organization.id).map(x=>({...x}));
+  return {organization,artifacts,decisions,knowledge};
  }
  create(name,context){name=str(name,100);context=str(context,12000,true);const orgId=randomUUID(),now=new Date().toISOString();this.db.prepare('INSERT INTO organizations VALUES(?,?,?,1,?,?)').run(orgId,name,context,now,now);return this.open(orgId)}
  update(orgId,revision,name,context){name=str(name,100);context=str(context,12000,true);return this.tx(()=>{const o=this.assertRevision(orgId,revision);this.db.prepare('UPDATE organizations SET name=?,context=?,revision=revision+1,updated_at=? WHERE id=?').run(name,context,new Date().toISOString(),o.id);return this.open(o.id)})}
- save(orgId,revision,items,officers){
+ addKnowledge(orgId,revision,title,body){
+  title=str(title,160);body=str(body,6000);
+  return this.tx(()=>{const o=this.assertRevision(orgId,revision);if(this.db.prepare('SELECT count(*) AS n FROM knowledge_documents WHERE org_id=?').get(o.id).n>=1000)bad('Knowledge inventory limit reached',409);
+   this.db.prepare('INSERT INTO knowledge_documents VALUES(?,?,?,?,1,1)').run(o.id,randomUUID(),title,body);return this.open(o.id)});
+ }
+ revokeKnowledge(orgId,sourceId,revision){
+  id(sourceId);rev(revision);
+  return this.tx(()=>{const o=this.org(orgId),r=this.db.prepare('UPDATE knowledge_documents SET active=0,revision=revision+1 WHERE org_id=? AND id=? AND revision=? AND active=1').run(o.id,sourceId,revision);
+   if(r.changes!==1)bad('Knowledge record missing or changed',409);return this.open(o.id)});
+ }
+ refsCurrent(orgId,refs){
+  if(!Array.isArray(refs)||refs.length>4)return false;
+  return refs.every(ref=>{
+   if(!ref||!uuid.test(ref.sourceId??'')||!Number.isSafeInteger(ref.revision))return false;
+   const row=ref.kind==='document'?this.db.prepare('SELECT revision FROM knowledge_documents WHERE org_id=? AND id=? AND active=1').get(orgId,ref.sourceId):ref.kind==='decision'?this.db.prepare("SELECT revision FROM artifacts WHERE org_id=? AND id=? AND kind='decision' AND status='principal-approved'").get(orgId,ref.sourceId):null;
+   return row?.revision===ref.revision;
+  });
+ }
+ retrieve(orgId,revision,query){
+  const o=this.assertRevision(orgId,revision);query=str(query,8000);
+  const docs=this.db.prepare('SELECT id,title,body,revision FROM knowledge_documents WHERE org_id=? AND active=1 ORDER BY id').all(o.id).map(r=>({kind:'document',sourceId:r.id,title:r.title,body:r.body,revision:r.revision,evidenceStatus:'principal-supplied-unverified'}));
+  const decisions=this.db.prepare("SELECT id,payload,revision,context_revision FROM artifacts WHERE org_id=? AND kind='decision' AND status='principal-approved' ORDER BY id").all(o.id).map(r=>{const p=JSON.parse(r.payload);return {kind:'decision',sourceId:r.id,title:p.title,body:p.body,revision:r.revision,contextRevision:r.context_revision,evidenceStatus:'historical-principal-decision-not-verified-fact'}});
+  return selectKnowledge([...docs,...decisions],query);
+ }
+ save(orgId,revision,items,officers,records=[]){
   if(!Array.isArray(items)||items.length>15)bad('Invalid artifact batch');
+  const refs=knowledgeRefs(records);if(refs.length>4)bad('Invalid source selection');
   const prepared=items.map(item=>{
    const {artifactId,officerId,revision:ar,status,...proposal}=item;
    if(!officers.has(officerId)||ar!==1||status!=='draft')bad('Invalid draft attribution');
    return {artifactId:id(artifactId),officerId,proposal:validateArtifacts([proposal])[0]};
   });
-  return this.tx(()=>{const o=this.assertRevision(orgId,revision),now=new Date().toISOString(),insert=this.db.prepare('INSERT INTO artifacts VALUES(?,?,?,?,?,1,\'draft\',?,?)');
-   for(const a of prepared)insert.run(o.id,a.artifactId,a.officerId,a.proposal.type,JSON.stringify(a.proposal),now,now);
-   return prepared.map(a=>({...a.proposal,organizationId:o.id,artifactId:a.artifactId,officerId:a.officerId,revision:1,status:'draft',createdAt:now,updatedAt:now}));
+  return this.tx(()=>{const o=this.assertRevision(orgId,revision),now=new Date().toISOString();
+   if(!this.refsCurrent(o.id,refs))bad('Knowledge changed; regenerate drafts',409);
+   const insert=this.db.prepare("INSERT INTO artifacts(org_id,id,officer_id,kind,payload,revision,status,created_at,updated_at,context_revision,source_refs) VALUES(?,?,?,?,?,1,'draft',?,?,?,?)");
+   for(const a of prepared)insert.run(o.id,a.artifactId,a.officerId,a.proposal.type,JSON.stringify(a.proposal),now,now,o.revision,JSON.stringify(refs));
+   return prepared.map(a=>({...a.proposal,organizationId:o.id,artifactId:a.artifactId,officerId:a.officerId,revision:1,status:'draft',createdAt:now,updatedAt:now,contextRevision:o.revision,sourceRefs:refs,approvalBlocked:false}));
   })
  }
  decide(orgId,artifactId,revision,action){
   id(artifactId);rev(revision);if(!['principal-approved','rejected'].includes(action))bad('Invalid decision action');
-  return this.tx(()=>{const o=this.org(orgId),row=this.db.prepare('SELECT kind,status,revision FROM artifacts WHERE org_id=? AND id=?').get(o.id,artifactId);
+  return this.tx(()=>{const o=this.org(orgId),row=this.db.prepare('SELECT kind,status,revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND id=?').get(o.id,artifactId);
    if(!row)bad('Decision not found',404);
    if(row.kind!=='decision'||row.status!=='draft'||row.revision!==revision)bad('Decision no longer eligible; reopen workspace',409);
+   if(action==='principal-approved'&&(row.context_revision!==o.revision||!this.refsCurrent(o.id,JSON.parse(row.source_refs))))bad('Decision context or knowledge is stale or unknown; regenerate before approval',409);
    const now=new Date().toISOString();
    this.db.prepare('UPDATE artifacts SET status=?,revision=revision+1,updated_at=? WHERE org_id=? AND id=?').run(action,now,o.id,artifactId);
    this.db.prepare('INSERT INTO decision_events VALUES(?,?,?,?,?)').run(o.id,artifactId,revision+1,action,now);return this.open(o.id);
@@ -63,6 +98,8 @@ export class WorkspaceStore{
    case 'open':keys(input,['action','organizationId']);return this.open(input.organizationId);
    case 'create':keys(input,['action','name','context']);return this.create(input.name,input.context);
    case 'update':keys(input,['action','organizationId','revision','name','context']);return this.update(input.organizationId,input.revision,input.name,input.context);
+   case 'addKnowledge':keys(input,['action','organizationId','revision','title','body']);return this.addKnowledge(input.organizationId,input.revision,input.title,input.body);
+   case 'revokeKnowledge':keys(input,['action','organizationId','sourceId','revision']);return this.revokeKnowledge(input.organizationId,input.sourceId,input.revision);
    case 'decide':keys(input,['action','organizationId','artifactId','revision','decision']);return this.decide(input.organizationId,input.artifactId,input.revision,input.decision);
    default:bad('Unknown workspace command');
   }
