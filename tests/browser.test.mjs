@@ -125,3 +125,17 @@ test('stacked and waterfall derive totals and preserve input values',async()=>{
  assert.equal(sb.children.find(x=>x.tag==='svg').children.filter(x=>x.tag==='rect').length,3);
  assert.equal(wb.children.find(x=>x.tag==='svg').children.filter(x=>x.tag==='rect').length,4);
 });
+
+test('meeting event reader rejects duplicates, incomplete and wrong-turn records',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]};
+ const fetch=async()=>({ok:true,json:async()=>({agents:[],hasKey:false})}),AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {eventReader}=await new AF('document','fetch','confirm',source+'\nreturn {eventReader};')(document,fetch,()=>true);
+ const e=(sequence,type,payload={},turnId='turn')=>({schemaVersion:1,meetingId:'meeting',turnId,sequence,eventId:turnId+':'+sequence,type,payload});
+ const result={results:[],errors:[],receipts:[],calls:0},seen=[],reader=eventReader(x=>seen.push(x.type));reader.accept(e(1,'turn.started'));reader.accept(e(2,'officer.started',{officerId:'alex'}));reader.accept(e(3,'turn.completed',{result}));assert.deepEqual(reader.finish(),result);assert.deepEqual(seen,['turn.started','officer.started']);
+ assert.throws(()=>reader.accept(e(4,'turn.completed',{result})),/sequence/);
+ const dup=eventReader(()=>{});dup.accept(e(1,'turn.started'));assert.throws(()=>dup.accept(e(1,'turn.started')),/sequence/);assert.throws(()=>dup.finish(),/ended before/);
+ const wrong=eventReader(()=>{});wrong.accept(e(1,'turn.started'));assert.throws(()=>wrong.accept(e(2,'officer.started',{},'wrong')),/identity/);
+ const missing=eventReader(()=>{});assert.throws(()=>missing.accept(e(1,'officer.started')),/Missing/);
+ const failure=eventReader(()=>{});failure.accept(e(1,'turn.started'));assert.throws(()=>failure.accept(e(2,'turn.failed',{error:'Provider unavailable'})),/Provider unavailable/);
+});

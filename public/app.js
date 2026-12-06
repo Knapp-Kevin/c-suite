@@ -4,6 +4,41 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.te
 const agent=id=>state.agents.find(a=>a.id===id);
 function error(msg=''){$('error').textContent=msg;$('error').hidden=!msg}
 async function api(path,options){const r=await fetch(path,options);const d=await r.json();if(!r.ok)throw Error(d.error??'Request failed');return d}
+function eventReader(onProgress){
+ let turnId=null,meetingId=null,sequence=0,terminal=false,result;
+ return {accept(e){
+  if(terminal||!e||e.schemaVersion!==1||typeof e.turnId!=='string'||typeof e.meetingId!=='string'||e.sequence!==sequence+1||e.eventId!==e.turnId+':'+e.sequence)throw Error('Invalid meeting event sequence');
+  if(sequence===0){if(e.type!=='turn.started')throw Error('Missing meeting start');turnId=e.turnId;meetingId=e.meetingId}
+  else if(e.turnId!==turnId||e.meetingId!==meetingId||e.type==='turn.started')throw Error('Meeting event identity changed');
+  if(!['turn.started','officer.started','officer.returned','officer.failed','turn.completed','turn.failed'].includes(e.type))throw Error('Unknown meeting event');
+  sequence=e.sequence;
+  if(e.type==='turn.failed'){terminal=true;throw Error(e.payload?.error??'Meeting failed')}
+  if(e.type==='turn.completed'){terminal=true;result=e.payload?.result;if(!result||!Array.isArray(result.results)||!Array.isArray(result.errors)||!Array.isArray(result.receipts))throw Error('Invalid meeting result')}
+  else onProgress(e);
+ },finish(){if(!terminal||!result)throw Error('Meeting connection ended before final result; check the saved archive before retrying');return result}};
+}
+function showProgress(e){
+ const p=e.payload??{},who=agent(p.officerId)?.name??p.officerId??'Executive';
+ if(e.type==='turn.started')$('status').textContent='Meeting started';
+ else if(e.type==='officer.started')$('status').textContent=who+' · '+p.phase+' · call '+p.call+' in progress';
+ else if(e.type==='officer.returned')$('status').textContent=who+' · response received; validating';
+ else if(e.type==='officer.failed')$('status').textContent=who+' · '+p.phase+' failed';
+ $('meetingProgress').textContent=$('status').textContent;
+ for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker',String(e.type==='officer.started'&&b.dataset.id===p.officerId));
+}
+async function meetingRequest(request){
+ const options={method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(request)};
+ if(!state.meetingEvents)return api('/api/meeting',options);
+ options.headers.Accept='application/x-ndjson';
+ const response=await fetch('/api/meeting',options);
+ if(!response.ok){const d=await response.json();throw Error(d.error??'Meeting failed')}
+ if(!(response.headers.get('content-type')??'').startsWith('application/x-ndjson')||!response.body)throw Error('Meeting stream unavailable; no automatic retry');
+ const reader=response.body.getReader(),decoder=new TextDecoder(),events=eventReader(showProgress);let pending='';
+ try{
+  while(true){const {done,value}=await reader.read();pending+=decoder.decode(value,{stream:!done});if(pending.length>4000000)throw Error('Meeting event too large');let i;while((i=pending.indexOf('\n'))>=0){const line=pending.slice(0,i);pending=pending.slice(i+1);if(line)events.accept(JSON.parse(line))}if(done)break}
+  if(pending.trim())throw Error('Incomplete meeting event');return events.finish();
+ }finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+}
 function controls(){
  const enabled=!!state.org&&!state.persistenceFailed&&!state.busy&&!!$('model').value&&state.hasKey;
  $('send').disabled=!enabled;
@@ -172,6 +207,6 @@ $('mode').onchange=updateMode;$('paid').onchange=renderModels;$('refresh').oncli
 $('export').onclick=()=>{const data=JSON.stringify({organization:state.org,history:state.history,receipts:state.receipts,artifacts:state.artifacts,workspace:state.workspace,meetingId:state.meetingId,turn:state.turn,decisionEvents:state.decisionEvents,supersessions:state.supersessions,knowledge:state.knowledge},null,2),url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=el('a');a.href=url;a.download='boardroom-transcript.json';a.click();URL.revokeObjectURL(url)};
 $('form').onsubmit=async e=>{e.preventDefault();if(state.busy||!state.org||state.persistenceFailed)return;error();const text=$('prompt').value.trim();if(!text)return;const mode=$('mode').value,participants=[...document.querySelectorAll('#inviteList input:checked')].map(x=>x.value);if(mode==='council'&&!participants.length)return error('Invite at least one specialist.');if(state.history.length>16)return error('Meeting context limit reached. Export and start a new meeting.');if(state.org.name!==$('org').value.trim()||state.org.context!==$('context').value.trim())return error(state.workspace?'Save edited organization context before submitting.':'Apply the edited organization context before submitting.');const request={mode,agentId:state.selected,model:$('model').value,paid:$('paid').checked,organization:state.org,message:text,history:state.workspace?[]:state.history,participants:mode==='council'?participants:[],preferences:state.preferences,artifactMode:$('artifactMode').checked,includeKnowledge:!!state.workspace&&$('includeKnowledge').checked,...(state.workspace?{organizationId:state.workspace.id,organizationRevision:state.workspace.revision,meetingId:state.meetingId,expectedTurn:state.turn}:{}),...(mode==='direct'&&state.skillChoice[state.selected]?state.skillChoice[state.selected]==='@adaptive'?{skillMode:'adaptive'}:state.skillChoice[state.selected]==='@indexed'?{skillMode:'indexed'}:{skillIds:[state.skillChoice[state.selected]]}:{})};
  state.busy=true;controls();$('status').textContent='Meeting in progress';
- try{const r=await api('/api/meeting',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(request)});if(state.workspace){if(r.persistence?.status==='saved'){state.meetingId=r.persistence.meetingId;state.turn=r.persistence.turn}else state.persistenceFailed=true}state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment);for(const a of x.artifacts??[]){state.artifacts.push(a);$('artifactList').append(renderArtifact(a))}}state.receipts.push({persistence:r.persistence,calls:r.calls,plan:r.plan,routing:r.routing,knowledge:r.knowledge,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';if(r.errors.length||r.persistence?.status==='failed')error([...r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message),...(r.persistence?.status==='failed'?[r.persistence.error]:[])].join('\n'));$('status').textContent=r.calls+' inference calls attempted'+(r.knowledge?.algorithm==='lexical-v1'?' · '+r.knowledge.refs.length+' knowledge records supplied; '+r.knowledge.omitted+' matching omitted':'');}catch(e){error(e.message);$('status').textContent='Request failed'}finally{state.busy=false;controls()}
+ try{const r=await meetingRequest(request);if(state.workspace){if(r.persistence?.status==='saved'){state.meetingId=r.persistence.meetingId;state.turn=r.persistence.turn}else state.persistenceFailed=true}state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment);for(const a of x.artifacts??[]){state.artifacts.push(a);$('artifactList').append(renderArtifact(a))}}state.receipts.push({persistence:r.persistence,calls:r.calls,plan:r.plan,routing:r.routing,knowledge:r.knowledge,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';if(r.errors.length||r.persistence?.status==='failed')error([...r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message),...(r.persistence?.status==='failed'?[r.persistence.error]:[])].join('\n'));$('status').textContent=r.calls+' inference calls attempted'+(r.knowledge?.algorithm==='lexical-v1'?' · '+r.knowledge.refs.length+' knowledge records supplied; '+r.knowledge.omitted+' matching omitted':'');}catch(e){if(state.workspace&&state.meetingEvents)state.persistenceFailed=true;error(e.message);$('status').textContent='Request failed'}finally{$('meetingProgress').textContent=$('status').textContent;for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker','false');state.busy=false;controls()}
 };
 try{const c=await api('/api/config');Object.assign(state,c);buildBoard();$('status').textContent=c.hasKey?'Local runtime ready':'API key not configured';if(c.hasKey)await refresh();else error('Copy .env.example to .env and set your OpenRouter API key. Restart the server.');controls()}catch(e){error(e.message);$('status').textContent='Runtime unavailable'}

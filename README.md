@@ -169,3 +169,7 @@ Saved meeting receipts can contain historical run-local preference information, 
 ### Analytical visualization expansion
 
 The text-only artifact contract supports line, bar, numeric scatter and part-to-whole pie (donut) charts. Scatter has separate axis units; pie accepts up to twelve complete nonnegative parts with positive total. Exact input values remain in accessible data tables, and displayed shares are calculated deterministically and rounded for display only. No additional model calls, chart library, image generation or remote chart specification. Stacked bar charts and integer waterfall charts are also supported. Waterfall accepts opening balance and signed changes in whole units (use cents for currency), and calculates the closing balance.
+
+### Observable meeting progress
+
+The browser negotiates an optional newline-delimited JSON phase stream with the local server. Officer/phase events report actual calls, returned responses and failures; validated results arrive in the terminal event after the save attempt. The JSON batch path remains available for other clients. No automatic retry on a broken stream; inspect the archive before a new saved meeting. No token streaming, reconnect/resume or provider cancellation guarantee.

@@ -1,4 +1,6 @@
 import {createServer} from 'node:http';
+import {randomUUID} from 'node:crypto';
+import {meetingEvents} from './meeting-events.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,dirname} from 'node:path';
@@ -20,10 +22,10 @@ async function body(req){let size=0,chunks=[];for await(const c of req){size+=c.
 const server=createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
  if(req.headers.host!==host)return json(res,403,{error:'Local host only'});
- const path=(req.url??'').split('?')[0];
+ const path=(req.url??'').split('?')[0];let emit=null;
  try{
   if(req.method==='GET'&&assets.has(path)){const [p,m]=assets.get(path);let b;try{b=await readFile(resolve(root,p))}catch{return json(res,404,{error:'Not found'})}res.writeHead(200,{'Content-Type':m});return res.end(b)}
-  if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,hasKey:!!process.env.OPENROUTER_API_KEY,agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
+  if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,meetingEvents:true,hasKey:!!process.env.OPENROUTER_API_KEY,agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
   if(req.method==='GET'&&path==='/api/models'){const models=await router().models();return json(res,200,{models:models.filter(m=>textModel(m)&&knownPrice(m)&&(allowPaid||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:isFree(m)}))})}
   if(req.method==='POST'&&path==='/api/workspace'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
@@ -46,17 +48,26 @@ const server=createServer(async(req,res)=>{
     if(!saved&&(Object.hasOwn(input??{},'meetingId')||Object.hasOwn(input??{},'expectedTurn')))throw new StoreError('Meeting cursor requires saved workspace');
     if(input?.includeKnowledge){if(!saved)throw new StoreError('Select a saved workspace before including knowledge');knowledge=db.retrieve(saved.id,saved.revision,input.message)}
     if(saved&&!db.refsCurrent(saved.id,db.mergeRefs(meetingContext.refs,knowledge.records)))throw new StoreError('Meeting source lineage is stale or exceeds its validation budget; start a new meeting',409);
-    const provider=router(),result=await runMeeting(input,{library,models:await provider.models(),complete:provider.complete,allowPaid,knowledge});
+    const stream=req.headers.accept==='application/x-ndjson';
+    if(stream){
+     res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});res.flushHeaders();
+     emit=meetingEvents(meetingContext?.meetingId??randomUUID(),event=>{if(!res.destroyed)res.write(JSON.stringify(event)+'\n')});
+     emit('turn.started');
+    }
+    const provider=router(),models=await provider.models();
+    const complete=async args=>{if(stream&&res.destroyed)throw new BoardError('Client disconnected; no additional inference started',409);return provider.complete(args)};
+    const result=await runMeeting(input,{library,models,complete,allowPaid,knowledge,onProgress:(type,payload)=>emit?.(type,payload)});
     if(saved){try{
      const records=db.save(saved.id,saved.revision,result.results.flatMap(x=>x.artifacts??[]),library.agents,knowledge.records,{context:meetingContext,message:input.message.trim(),result}),byId=new Map(records.map(x=>[x.artifactId,x]));
      for(const x of result.results)if(x.artifacts)x.artifacts=x.artifacts.map(a=>byId.get(a.artifactId));
      result.persistence={status:'saved',organizationId:saved.id,meetingId:meetingContext.meetingId,turn:meetingContext.expectedTurn+1};
     }catch{result.persistence={status:'failed',organizationId:saved.id,error:'Meeting and drafts not saved; export this meeting and start a new meeting before retrying'}}}
+    if(emit){emit('turn.completed',{result});return res.end()}
     return json(res,200,result);
    }finally{busy=false}
   }
   return json(res,404,{error:'Not found'});
- }catch(e){return json(res,(e instanceof BoardError||e instanceof StoreError)?e.status:500,{error:(e instanceof BoardError||e instanceof StoreError)?e.message:'Local server error'})}
+ }catch(e){const error=(e instanceof BoardError||e instanceof StoreError)?e.message:'Local server error';if(emit){emit('turn.failed',{error});return res.end()}return json(res,(e instanceof BoardError||e instanceof StoreError)?e.status:500,{error})}
 });
 server.requestTimeout=30000;server.headersTimeout=15000;
 server.listen(port,'127.0.0.1',()=>console.log('C-Suite boardroom: '+origin));

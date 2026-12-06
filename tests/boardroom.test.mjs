@@ -182,3 +182,9 @@ test('adaptive artifact mode retains initial evidence gaps and validates final d
  });
  assert.equal(r.calls,3);assert.equal(r.results.length,1);assert.deepEqual(r.results[0].missingEvidence,['Actual receipts unavailable']);assert.equal(r.results[0].artifacts[0].status,'draft');assert.equal(r.results[0].artifacts[0].officerId,'daniel');assert.equal(r.results[0].artifacts[0].body,p.body);
 });
+
+test('observable phases reflect actual calls and errors',async()=>{
+ const phases=[];let n=0;
+ const r=await invoke({...input,mode:'chair'},async()=>{n++;if(n===1)return {text:JSON.stringify({delegates:[{id:'marcus',question:'Buyer?'},{id:'daniel',question:'Costs?'}]})};if(n===2)throw Error('provider unavailable');return {text:'response'}},{onProgress:(type,p)=>phases.push([type,p.officerId,p.phase])});
+ assert.equal(r.calls,4);assert.deepEqual(phases,[['officer.started','alex','plan'],['officer.returned','alex','plan'],['officer.started','marcus','response'],['officer.failed','marcus','response'],['officer.started','daniel','response'],['officer.returned','daniel','response'],['officer.started','alex','synthesis'],['officer.returned','alex','synthesis']]);assert.equal(r.errors.length,1);
+});
