@@ -53,7 +53,7 @@ export class WorkspaceStore{
   const organization=this.org(orgId);
   const supersessions=this.db.prepare('SELECT prior_id AS priorId,replacement_id AS replacementId,prior_revision AS priorRevision,replacement_revision AS replacementRevision,at FROM decision_supersessions WHERE org_id=? ORDER BY at,prior_id').all(organization.id).map(x=>({...x}));
   const byPrior=new Map(supersessions.map(x=>[x.priorId,x]));
-  const artifacts=this.db.prepare('SELECT * FROM artifacts WHERE org_id=? ORDER BY created_at,id').all(organization.id).map(row=>({...JSON.parse(row.payload),organizationId:row.org_id,artifactId:row.id,officerId:row.officer_id,revision:row.revision,status:byPrior.has(row.id)?'superseded':row.status,supersededBy:byPrior.get(row.id)?.replacementId??null,editedBy:row.kind==='document'&&row.revision>1?'principal':null,createdAt:row.created_at,updatedAt:row.updated_at,contextRevision:row.context_revision,sourceRefs:JSON.parse(row.source_refs),meetingId:row.meeting_id,turnOrdinal:row.turn_ordinal,approvalBlocked:row.kind==='decision'&&row.status==='draft'&&(row.context_revision!==organization.revision||!this.refsCurrent(organization.id,JSON.parse(row.source_refs)))}));
+  const artifacts=this.db.prepare('SELECT * FROM artifacts WHERE org_id=? ORDER BY created_at,id').all(organization.id).map(row=>({...JSON.parse(row.payload),organizationId:row.org_id,artifactId:row.id,officerId:row.officer_id,revision:row.revision,status:byPrior.has(row.id)?'superseded':row.status,supersededBy:byPrior.get(row.id)?.replacementId??null,editedBy:row.kind==='document'&&row.revision>1?'principal':null,createdAt:row.created_at,updatedAt:row.updated_at,contextRevision:row.context_revision,sourceRefs:JSON.parse(row.source_refs),meetingId:row.meeting_id,turnOrdinal:row.turn_ordinal,approvalBlocked:row.kind==='decision'&&row.status==='draft'&&(row.context_revision!==organization.revision||!this.refsCurrent(organization.id,JSON.parse(row.source_refs))||!this.reassessmentCurrent(organization.id,row.meeting_id,row.turn_ordinal))}));
   const decisions=this.db.prepare('SELECT artifact_id AS artifactId,revision,action,at FROM decision_events WHERE org_id=? ORDER BY at,artifact_id,revision').all(organization.id).map(x=>({...x}));
   const knowledge=this.db.prepare('SELECT id,title,body,revision,active FROM knowledge_documents WHERE org_id=? ORDER BY title,id').all(organization.id).map(x=>({...x}));
   return {organization,artifacts,decisions,knowledge,supersessions,evidenceRequirements:this.evidenceRegister(organization.id)};
@@ -117,10 +117,11 @@ export class WorkspaceStore{
    if(c){if(c.expectedTurn===0){id(c.meetingId);if(c.history.length||c.refs.length)bad('New meeting has prior context',409);this.db.prepare('INSERT INTO meeting_sessions VALUES(?,?,?,0,?,?)').run(o.id,c.meetingId,o.revision,'[]','[]')}else{const actual=this.meetingContext(o.id,o.revision,c.meetingId,c.expectedTurn);if(JSON.stringify(actual.history)!==JSON.stringify(c.history)||JSON.stringify(actual.refs)!==JSON.stringify(c.refs))bad('Meeting context changed',409);c=actual}}
    const refs=c?this.mergeRefs(c.refs,records):preliminaryRefs;
    if(!this.refsCurrent(o.id,refs))bad('Knowledge changed; regenerate drafts',409);
+   if(turn?.result?.reassessment){const r=turn.result.reassessment,current=this.reassessment(o.id,o.revision,{id:r.id,revision:r.revision},r.officerId).requirement;if(JSON.stringify(current)!==JSON.stringify(r))bad('Reassessment requirement changed',409);if(r.request.priority==='required'&&r.status!=='principal-accepted'&&prepared.some(a=>a.proposal.type==='decision'))bad('Unresolved selected evidence requirement',409);}
    const insert=this.db.prepare("INSERT INTO artifacts(org_id,id,officer_id,kind,payload,revision,status,created_at,updated_at,context_revision,source_refs,meeting_id,turn_ordinal) VALUES(?,?,?,?,?,1,'draft',?,?,?,?,?,?)");
    for(const a of prepared)insert.run(o.id,a.artifactId,a.officerId,a.proposal.type,JSON.stringify(a.proposal),now,now,o.revision,JSON.stringify(refs),turn?.context.meetingId??null,turn?turn.context.expectedTurn+1:null);
    if(turn){const ordinal=c.expectedTurn+1,history=[...c.history,{kind:'user',text:turn.message},...turn.result.results.map(x=>({kind:'officer',agentId:x.id,text:x.text}))];
-    const payload={officerInference:turn.result.officerInference,inferenceDestinations:turn.result.inferenceDestinations,message:turn.message,results:turn.result.results,errors:turn.result.errors,receipts:turn.result.receipts,knowledge:turn.result.knowledge,plan:turn.result.plan,routing:turn.result.routing,calls:turn.result.calls,sourceRefs:refs,contextRevision:o.revision};
+    const payload={reassessment:turn.result.reassessment,officerInference:turn.result.officerInference,inferenceDestinations:turn.result.inferenceDestinations,message:turn.message,results:turn.result.results,errors:turn.result.errors,receipts:turn.result.receipts,knowledge:turn.result.knowledge,plan:turn.result.plan,routing:turn.result.routing,calls:turn.result.calls,sourceRefs:refs,contextRevision:o.revision};
     this.db.prepare('INSERT INTO meeting_turns VALUES(?,?,?,?,?)').run(o.id,c.meetingId,ordinal,JSON.stringify(payload),now);
     this.recordRequirements(o,c.meetingId,ordinal,turn.result.results,officers,refs,now);
     this.db.prepare('UPDATE meeting_sessions SET turn_count=?,history=?,source_refs=? WHERE org_id=? AND id=?').run(ordinal,JSON.stringify(history),JSON.stringify(refs),o.id,c.meetingId);
@@ -130,10 +131,10 @@ export class WorkspaceStore{
  }
  decide(orgId,artifactId,revision,action){
   id(artifactId);rev(revision);if(!['principal-approved','rejected'].includes(action))bad('Invalid decision action');
-  return this.tx(()=>{const o=this.org(orgId),row=this.db.prepare('SELECT kind,status,revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND id=?').get(o.id,artifactId);
+  return this.tx(()=>{const o=this.org(orgId),row=this.db.prepare('SELECT kind,status,revision,context_revision,source_refs,meeting_id,turn_ordinal FROM artifacts WHERE org_id=? AND id=?').get(o.id,artifactId);
    if(!row)bad('Decision not found',404);
    if(row.kind!=='decision'||row.status!=='draft'||row.revision!==revision)bad('Decision no longer eligible; reopen workspace',409);
-   if(action==='principal-approved'&&(row.context_revision!==o.revision||!this.refsCurrent(o.id,JSON.parse(row.source_refs))))bad('Decision context or knowledge is stale or unknown; regenerate before approval',409);
+   if(action==='principal-approved'&&(row.context_revision!==o.revision||!this.refsCurrent(o.id,JSON.parse(row.source_refs))||!this.reassessmentCurrent(o.id,row.meeting_id,row.turn_ordinal)))bad('Decision context, knowledge or evidence requirement is stale or unknown; regenerate before approval',409);
    const now=new Date().toISOString();
    this.db.prepare('UPDATE artifacts SET status=?,revision=revision+1,updated_at=? WHERE org_id=? AND id=?').run(action,now,o.id,artifactId);
    this.db.prepare('INSERT INTO decision_events VALUES(?,?,?,?,?)').run(o.id,artifactId,revision+1,action,now);return this.open(o.id);
@@ -221,6 +222,25 @@ export class WorkspaceStore{
    const status=!last||last.action==='reopened'?'pending':!dispositionCurrent?'review-required':last.action==='accepted'?'principal-accepted':'dismissed';
    return {id:r.id,organizationId:o.id,meetingId:r.meeting_id,turnOrdinal:r.turn_ordinal,officerId:r.officer_id,contextRevision:r.context_revision,request:JSON.parse(r.request),skillPin:r.skill_pin?JSON.parse(r.skill_pin):null,originRefs,originCurrent:r.context_revision===o.revision&&this.refsCurrent(o.id,originRefs),revision:r.revision,createdAt:r.created_at,status,history};
   });
+ }
+ reassessment(orgId,contextRevision,selection,officerId){
+  keys(selection,['id','revision']);id(selection.id);rev(selection.revision);
+  const o=this.assertRevision(orgId,contextRevision),r=this.evidenceRegister(o.id).find(x=>x.id===selection.id);
+  if(!r||r.revision!==selection.revision||r.officerId!==officerId)bad('Reassessment requirement missing, changed or assigned to another officer',409);
+  const accepted=r.status==='principal-accepted',last=r.history.at(-1),refs=accepted?last.sourceRefs:[];
+  const records=refs.map(ref=>{
+   const row=this.db.prepare('SELECT id,title,body,revision FROM knowledge_documents WHERE org_id=? AND id=? AND revision=? AND active=1').get(o.id,ref.sourceId,ref.revision);
+   if(!row)bad('Reassessment support changed',409);
+   return {kind:'document',sourceId:row.id,title:row.title,body:row.body,revision:row.revision,evidenceStatus:'principal-supplied-unverified'};
+  });
+  const requirement={id:r.id,revision:r.revision,officerId:r.officerId,meetingId:r.meetingId,turnOrdinal:r.turnOrdinal,request:r.request,skillPin:r.skillPin,status:r.status,originContextRevision:r.contextRevision,contextRevision:o.revision,disposition:accepted?last.note:null,sourceRefs:refs};
+  return {requirement,records};
+ }
+ reassessmentCurrent(orgId,meetingId,ordinal){
+  if(!meetingId||!ordinal)return true;
+  const row=this.db.prepare('SELECT payload FROM meeting_turns WHERE org_id=? AND meeting_id=? AND ordinal=?').get(orgId,meetingId,ordinal);
+  const previous=row?JSON.parse(row.payload).reassessment:null;if(!previous)return true;
+  try{const {requirement}=this.reassessment(orgId,previous.contextRevision,{id:previous.id,revision:previous.revision},previous.officerId);return requirement.status===previous.status&&(requirement.request.priority!=='required'||requirement.status==='principal-accepted')}catch{return false}
  }
  disposeEvidence(orgId,requirementId,revision,contextRevision,action,note,sourceRefs){
   id(requirementId);rev(revision);note=str(note,1000);

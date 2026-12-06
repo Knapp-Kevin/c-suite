@@ -186,3 +186,21 @@ test('persistent requirements bind saved turn, skill pin and principal dispositi
  const preview=s.deletionPreview(a.id);assert.equal(preview.counts.evidence_requirements,1);assert.equal(preview.counts.evidence_dispositions,3);s.deleteWorkspace(a.id,1,a.id,preview.digest);assert.equal(s.open(b.id).organization.id,b.id);
  }finally{s.close()}
 });
+
+test('authoritative reassessment pins accepted support and blocks stale draft approval after reopening',()=>{
+ const s=new WorkspaceStore(':memory:');try{
+ const a=s.create('A','').organization,b=s.create('B','').organization,source=s.addKnowledge(a.id,1,'Cash','Cash evidence').knowledge[0];
+ const need={skillId:null,need:'Cash',reason:'Required',priority:'required',source:'workspace'},c=s.meetingContext(a.id,1,null,0);
+ s.save(a.id,1,[],officers,[],{context:c,message:'Assess',result:{results:[{id:'daniel',text:'Missing',receipt:{skills:[],evidenceRequests:[need]}}],errors:[],receipts:[]}});
+ let req=s.evidenceRegister(a.id)[0];const pick={id:req.id,revision:1};
+ assert.throws(()=>s.reassessment(b.id,1,pick,'daniel'),/missing/);assert.throws(()=>s.reassessment(a.id,1,pick,'alex'),/assigned/);
+ const pending=s.reassessment(a.id,1,pick,'daniel');assert.equal(pending.requirement.status,'pending');assert.deepEqual(pending.records,[]);
+ const next=s.meetingContext(a.id,1,c.meetingId,1),result={results:[{id:'daniel',text:'Review'}],errors:[],receipts:[],reassessment:pending.requirement};
+ assert.throws(()=>s.save(a.id,1,[draft('Unsupported')],officers,[],{context:next,message:'Reassess',result}),/Unresolved selected/);
+ req=s.disposeEvidence(a.id,req.id,1,1,'accepted','Supporting evidence',[{kind:'document',sourceId:source.id,revision:1}]).evidenceRequirements[0];
+ assert.throws(()=>s.reassessment(a.id,1,pick,'daniel'),/changed/);
+ const selected=s.reassessment(a.id,1,{id:req.id,revision:2},'daniel');assert.equal(selected.records[0].body,'Cash evidence');assert.equal(selected.requirement.status,'principal-accepted');
+ const saved=s.save(a.id,1,[draft('Reassessed')],officers,selected.records,{context:next,message:'Reassess',result:{...result,reassessment:selected.requirement}})[0];assert.equal(saved.sourceRefs[0].sourceId,source.id);
+ s.disposeEvidence(a.id,req.id,2,1,'reopened','More review',[]);assert.equal(s.open(a.id).artifacts[0].approvalBlocked,true);assert.throws(()=>s.decide(a.id,sharedId,1,'principal-approved'),/stale/);
+ }finally{s.close()}
+});

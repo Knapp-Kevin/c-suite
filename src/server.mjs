@@ -37,7 +37,7 @@ const server=createServer(async(req,res)=>{
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
    if(busy)return json(res,409,{error:'Meeting already in progress'});
    busy=true;try{
-    const input=await body(req);let saved=null,db,meetingContext=null,knowledge={algorithm:'disabled',records:[],matched:0,omitted:0};
+    const input=await body(req);let saved=null,db,meetingContext=null,reassessment=null,knowledge={algorithm:'disabled',records:[],matched:0,omitted:0};
     if(input?.brokerMode!==undefined&&typeof input.brokerMode!=='boolean')throw new StoreError('Invalid broker mode');
     if(input?.brokerMode&&(!input.includeKnowledge||input.evidenceMode!==true))throw new StoreError('Context broker requires explicit saved knowledge and evidence mode');
     if(input?.includeKnowledge!==undefined&&typeof input.includeKnowledge!=='boolean')throw new StoreError('Invalid knowledge selection');
@@ -50,6 +50,15 @@ const server=createServer(async(req,res)=>{
     }
     if(!saved&&(Object.hasOwn(input??{},'meetingId')||Object.hasOwn(input??{},'expectedTurn')))throw new StoreError('Meeting cursor requires saved workspace');
     if(input?.includeKnowledge){if(!saved)throw new StoreError('Select a saved workspace before including knowledge');knowledge=db.retrieve(saved.id,saved.revision,input.message)}
+    if(input.reassessment!==undefined){
+     if(!saved||input.mode!=='direct'||input.evidenceMode!==true||input.includeKnowledge!==true)throw new StoreError('Reassessment requires saved direct consultation and explicit evidence/knowledge sharing');
+     const selected=db.reassessment(saved.id,saved.revision,input.reassessment,input.agentId);reassessment=selected.requirement;
+     // Mandatory support is never silently displaced by relevance ranking.
+     const support=selected.records,chars=support.reduce((n,r)=>n+JSON.stringify(r).length,0);
+     if(chars>12000)throw new StoreError('Reassessment supporting records exceed initial context budget; review the supporting sources',409);
+     const other=support.length===4||chars===12000?{records:[],matched:0,omitted:0}:db.retrieve(saved.id,saved.revision,input.message,{exclude:reassessment.sourceRefs,maxRecords:4-support.length,maxChars:12000-chars});
+     knowledge={algorithm:'lexical-v1',records:[...support,...other.records],matched:support.length+other.matched,omitted:other.omitted};
+    }
     if(saved&&!db.refsCurrent(saved.id,db.mergeRefs(meetingContext.refs,knowledge.records)))throw new StoreError('Meeting source lineage is stale or exceeds its validation budget; start a new meeting',409);
     const stream=req.headers.accept==='application/x-ndjson';
     if(stream){
@@ -69,7 +78,8 @@ const server=createServer(async(req,res)=>{
     // Consent covers every potential destination, including prior history and CEO synthesis.
     if(saved&&meetingContext.expectedTurn>0){const prior=db.meetingHistory(saved.id,meetingContext.meetingId).turns.at(-1);const previous=prior?.inferenceDestinations??['openrouter'];if((plan.destinations.some(p=>!previous.includes(p))||previous.some(p=>!plan.destinations.includes(p)))&&input.allowProviderSharing!==true)throw new StoreError('New provider destination requires explicit context-sharing consent',409)}
     const broker=input.brokerMode?createContextBroker(knowledge,(query,options)=>db.retrieve(saved.id,saved.revision,query,options),records=>{db.assertRevision(saved.id,saved.revision);if(!db.refsCurrent(saved.id,db.mergeRefs(meetingContext.refs,records)))throw new StoreError('Broker source lineage changed',409)}):null;
-    const result=await runMeeting({...input,model:plan.routes[input.mode==='direct'?input.agentId:'alex']?.model??input.model},{library,resolveInference,allowPaid,knowledge,broker,onProgress:(type,payload)=>emit?.(type,payload)});
+    const result=await runMeeting({...input,model:plan.routes[input.mode==='direct'?input.agentId:'alex']?.model??input.model},{library,resolveInference,allowPaid,knowledge,broker,reassessment,onProgress:(type,payload)=>emit?.(type,payload)});
+    if(reassessment)result.reassessment=reassessment;
     result.officerInference=plan.routes;result.inferenceDestinations=plan.destinations;
     if(saved){try{
      const records=db.save(saved.id,saved.revision,result.results.flatMap(x=>x.artifacts??[]),library.agents,broker?broker.records():knowledge.records,{context:meetingContext,message:input.message.trim(),result}),byId=new Map(records.map(x=>[x.artifactId,x]));
