@@ -75,11 +75,11 @@ export class WorkspaceStore{
    return !!row&&row.revision===ref.revision&&row.context_revision!==null&&this.refsCurrent(orgId,JSON.parse(row.source_refs),new Set([...ancestors,ref.sourceId]),depth+1,budget);
   });
  }
- retrieve(orgId,revision,query){
+ retrieve(orgId,revision,query,options){
   const o=this.assertRevision(orgId,revision);query=str(query,8000);
   const docs=this.db.prepare('SELECT id,title,body,revision FROM knowledge_documents WHERE org_id=? AND active=1 ORDER BY id').all(o.id).map(r=>({kind:'document',sourceId:r.id,title:r.title,body:r.body,revision:r.revision,evidenceStatus:'principal-supplied-unverified'}));
   const decisions=this.db.prepare("SELECT id,payload,revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id) ORDER BY id").all(o.id).filter(r=>r.context_revision!==null&&this.refsCurrent(o.id,JSON.parse(r.source_refs),new Set([r.id]))).map(r=>{const p=JSON.parse(r.payload);return {kind:'decision',sourceId:r.id,title:p.title,body:p.body,revision:r.revision,contextRevision:r.context_revision,historicalContext:r.context_revision!==o.revision,evidenceStatus:'historical-principal-decision-not-verified-fact'}});
-  return selectKnowledge([...docs,...decisions],query);
+  return selectKnowledge([...docs,...decisions],query,options);
  }
  // The browser supplies a cursor, never authoritative prior messages.
  meetingContext(orgId,revision,meetingId,expectedTurn){
@@ -100,7 +100,7 @@ export class WorkspaceStore{
  }
  save(orgId,revision,items,officers,records=[],turn=null){
   if(!Array.isArray(items)||items.length>15)bad('Invalid artifact batch');
-  if(!Array.isArray(records)||records.length>4)bad('Invalid source selection');
+  if(!Array.isArray(records)||records.length>(turn?.result?.knowledge?.broker?.algorithm==='skill-broker-v1'?12:4))bad('Invalid source selection');
   const preliminaryRefs=this.mergeRefs(turn?.context.refs??[],records);
   const prepared=items.map(item=>{
    const {artifactId,officerId,revision:ar,status,...proposal}=item;

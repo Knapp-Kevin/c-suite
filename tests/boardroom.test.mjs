@@ -4,6 +4,8 @@ import {fileURLToPath} from 'node:url';
 import {loadLibrary,preference,preferenceSet,validateTrial} from '../src/library.mjs';
 import {runMeeting,isFree,parsePlan,messages} from '../src/meeting.mjs';
 import {openRouter} from '../src/openrouter.mjs';
+import {createContextBroker} from '../src/context-broker.mjs';
+import {selectKnowledge} from '../src/knowledge.mjs';
 const library=await loadLibrary(fileURLToPath(new URL('../',import.meta.url)));
 const free={id:'test/model:free',context_length:1000000,pricing:{prompt:'0',completion:'0',request:'0'},architecture:{input_modalities:['text'],output_modalities:['text']}};
 const input={mode:'direct',agentId:'elena',model:free.id,paid:false,organization:{name:'Example Company',context:'Fictional business'},message:'Help with a strategy',history:[]};
@@ -223,4 +225,14 @@ test('CEO synthesis cannot bypass required specialist evidence or missing specia
   });
   const synthesis=r.results.at(-1);assert.equal(synthesis.id,'alex');assert.equal(synthesis.artifacts.length,0);assert.equal(synthesis.receipt.withheldDecisionDrafts,1);assert.match(synthesis.text,missing?/Missing specialist responses/:/Unresolved specialist evidence/);
  }
+});
+
+test('broker evidence expansion preserves required gaps and uses the same officer route',async()=>{
+ const need={skillId:null,need:'Cash balance',reason:'Allocation depends on it',priority:'required',source:'workspace'};
+ const source={kind:'document',sourceId:'source',revision:1,title:'Cash balance',body:'Unverified 40 units'},knowledge={algorithm:'lexical-v1',records:[],matched:0,omitted:0},b=createContextBroker(knowledge,(q,o)=>selectKnowledge([source],q,o),()=>{});
+ let n=0;const r=await invoke({...input,agentId:'daniel',evidenceMode:true,artifactMode:true},async x=>{
+  n++;if(n===1)return {text:JSON.stringify({answer:'Need cash',artifacts:[],evidenceRequests:[need]})};
+  assert.match(x.messages[1].content,/Unverified 40 units/);return {text:JSON.stringify({answer:'Candidate reviewed',artifacts:[{schemaVersion:1,type:'decision',title:'Allocate',body:'Draft',evidenceStatus:'unverified',sources:[]}],evidenceRequests:[]})};
+ },{knowledge,broker:b});
+ assert.equal(r.calls,2);assert.equal(r.results[0].artifacts.length,0);assert.deepEqual(r.results[0].receipt.evidenceRequests,[need]);assert.equal(r.knowledge.broker.refs[0].sourceId,'source');assert.equal(r.results[0].receipt.sourceRefs[0].sourceId,'source');
 });

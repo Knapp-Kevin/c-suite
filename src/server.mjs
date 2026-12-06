@@ -9,6 +9,7 @@ import {loadLibrary} from './library.mjs';
 import {BoardError,isFree,knownPrice,textModel,runMeeting} from './meeting.mjs';
 import {selectProvider,providerInfo,PROVIDERS,inferencePlan} from './providers.mjs';
 import {strictJson} from './strict-json.mjs';
+import {createContextBroker} from './context-broker.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),port=Number(process.env.PORT??4173);
 if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Invalid port');
 const host='127.0.0.1:'+port,origin='http://'+host,allowPaid=process.env.ALLOW_PAID_MODELS==='1';
@@ -37,6 +38,8 @@ const server=createServer(async(req,res)=>{
    if(busy)return json(res,409,{error:'Meeting already in progress'});
    busy=true;try{
     const input=await body(req);let saved=null,db,meetingContext=null,knowledge={algorithm:'disabled',records:[],matched:0,omitted:0};
+    if(input?.brokerMode!==undefined&&typeof input.brokerMode!=='boolean')throw new StoreError('Invalid broker mode');
+    if(input?.brokerMode&&(!input.includeKnowledge||input.evidenceMode!==true))throw new StoreError('Context broker requires explicit saved knowledge and evidence mode');
     if(input?.includeKnowledge!==undefined&&typeof input.includeKnowledge!=='boolean')throw new StoreError('Invalid knowledge selection');
     if(Object.hasOwn(input??{},'organizationId')||Object.hasOwn(input??{},'organizationRevision')){
      db=await store();saved=db.assertRevision(input.organizationId,input.organizationRevision);
@@ -65,10 +68,11 @@ const server=createServer(async(req,res)=>{
     };
     // Consent covers every potential destination, including prior history and CEO synthesis.
     if(saved&&meetingContext.expectedTurn>0){const prior=db.meetingHistory(saved.id,meetingContext.meetingId).turns.at(-1);const previous=prior?.inferenceDestinations??['openrouter'];if((plan.destinations.some(p=>!previous.includes(p))||previous.some(p=>!plan.destinations.includes(p)))&&input.allowProviderSharing!==true)throw new StoreError('New provider destination requires explicit context-sharing consent',409)}
-    const result=await runMeeting({...input,model:plan.routes[input.mode==='direct'?input.agentId:'alex']?.model??input.model},{library,resolveInference,allowPaid,knowledge,onProgress:(type,payload)=>emit?.(type,payload)});
+    const broker=input.brokerMode?createContextBroker(knowledge,(query,options)=>db.retrieve(saved.id,saved.revision,query,options),records=>{db.assertRevision(saved.id,saved.revision);if(!db.refsCurrent(saved.id,db.mergeRefs(meetingContext.refs,records)))throw new StoreError('Broker source lineage changed',409)}):null;
+    const result=await runMeeting({...input,model:plan.routes[input.mode==='direct'?input.agentId:'alex']?.model??input.model},{library,resolveInference,allowPaid,knowledge,broker,onProgress:(type,payload)=>emit?.(type,payload)});
     result.officerInference=plan.routes;result.inferenceDestinations=plan.destinations;
     if(saved){try{
-     const records=db.save(saved.id,saved.revision,result.results.flatMap(x=>x.artifacts??[]),library.agents,knowledge.records,{context:meetingContext,message:input.message.trim(),result}),byId=new Map(records.map(x=>[x.artifactId,x]));
+     const records=db.save(saved.id,saved.revision,result.results.flatMap(x=>x.artifacts??[]),library.agents,broker?broker.records():knowledge.records,{context:meetingContext,message:input.message.trim(),result}),byId=new Map(records.map(x=>[x.artifactId,x]));
      for(const x of result.results)if(x.artifacts)x.artifacts=x.artifacts.map(a=>byId.get(a.artifactId));
      result.persistence={status:'saved',organizationId:saved.id,meetingId:meetingContext.meetingId,turn:meetingContext.expectedTurn+1};
     }catch{result.persistence={status:'failed',organizationId:saved.id,error:'Meeting and drafts not saved; export this meeting and start a new meeting before retrying'}}}
