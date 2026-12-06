@@ -65,3 +65,5 @@ Browser inference profile at `1368f2eaf3886505724b25c07dacd6340b411298`: 193/193
 Native workspace v6 qualification: 18/18 native storage/recovery/HTTP tests; 396/396 browser DOM fixture assertions. See [workspace storage qualification](workspace-storage.md) for exact blobs and substituted dependencies. Scoped ADR-006 acceptance supported; complete-checkout, real browser, live model and release gates remain open.
 
 Saved submission replay: 22/22 native targeted tests and 416/416 DOM fixture assertions passed. See [meeting events](meeting-events.md). Full successful/cancelled streaming transport, actual app browser and provider abort remain #6/#11/#18 gates.
+
+Additional native transport scenario passed (actual server/adapter, synthetic library and orchestration). Three original synthetic provider dispatches, two aborted, one committed; no duplicate dispatch through recovery. Chromium navigation blocked by administrator policy. See [meeting event qualification](meeting-events.md). #6 remains open.
