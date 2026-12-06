@@ -65,6 +65,8 @@ test('saved workspace UI keeps same-name organization records separate and requi
   const q=JSON.parse(options.body);calls.push({path,q});
   if(path==='/api/meeting')return {ok:true,json:async()=>({results:[{id:'alex',text:'Not saved',artifacts:[{artifactId:'unsaved',officerId:'alex',type:'decision',title:'Unsaved draft',body:'Unsaved body',evidenceStatus:'unverified',sources:[],status:'draft',revision:1}]}],receipts:[],errors:[],calls:1,persistence:{status:'failed',error:'Drafts not saved'}})};
   if(q.action==='list')return {ok:true,json:async()=>({organizations:organizations.map(({context,...o})=>o)})};
+  if(q.action==='listMeetings')return {ok:true,json:async()=>({meetings:[{id:'archive-'+q.organizationId,updatedAt:'2026-12-05',turns:1}]})};
+  if(q.action==='meetingHistory')return {ok:true,json:async()=>({meetingId:q.meetingId,turns:[{ordinal:1,at:'2026-12-05',contextRevision:1,message:'Archived '+q.organizationId,results:[{id:'alex',text:'Historical answer'}],errors:[]}]})};
   const record=records.find(r=>r.organization.id===q.organizationId);
   if(q.action==='decide'){record.artifacts[0]={...record.artifacts[0],status:q.decision,revision:2};record.decisions.push({artifactId:q.artifactId,action:q.decision,revision:2})}
   return {ok:true,json:async()=>JSON.parse(JSON.stringify(record))};
@@ -75,12 +77,13 @@ test('saved workspace UI keeps same-name organization records separate and requi
  assert.equal($('savedWorkspaces').children.length,3);
  $('savedWorkspaces').value=organizations[0].id;await $('openWorkspace').onclick();
  assert.equal(state.workspace.id,organizations[0].id);assert.equal(state.org.context,'A private facts');assert.equal(state.artifacts[0].body,'A private facts');
+ await $('listMeetings').onclick();assert.equal($('meetingArchive').children.length,2);$('meetingArchive').value='archive-organization-a';await $('openMeetingArchive').onclick();assert.equal($('archiveView').children.length,2);assert.ok($('archiveView').children[1].children.some(x=>x.textContent==='Archived organization-a'));assert.deepEqual(state.history,[]);assert.equal(state.meetingId,null);
  const approve=$('artifactList').children[0].children.find(x=>x.textContent==='Approve decision');assert.ok(approve);
  allowConfirm=false;await approve.onclick();assert.equal(calls.filter(x=>x.q.action==='decide').length,0);
  allowConfirm=true;await approve.onclick();assert.equal(state.artifacts[0].status,'principal-approved');assert.equal(state.decisionEvents.length,1);
  assert.equal($('artifactList').children[0].children.some(x=>x.textContent==='Approve decision'),false);
  state.history.push({kind:'user',text:'A history'});state.preferences={alex:[{fixture:true}]};state.skillChoice={alex:'@indexed'};
- $('prompt').value='A unsent confidential question';$('includeKnowledge').checked=true;$('savedWorkspaces').value=organizations[1].id;await $('openWorkspace').onclick();assert.equal($('prompt').value,'');assert.equal($('includeKnowledge').checked,false);
+ $('prompt').value='A unsent confidential question';$('includeKnowledge').checked=true;$('savedWorkspaces').value=organizations[1].id;await $('openWorkspace').onclick();assert.equal($('prompt').value,'');assert.equal($('includeKnowledge').checked,false);assert.equal($('archiveView').children.length,0);assert.equal($('meetingArchive').children.length,0);
  assert.equal(state.workspace.id,organizations[1].id);assert.equal(state.org.context,'B private facts');assert.equal(state.artifacts.length,1);assert.equal(state.artifacts[0].body,'B private facts');assert.equal(state.artifacts[0].status,'draft');assert.deepEqual(state.decisionEvents,[]);assert.deepEqual(state.history,[]);assert.deepEqual(state.preferences,{});assert.deepEqual(state.skillChoice,{});
  $('artifactMode').checked=true;$('includeKnowledge').checked=true;$('prompt').value='Draft question';await $('form').onsubmit({preventDefault(){}});
  const request=calls.find(x=>x.path==='/api/meeting').q;assert.equal(request.organizationId,organizations[1].id);assert.equal(request.organizationRevision,1);assert.equal(request.includeKnowledge,true);assert.equal(request.meetingId,null);assert.equal(request.expectedTurn,0);assert.equal(request.organization.context,'B private facts');assert.deepEqual(request.history,[]);
