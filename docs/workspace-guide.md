@@ -142,3 +142,5 @@ For approved local free-only provider qualification, see [inference provider qua
 ### Decision draft versions
 
 Open **Edit or view versions** on a current saved decision draft to save a principal-authored revision. This preserves the officer's original text and source references, and never approves the draft. The prior revision cannot be approved through a detached control. Stale drafts require regeneration; approved or rejected decisions retain read-only content versions. A disposition advances the record revision but is not a content edit. History timestamps for disposed current content identify the disposition time.
+
+Unsaved text changes remain in the current browser session while changing artifact filters or refreshing records. Export includes pending revisions in a separate `unsavedArtifactEdits` field. Save or discard before deciding on an edited draft. Switching workspaces, reset and reload discard session-local edits; export or copy needed text first. No automatic rebase onto a changed revision.

@@ -350,3 +350,20 @@ test('decision draft revision requires principal confirmation and cannot approve
  const closed=$('artifactList').children[0];assert.equal(find(closed,'Save principal revision'),undefined);assert.ok(find(closed,'View version history'));assert.equal(find(closed,'Approve decision'),undefined);
  state.artifacts=[{...artifact,approvalBlocked:true}];renderArtifacts();const stale=$('artifactList').children[0];assert.equal(find(stale,'Save principal revision'),undefined);assert.equal(find(stale,'Approve decision'),undefined);assert.ok(find(stale,'Reject decision'));
 });
+
+test('unsaved text edits survive artifact filtering and export but cannot be approved or cross workspace boundaries',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]};
+ const artifact={schemaVersion:1,type:'decision',title:'Decision',body:'Original A',sources:[],evidenceStatus:'unverified',organizationId:'org-A',artifactId:'same',officerId:'alex',revision:1,status:'draft'};
+ const records={organization:{id:'org-A',name:'Example',context:'',revision:1},artifacts:[artifact],decisions:[],knowledge:[]};let allowed=true,failSave=true;const calls=[];
+ const fetch=async(path,options)=>{if(path==='/api/config')return {ok:true,json:async()=>({agents:[],hasKey:false})};const q=JSON.parse(options.body);calls.push(q);if(q.action==='editDecision'&&failSave)return {ok:false,json:async()=>({error:'Rejected revision'})};if(q.action==='editDecision')records.artifacts=[{...artifact,title:q.title,body:q.body,revision:2,editedBy:'principal'}];return {ok:true,json:async()=>JSON.parse(JSON.stringify(records))}};
+ const AF=Object.getPrototypeOf(async function(){}).constructor,{state,renderArtifacts,exportTranscript,enterWorkspace}=await new AF('document','fetch','confirm',source+'\nreturn {state,renderArtifacts,exportTranscript,enterWorkspace};')(document,fetch,()=>allowed);
+ enterWorkspace(records);const all=e=>[e,...e.children.flatMap(all)],find=(e,t)=>all(e).find(x=>x.textContent===t),card=()=>$('artifactList').children[0],editor=()=>all(card()).find(x=>x.tag==='textarea');
+ editor().value='Unsaved A edit';editor().oninput();assert.equal(state.artifactEdits.size,1);assert.match($('unsavedArtifactEdits').textContent,/1 unsaved/);
+ $('artifactSearch').value='not present';$('artifactSearch').oninput();assert.equal($('artifactList').children.length,0);$('clearArtifactFilters').onclick();assert.equal(editor().value,'Unsaved A edit');assert.equal(state.artifacts[0].body,'Original A');
+ const exported=JSON.parse(exportTranscript());assert.equal(exported.unsavedArtifactEdits[0].body,'Unsaved A edit');assert.equal(exported.artifacts[0].body,'Original A');
+ await find(card(),'Approve decision').onclick();assert.equal(calls.length,0);assert.match($('error').textContent,/Save or discard/);
+ await find(card(),'Save principal revision').onclick();assert.equal(state.artifactEdits.size,1);assert.equal(editor().value,'Unsaved A edit');failSave=false;await find(card(),'Save principal revision').onclick();assert.equal(state.artifactEdits.size,0);assert.equal(state.artifacts[0].body,'Unsaved A edit');
+ editor().value='Second unsaved A';editor().oninput();allowed=false;$('discardArtifactEdits').onclick();assert.equal(state.artifactEdits.size,1);allowed=true;$('discardArtifactEdits').onclick();assert.equal(state.artifactEdits.size,0);assert.equal(editor().value,'Unsaved A edit');
+ editor().value='Do not leak A';editor().oninput();enterWorkspace({...records,organization:{...records.organization,id:'org-B'},artifacts:[{...artifact,organizationId:'org-B',body:'B record'}]});assert.equal(state.artifactEdits.size,0);assert.equal(editor().value,'B record');assert.ok(!exportTranscript().includes('Do not leak A'));
+});
