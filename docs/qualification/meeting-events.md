@@ -1,0 +1,5 @@
+# Meeting event qualification
+
+Source baseline: `7613f34cb3548cabbf2caa2bd9b0e9a18ea06d57`. Tracking #6, #18.
+
+The actual server event-envelope source passed 4/4 fixture assertions (start requirement, identity and monotonic sequence, terminal guard). The exact meeting-runtime progress test passed 3/3 assertions using synthetic persona/skill and provider dependencies: CEO planning, specialist failure, another specialist response and synthesis emitted the expected events without additional inference. The current browser source passed 110/110 DOM assertions across six scenarios, including event-reader terminal/identity/sequence rejection, active officer indicator, six chart types and prior workspace isolation behavior. These are not a complete native suite, actual HTTP streaming transport test or real browser acceptance. The new endpoint is opt-in through Accept negotiation, with the JSON batch path preserved; no automatic retry or claim that an in-flight provider request can be cancelled. Disconnect handling, lost-response recovery and real transport/visual/live-model qualification remain open. No Actions used.

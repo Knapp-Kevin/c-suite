@@ -6,3 +6,7 @@
 .artifact details{margin-top:10px}.artifact details summary{cursor:pointer;color:var(--accent)}
 
 .artifact svg.chart-swatch{width:12px;height:12px;margin-left:8px;vertical-align:middle;display:inline-block}
+
+.officer[data-active-speaker="true"]{outline:2px solid var(--accent);outline-offset:2px}.officer[data-active-speaker="true"]::after{content:'Consulting';display:block;color:var(--accent);font-size:11px;font-weight:600}#meetingProgress{min-height:1.5em;color:var(--accent);font-size:12px;margin:0 0 8px}
+
+.chart-legend{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px}

@@ -139,3 +139,13 @@ test('meeting event reader rejects duplicates, incomplete and wrong-turn records
  const missing=eventReader(()=>{});assert.throws(()=>missing.accept(e(1,'officer.started')),/Missing/);
  const failure=eventReader(()=>{});failure.accept(e(1,'turn.started'));assert.throws(()=>failure.accept(e(2,'turn.failed',{error:'Provider unavailable'})),/Provider unavailable/);
 });
+
+test('observed officer phases drive the active indicator without changing selection',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:q=>q==='.officer'?$('board').children:[]};
+ const fetch=async()=>({ok:true,json:async()=>({agents:[{id:'alex',name:'Alex Mercer',role:'CEO',version:'1',skills:[]},{id:'elena',name:'Elena Brooks',role:'CMO',version:'1',skills:[]}],hasKey:false})}),AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {state,showProgress}=await new AF('document','fetch','confirm',source+'\nreturn {state,showProgress};')(document,fetch,()=>true);
+ showProgress({type:'officer.started',payload:{officerId:'elena',phase:'response',call:2}});
+ assert.equal($('board').children[1].attributes['data-active-speaker'],'true');assert.equal($('board').children[0].attributes['data-active-speaker'],'false');assert.equal(state.selected,'alex');assert.match($('meetingProgress').textContent,/Elena Brooks.*call 2 in progress/);
+ showProgress({type:'officer.returned',payload:{officerId:'elena'}});assert.equal($('board').children[1].attributes['data-active-speaker'],'false');assert.match($('meetingProgress').textContent,/validating/);
+});

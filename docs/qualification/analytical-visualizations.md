@@ -7,3 +7,7 @@ The actual artifact validator and strict JSON parser, browser renderer and repos
 Exact source blobs: validator `a8ed0074ef21ec2d9c0c52f36551863e2ed3ea7e`; browser app `da48d0be5f3b2f4a667968c8af46d71464d505c2`.
 
 Scope limitations: synthetic DOM and API responses, custom assertion adapter, not a native Node full-suite or real browser test. Native chart rendering, SVG visual appearance, accessibility inspection, model-specific artifact quality, and stacked/waterfall support remain open. Numerical validity is not verification of source facts or the meaningfulness of a composition. No GitHub Actions used.
+
+## Successor: stacked and waterfall
+
+Source `ad65e5705f4c152732b772944b12322c10a645be`: 142/142 JavaScript fixture assertions passed across ten scenarios (46 artifact validation, 96 browser DOM). Stacked charts require 2–8 nonnegative same-unit series, and waterfall computes the closing balance from bounded signed integer changes, including negative crossings. Exact data tables and derived totals are visible. All six starter templates are implemented; the real browser and live model gates remain outstanding.
