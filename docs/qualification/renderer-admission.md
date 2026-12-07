@@ -12,7 +12,7 @@ Upstream deny.toml blob 2f9d98d31d3a8a13428b0ee559ab87433a35425f permits MIT, Ap
 
 ## Smallest candidate surface
 
-Inspect the standalone site/scene-renderer.mjs at blob 869440d39f5f98f00f35ddc56b4f70d4c7450683 (exports WebGL and canvas renderer constructors) and the wasm32 verdant-wasm target with verdant-core default features disabled (manifest blob 55b149c1a8befd68c5a167ef22eb2514f8a79b26). Do not adopt the upstream demo, network, custody, identity, inference, audio, or storage stack. No engine-owned authority, credentials or organization data. Compare a renderer-only adapter against existing portrait baseline; if dependency/asset isolation cannot be demonstrated, retain baseline and evaluate a smaller renderer.
+Inspect the standalone site/scene-renderer.mjs at blob 869440d39f5f98f00f35ddc56b4f70d4c7450683 (exports WebGL and canvas renderer constructors) and the wasm32 verdant-wasm target with verdant-core default features disabled (manifest blob 55b149c1a8befd68c5a167ef22eb2514f8a79b26). Do not bundle the upstream demo, network, custody, identity, inference, audio, or storage stack as part of the renderer evaluation. This is a renderer isolation boundary, not a rejection of separately researched local inference capabilities. See [intelligence discovery](verdant-intelligence-discovery.md). No engine-owned authority, credentials or organization data. Compare a renderer-only adapter against existing portrait baseline; if dependency/asset isolation cannot be demonstrated, retain baseline and evaluate a smaller renderer.
 
 ## Benchmark protocol proposal (not owner-approved)
 
