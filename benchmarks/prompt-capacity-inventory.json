@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "9ca75b3f3add8639df341b8eb7f2110444a3d3f6",
+  "registryBlob": "ea617f875f8d2ccba9ee6c6a4b74921466f45de0",
+  "coreBlob": "11cfc02f4bee4a377225bdc848e750380927d4f3",
+  "crossoverBlob": "848c93107cd0fb7c906d0ae123e68b9a41c10bee",
+  "candidateCommit": "28ef4147d12adc49b809697624735e9fce41ab4d",
+  "structuredPromptByteLimit": 65536,
+  "personaBytes": {"alex":66745,"marcus":74748,"priya":74681,"elena":71294,"nadia":67201,"adrian":58194,"morgan":28909,"daniel":31783,"samira":29192},
+  "methodBytes": {"decision-record-steward":11858,"meddpicc-opportunity-assurance":36583,"statement-variance-reviewer":10015,"connector-capability-risk-review":12031,"research-methods-appraiser":11958,"evidence-narrative-composer":20724,"decision-tradeoff-workbench":14423,"gtm-positioning-advisor":4910,"sandler-conversation-strategist":36274,"claim-evidence-adjudicator":19929,"first-run-experience-validator":47775},
+  "coreMethods": {"alex":["decision-record-steward","decision-tradeoff-workbench"],"marcus":["meddpicc-opportunity-assurance","sandler-conversation-strategist"],"priya":["research-methods-appraiser"],"elena":["evidence-narrative-composer","gtm-positioning-advisor"],"nadia":["decision-tradeoff-workbench","first-run-experience-validator"],"adrian":["connector-capability-risk-review"],"morgan":["decision-record-steward"],"daniel":["statement-variance-reviewer"],"samira":["decision-record-steward","connector-capability-risk-review","claim-evidence-adjudicator"]}
+}

@@ -113,3 +113,7 @@ Eight native Node research-probe tests passed against exact existing retrieval s
 ## P0 skill-selection evidence corpus
 
 #18 research: 18 fictional case packets and separate reviewer checks built; 25/25 affected native Node tests pass. [Evidence](skill-selection-evidence.md). No issue closed, no runtime changes or new dependencies. Ceiling 11. P1 next.
+
+## P1 capacity checkpoint
+
+#18 static source-bound capacity inventory: 7/9 full core and 13/18 minimum-method cases exceed GG-CORE candidate structured prompt byte cap. 29/29 affected research tests pass. Exact model/tokenizer execution remains blocked, not qualified. [Evidence](prompt-capacity.md). No production change, new dependency, closure or ratchet change.
