@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "kind": "presentation-only",
+  "authority": "none",
+  "integritySource": "agents/integrity.json",
+  "seats": [
+    {
+      "officerId": "alex",
+      "seatId": "seat-alex",
+      "displayOrder": 1,
+      "portrait": {
+        "path": "public/portraits/alex.png",
+        "gitBlobSha1": "a8f34d7e59593132d7e40499c1a0bb45dea8ac14",
+        "bytes": 2283108,
+        "provenance": "agents/integrity.json#portraitProvenance",
+        "rightsStatus": "existing-authorized-portrait-use-only"
+      },
+      "rig": null,
+      "voice": null,
+      "motion": "none",
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "marcus",
+      "seatId": "seat-marcus",
+      "displayOrder": 2,
+      "portrait": {
+        "path": "public/portraits/marcus.png",
+        "gitBlobSha1": "fa6447a34dc818ede0da57937d9f7265b1d7c535",
+        "bytes": 2162136,
+        "provenance": "agents/integrity.json#portraitProvenance",
+        "rightsStatus": "existing-authorized-portrait-use-only"
+      },
+      "rig": null,
+      "voice": null,
+      "motion": "none",
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "priya",
+      "seatId": "seat-priya",
+      "displayOrder": 3,
+      "portrait": {
+        "path": "public/portraits/priya.png",
+        "gitBlobSha1": "54c62d6321d26e677b8efeaa2298dc2d61a04054",
+        "bytes": 2266040,
+        "provenance": "agents/integrity.json#portraitProvenance",
+        "rightsStatus": "existing-authorized-portrait-use-only"
+      },
+      "rig": null,
+      "voice": null,
+      "motion": "none",
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "elena",
+      "seatId": "seat-elena",
+      "displayOrder": 4,
+      "portrait": {
+        "path": "public/portraits/elena.png",
+        "gitBlobSha1": "c79ada1f4cf43f8fa71c8904c09a1b58bbf6ea74",
+        "bytes": 2143438,
+        "provenance": "agents/integrity.json#portraitProvenance",
+        "rightsStatus": "existing-authorized-portrait-use-only"
+      },
+      "rig": null,
+      "voice": null,
+      "motion": "none",
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "nadia",
+      "seatId": "seat-nadia",
+      "displayOrder": 5,
+      "portrait": {
+        "path": "public/portraits/nadia.png",
+        "gitBlobSha1": "1806d1fb1a1f1e4795e818a11e7176beff85f2de",
+        "bytes": 2134234,
+        "provenance": "agents/integrity.json#portraitProvenance",
+        "rightsStatus": "existing-authorized-portrait-use-only"
+      },
+      "rig": null,
+      "voice": null,
+      "motion": "none",
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "adrian",
+      "seatId": "seat-adrian",
+      "displayOrder": 6,
+      "portrait": {
+        "path": "public/portraits/adrian.png",
+        "gitBlobSha1": "9a813cb9d26ed11bf60fe6b5d82a022c6c0c11a2",
+        "bytes": 2556973,
+        "provenance": "agents/integrity.json#portraitProvenance",
+        "rightsStatus": "existing-authorized-portrait-use-only"
+      },
+      "rig": null,
+      "voice": null,
+      "motion": "none",
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "morgan",
+      "seatId": "seat-morgan",
+      "displayOrder": 7,
+      "portrait": {
+        "path": "public/portraits/morgan.png",
+        "gitBlobSha1": "3752a53928786a6b143f817e713238319658a397",
+        "bytes": 2190629,
+        "provenance": "agents/integrity.json#portraitProvenance",
+        "rightsStatus": "existing-authorized-portrait-use-only"
+      },
+      "rig": null,
+      "voice": null,
+      "motion": "none",
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "daniel",
+      "seatId": "seat-daniel",
+      "displayOrder": 8,
+      "portrait": {
+        "path": "public/portraits/daniel.png",
+        "gitBlobSha1": "8aed10aabc68b068ca7fa2f1e062322994dae919",
+        "bytes": 2134625,
+        "provenance": "agents/integrity.json#portraitProvenance",
+        "rightsStatus": "existing-authorized-portrait-use-only"
+      },
+      "rig": null,
+      "voice": null,
+      "motion": "none",
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "samira",
+      "seatId": "seat-samira",
+      "displayOrder": 9,
+      "portrait": {
+        "path": "public/portraits/samira.png",
+        "gitBlobSha1": "61046fae50492c46a1a59bed34ac64ab5e4b05cf",
+        "bytes": 2212517,
+        "provenance": "agents/integrity.json#portraitProvenance",
+        "rightsStatus": "existing-authorized-portrait-use-only"
+      },
+      "rig": null,
+      "voice": null,
+      "motion": "none",
+      "fallback": "text-and-original-portrait"
+    }
+  ]
+}

@@ -89,3 +89,7 @@ Current increment: visible read-only decision audit and a still-portrait confere
 ## Strategic simulation calculation increment
 
 #16 deterministic hypothetical cash-flow kernel delivered; six native tests passed. Separate store, retrospective authority and UI not yet implemented. [Evidence](simulation-build.md). No closure; ceiling 11.
+
+## Portable presentation identity
+
+#15 nine-seat manifest, exact existing portrait identities and separate presentation boundary recorded. No rig, voice or runtime integration/acceptance. [Evidence](presentation-identity.md). Ceiling 11.
