@@ -247,7 +247,7 @@ function waterfallGeometry(data){
 }
 const PIE_COLORS=['#4477aa','#ee6677','#228833','#ccbb44','#66ccee','#aa3377','#bbbbbb','#ee8866','#44aa99','#997700','#88ccee','#667733'];
 function renderArtifact(a){
- const b=el('article',null,'artifact');b.append(el('h3',a.title),el('small',(agent(a.officerId)?.name??a.officerId)+' · '+a.type+' · '+(a.status??'draft')+' · '+(a.organizationId?'saved':'session only')+' · '+a.evidenceStatus+' (not verified)'));
+ const b=el('article',null,'artifact');b.dataset.artifactKey=JSON.stringify([a.organizationId,a.artifactId]);b.append(el('h3',a.title),el('small',(agent(a.officerId)?.name??a.officerId)+' · '+a.type+' · '+(a.status??'draft')+' · '+(a.organizationId?'saved':'session only')+' · '+a.evidenceStatus+' (not verified)'));
  if(a.sources.length)b.append(el('p','Source descriptions: '+a.sources.join('; ')));
  if(a.organizationId)b.append(el('small','Organization context revision: '+(a.contextRevision??'unknown')+' · retrieved records: '+(a.sourceRefs??[]).map(r=>r.sourceId+'@'+r.revision).join(', ')));
  if(a.approvalBlocked)b.append(el('p','Approval blocked: context or source revision is stale or unknown. Regenerate this recommendation.'));
@@ -359,7 +359,18 @@ $('meetingArchive').onchange=controls;
 $('listMeetings').onclick=()=>{if(!state.workspace)return;return workspaceOperation(async()=>{const r=await workspaceCommand({action:'listMeetings',organizationId:state.workspace.id});const list=$('meetingArchive');list.replaceChildren();$('archiveView').replaceChildren();const none=el('option','Select archived meeting');none.value='';list.append(none);for(const x of r.meetings){const option=el('option',x.updatedAt+' · '+x.turns+' turns · '+x.id.slice(0,8));option.value=x.id;list.append(option)}list.value=''})};
 $('openMeetingArchive').onclick=()=>{if(!state.workspace||!$('meetingArchive').value)return;return workspaceOperation(async()=>{const r=await workspaceCommand({action:'meetingHistory',organizationId:state.workspace.id,meetingId:$('meetingArchive').value});const view=$('archiveView');view.replaceChildren();view.append(el('p','Historical record only. Not added to active inference context.'));for(const t of r.turns){const article=el('article',null,'artifact');article.append(el('h3','Turn '+t.ordinal),el('small',t.at+' · context revision '+t.contextRevision),el('pre',t.message));for(const x of t.results)article.append(el('strong',agent(x.id)?.name??x.id),el('pre',x.text));for(const e of t.errors??[])article.append(el('p','Error: '+e.message));view.append(article)}})};
 function workspaceCommand(command){return api('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(command)})}
-async function workspaceOperation(fn){if(state.busy)return;state.busy=true;error();controls();try{await fn()}catch(e){error(e.message)}finally{state.busy=false;controls()}}
+function workspaceFocus(){
+ const active=document.activeElement,key=active?.closest?.('#artifactList > article')?.dataset.artifactKey;
+ return ()=>{
+  // Do not steal focus if the principal navigated elsewhere during the request.
+  if(!active||(document.activeElement!==active&&document.activeElement!==document.body))return;
+  let target=active.isConnected?active:null;
+  if(!target&&key)target=[...$('artifactList').children].find(x=>x.dataset.artifactKey===key)?.querySelector('summary');
+  if(!target&&key){target=$('artifactCount');target.tabIndex=-1;}
+  if(target&&!target.disabled&&target.getClientRects().length)target.focus();
+ };
+}
+async function workspaceOperation(fn){if(state.busy)return;const restoreFocus=workspaceFocus();state.busy=true;error();controls();try{await fn()}catch(e){error(e.message)}finally{state.busy=false;controls();restoreFocus()}}
 function enterWorkspace(result){clear();state.preferences={};state.skillChoice={};const o=result.organization;state.workspace={id:o.id,revision:o.revision};state.org={name:o.name,context:o.context};$('org').value=o.name;$('context').value=o.context;$('roomName').textContent=o.name+' workspace';$('workspaceStatus').textContent='Saved workspace · meeting turns and artifacts are stored locally';state.artifacts=result.artifacts;state.decisionEvents=result.decisions;state.supersessions=result.supersessions??[];state.knowledge=result.knowledge??[];state.evidenceRequirements=result.evidenceRequirements??[];renderArtifacts();renderKnowledge();renderEvidence();updateMode();showView('consult')}
 function canSwitch(){return !state.history.length&&!state.artifacts.length&&!$('prompt').value.trim()&&!$('knowledgeTitle').value.trim()&&!$('knowledgeBody').value.trim()||confirm('Clear the current conversation, unsent question, unfinished source input, unsaved artifact revisions and session drafts? Export or copy anything needed first.')}
 async function listWorkspaces(){const r=await workspaceCommand({action:'list'}),s=$('savedWorkspaces');s.replaceChildren();const empty=el('option','Select saved workspace');empty.value='';s.append(empty);for(const o of r.organizations){const opt=el('option',o.name+' · '+o.id.slice(0,8));opt.value=o.id;s.append(opt)}s.value=state.workspace?.id??''}

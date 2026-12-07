@@ -31,3 +31,7 @@ Exact tested source and raw log fingerprints are in [the source-bound receipt](e
 ## Ratchet readback
 
 #6 closed completed at delivery `a573035e441961025c282638dc20503436e879a2`; refreshed search and REST list agree on 11 open issues. Active ceiling lowered to 11. Other reviewed issue criteria remain open as listed above.
+
+## 2026-12-07 keyboard delivery increment
+
+Fresh supported preview now works with a disposable header-preserving loopback launcher. Six views inspected at actual 1363x936; document revisions, unsaved approval refusal, explicit principal approval, chart values, archive/export and organization isolation observed. Corrected actual keyboard focus loss after artifact rerender; syntax and 22 affected tests passed, with actual browser save/filter-focus retests. Required 1280x900 and 390x844 remain NOT_RUN because the supported browser API exposes no viewport control. #4/#7 remain open; ceiling 11, zero closures in this increment. Prior passing gates and the owner build-stage amendment are preserved. [Source-bound report and screenshots](workspace-keyboard.md).

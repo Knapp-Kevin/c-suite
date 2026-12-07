@@ -2,6 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
+test('workspace focus recovery stays with the exact artifact without stealing subsequent navigation',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
+ const ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={body:{},activeElement:null,getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]};
+ const fetch=async()=>({ok:true,json:async()=>({agents:[],hasKey:false})});
+ const AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {workspaceFocus}=await new AF('document','fetch','confirm',source+'\nreturn {workspaceFocus};')(document,fetch,()=>true);
+ let focused=null;
+ const target=name=>({disabled:false,getClientRects:()=>[{}],focus(){focused=name;}});
+ const key=JSON.stringify(['org-A','shared-id']),summary=target('new summary');
+ const original={...target('original'),isConnected:false,closest:()=>({dataset:{artifactKey:key}})};
+ document.activeElement=original;const restore=workspaceFocus();document.activeElement=document.body;
+ $('artifactList').children=[{dataset:{artifactKey:JSON.stringify(['org-B','shared-id'])},querySelector:()=>target('wrong organization')},{dataset:{artifactKey:key},querySelector:()=>summary}];
+ restore();assert.equal(focused,'new summary');
+ focused=null;document.activeElement=target('principal navigation');restore();assert.equal(focused,null);
+ document.activeElement=document.body;$('artifactList').children=[];Object.assign($('artifactCount'),target('filtered count'));restore();assert.equal(focused,'filtered count');assert.equal($('artifactCount').tabIndex,-1);
+ original.isConnected=true;restore();assert.equal(focused,'original');
+ focused=null;original.getClientRects=()=>[];restore();assert.equal(focused,null);
+ original.getClientRects=()=>[{}];original.disabled=true;restore();assert.equal(focused,null);
+});
+
 class Element {
  constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.value='';this.checked=false;this.disabled=false;this.hidden=false;this.textContent='';this.attributes={}}
  append(...items){this.children.push(...items);if(this.tag==='select'&&!this.value&&items[0]?.value)this.value=items[0].value}

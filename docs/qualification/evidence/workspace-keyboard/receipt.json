@@ -1,0 +1,70 @@
+{
+  "base_commit": "37c850325a7605759f4b5225cae69d89ac3eb85e",
+  "scope": "offline build acceptance increment; no inference",
+  "environment": {
+    "host_os": "Linux 6.18.64 x86_64 glibc 2.41",
+    "node": "24.22.3",
+    "browser": "supported cloud Chrome; exact version not exposed by control API",
+    "viewport": [
+      1363,
+      936
+    ]
+  },
+  "checks": {
+    "syntax": {
+      "command": "node --check public/app.js",
+      "exit": 0
+    },
+    "affected": {
+      "command": "node --test tests/browser.test.mjs tests/ui-contract.test.mjs",
+      "exit": 0,
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    },
+    "observed_ui": [
+      "six views rendered with one visible H1 and no horizontal overflow at 1363x936",
+      "nine portraits loaded",
+      "Tab from Consult to Artifacts and Enter navigation",
+      "document editor Tab sequence and visible 2px focus outline",
+      "unsaved document survives title filtering",
+      "literal script text remains text after save",
+      "unsaved decision approval refusal",
+      "principal-confirmed decision revision and approval",
+      "chart exact table values 0, Missing, 3",
+      "read-only archive with A historical response",
+      "downloaded export includes principal-approved A revised decision and no B private fixture",
+      "same-name organization B shows B private fixture, not A",
+      "corrected document save focuses replacement summary",
+      "corrected approval under Draft filter focuses artifactCount; subsequent Tab reaches next artifact summary"
+    ]
+  },
+  "required_viewports": {
+    "1280x900": "NOT_RUN: supported browser API has no viewport control",
+    "390x844": "NOT_RUN: supported browser API has no viewport control"
+  },
+  "security": "Production server and Host/Origin/request-marker checks unchanged. Disposable loopback forwarder passes request headers unchanged; no public listener. Separate shell probe of preview returned connection refused, so no new HTTP security probe pass claimed. Prior source-bound security evidence reused.",
+  "adversarial_review": "Same-agent source and observed fixture review; no independent or live model-quality claim. Focus restored only for original control or exact organization/artifact identity, no focus theft after principal navigation; hidden/disabled targets excluded. Filter removal falls back to count.",
+  "source_blobs": {
+    "public/app.js": "83badb06b59a2ac22612755f5d678f1170a6a014",
+    "tests/browser.test.mjs": "c9f5b20b11eb30b192180151595f522ff621254c",
+    "src/server.mjs": "02623ff231e520dc06453affcf27633ed6f35f71",
+    "public/index.html": "5e3bfe6f624827241cd5c805cc4b6cc0e5770ef2",
+    "public/style.css": "7f42bdf7ebef348d9b70c0eb173084d1be8b6ce3"
+  },
+  "evidence_sha256": {
+    "1363x936-archive.jpg": "fb24dca1beb2d950aea15699a34c051f8a46cdd8818c577fb4bec805e29d2638",
+    "1363x936-artifacts.jpg": "bbc96ffde5c224df2de45dfed9cdb233541dd328ebd734138ed98003ca54a252",
+    "1363x936-consult.jpg": "efa9fa54eaeb103fb81e5d9dc251acc5b67959140847f7d33674effcfafc1b2d",
+    "1363x936-knowledge.jpg": "0c1fbb877dd05cc7d12bee8f637e6bb521f27119df8911e64c444be5bf21658a",
+    "1363x936-organization.jpg": "aa300a9c62bc18134234c8bfc7984c78ff46ef7f91fb9f2e0f790d325717ead2",
+    "1363x936-settings.jpg": "2c174b023bd5d8e8ee2621755a6c4a020fc36715b50ab380d2de075edc63924a",
+    "affected.tap": "e37ac6f8d53da5522e52acd76abb4933e35949496c7afebf3dcdc85e96768ebe",
+    "focus-restored-document.jpg": "dfa4abed370158225438419a45f94ed3e24b04222a4737c2789c62fa0ea504e6",
+    "preview-launcher.mjs": "4726fd0c6f3f5fafdfef98d32092abdc23730ab5e3129582486325f96ef07b13",
+    "unsaved-approval-refusal.jpg": "a95dc5d70580d0ed9bbe0ae331b8ec8cb16a5ceedcd4d08bb3cc9426569eeceb"
+  },
+  "inference_calls": 0,
+  "issues_closed": [],
+  "ratchet_ceiling": 11
+}
