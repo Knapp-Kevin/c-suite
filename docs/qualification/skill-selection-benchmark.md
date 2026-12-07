@@ -36,3 +36,7 @@ Same-agent adversarial review corrected initial probe to accept separate wire sh
 ## Next explicit scope
 
 Review case labels and add fully specified fictional evidence packets for downstream work-product evaluation; pin model/runtime/template and actual context capacity; define per-case paired execution and abstention handling for typed classifier, structured generation and Verdant candidate only after API and feature discovery. Do not treat a generic sentiment classifier or the existing engine-specific intent classifier as a skill selector. Actual inference remains unauthorized. Before admission require existing protected quality criteria, evidence completeness, same-case nondegradation, no authority expansion, exact model receipts and measured cost/latency including failed attempts. No issue closure; #18 remains open.
+
+## P0 evidence corpus
+
+[Construction and isolated qualification](skill-selection-evidence.md): 18 packets, 54 records, 36 reviewer checks, eight new tests; 25 affected tests pass. P1 model capacity remains next. No provider execution or admission.

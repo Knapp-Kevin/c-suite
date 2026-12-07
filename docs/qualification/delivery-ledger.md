@@ -109,3 +109,7 @@ Eight native Node research-probe tests passed against exact existing retrieval s
 ## Skill-selection benchmark
 
 #18 research-only 18-case nine-officer corpus and ten native evaluator tests; 18/18 required method inventory checks passed. No model execution, production changes, new issue or closure. [Evidence](skill-selection-benchmark.md). Ceiling 11.
+
+## P0 skill-selection evidence corpus
+
+#18 research: 18 fictional case packets and separate reviewer checks built; 25/25 affected native Node tests pass. [Evidence](skill-selection-evidence.md). No issue closed, no runtime changes or new dependencies. Ceiling 11. P1 next.
