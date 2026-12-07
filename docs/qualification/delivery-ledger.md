@@ -81,3 +81,7 @@ Current increment: visible read-only decision audit and a still-portrait confere
 ## Optional voice construction increment
 
 #13 isolated voice queue: six native synthetic tests passed; no provider admitted, no UI/adapter activation, no issue closure. [Evidence and remaining work](voice-build.md). Ratchet unchanged: 11.
+
+## Renderer candidate pin
+
+#14 exact upstream tag, root/Git-source licenses and smallest candidate surface recorded. No renderer adoption, performance measurement or issue closure. [Admission review](renderer-admission.md). Ceiling 11.
