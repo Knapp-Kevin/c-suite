@@ -93,3 +93,7 @@ Current increment: visible read-only decision audit and a still-portrait confere
 ## Portable presentation identity
 
 #15 nine-seat manifest, exact existing portrait identities and separate presentation boundary recorded. No rig, voice or runtime integration/acceptance. [Evidence](presentation-identity.md). Ceiling 11.
+
+## Verdant intelligence research qualification
+
+Eight native Node research-probe tests passed against exact existing retrieval source and a source-derived lexical probe; separate Verdant passage-grounded dialogue capability and upstream GG-CORE candidate documented. No native Verdant execution, actual inference, runtime change or issue closure. [Research evidence](verdant-discovery-qualification.md). Ceiling 11.
