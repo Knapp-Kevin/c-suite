@@ -34,7 +34,7 @@ const server=createServer(async(req,res)=>{
   if(req.method==='POST'&&path==='/api/workspace'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
    if(busy)return json(res,409,{error:'Meeting or workspace operation already in progress'});
-   busy=true;try{const input=await body(req),result=(await store()).command(input);if(!['list','open','listMeetings','meetingHistory','knowledgeHistory','documentHistory','decisionHistory','evidenceRegister','deletionPreview'].includes(input.action))replay.clear();return json(res,200,result)}finally{busy=false}
+   busy=true;try{const input=await body(req),result=(await store()).command(input);if(!['list','open','listMeetings','meetingHistory','knowledgeHistory','documentHistory','decisionHistory','evidenceRegister','deletionPreview','listScenarios','getScenario'].includes(input.action))replay.clear();return json(res,200,result)}finally{busy=false}
   }
   if(req.method==='POST'&&path==='/api/meeting/replay'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});

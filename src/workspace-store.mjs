@@ -5,6 +5,7 @@ import {validateArtifacts} from './artifacts.mjs';
 import {selectKnowledge,knowledgeRefs} from './knowledge.mjs';
 import {scopeSnapshot,removeScope} from './workspace-lifecycle.mjs';
 import {validateEvidenceRequests} from './skill-evidence.mjs';
+import {ScenarioRecords,SCENARIO_SCHEMA_V7} from './scenario-records.mjs';
 export class StoreError extends Error{constructor(message,status=400){super(message);this.status=status}}
 const bad=(message,status)=>{throw new StoreError(message,status)};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -24,7 +25,7 @@ export class WorkspaceStore{
     CREATE TABLE artifacts(org_id TEXT NOT NULL REFERENCES organizations(id),id TEXT NOT NULL,officer_id TEXT NOT NULL,kind TEXT NOT NULL,payload TEXT NOT NULL,revision INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN ('draft','principal-approved','rejected')),created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(org_id,id)) STRICT;
     CREATE TABLE decision_events(org_id TEXT NOT NULL,artifact_id TEXT NOT NULL,revision INTEGER NOT NULL,action TEXT NOT NULL CHECK(action IN ('principal-approved','rejected')),at TEXT NOT NULL,PRIMARY KEY(org_id,artifact_id,revision),FOREIGN KEY(org_id,artifact_id) REFERENCES artifacts(org_id,id)) STRICT;
     PRAGMA user_version=1;`));
-   else if(![1,2,3,4,5,6].includes(version))bad('Unsupported workspace schema',500);
+   else if(![1,2,3,4,5,6,7].includes(version))bad('Unsupported workspace schema',500);
    if(version<2)this.tx(()=>this.db.exec(`
     ALTER TABLE artifacts ADD COLUMN context_revision INTEGER;
     ALTER TABLE artifacts ADD COLUMN source_refs TEXT NOT NULL DEFAULT '[]';
@@ -47,6 +48,8 @@ export class WorkspaceStore{
    if(version<6)this.tx(()=>this.db.exec(`
     CREATE TABLE knowledge_revisions(org_id TEXT NOT NULL,source_id TEXT NOT NULL,revision INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(org_id,source_id,revision),FOREIGN KEY(org_id,source_id) REFERENCES knowledge_documents(org_id,id)) STRICT;
     PRAGMA user_version=6;`));
+   if(version<7)this.tx(()=>this.db.exec(SCENARIO_SCHEMA_V7));
+   this.scenarios=new ScenarioRecords(this,bad);
   }catch(e){this.db.close();throw e}
  }
  tx(fn){this.db.exec('BEGIN IMMEDIATE');try{const v=fn();this.db.exec('COMMIT');return v}catch(e){this.db.exec('ROLLBACK');throw e}}
@@ -300,6 +303,10 @@ export class WorkspaceStore{
  }
  command(input){
   switch(input?.action){
+   case 'listScenarios':keys(input,['action','organizationId']);return {scenarios:this.scenarios.list(input.organizationId)};
+   case 'getScenario':keys(input,['action','organizationId','scenarioId']);return this.scenarios.get(input.organizationId,input.scenarioId);
+   case 'createScenario':keys(input,['action','organizationId','contextRevision','startMonth','scenario']);return this.scenarios.create(input.organizationId,input.contextRevision,input.startMonth,input.scenario);
+   case 'retrospectScenario':keys(input,['action','organizationId','contextRevision','scenarioId','month','expectedRevision','actualClosingCash','unit','sourceRef','note','confirmation']);return this.scenarios.retrospect(input.organizationId,input.contextRevision,input.scenarioId,input.month,input.expectedRevision,input.actualClosingCash,input.unit,input.sourceRef,input.note,input.confirmation);
    case 'evidenceRegister':keys(input,['action','organizationId']);return {evidenceRequirements:this.evidenceRegister(input.organizationId)};
    case 'disposeEvidence':keys(input,['action','organizationId','requirementId','revision','contextRevision','disposition','note','sourceRefs']);return this.disposeEvidence(input.organizationId,input.requirementId,input.revision,input.contextRevision,input.disposition,input.note,input.sourceRefs);
    case 'deletionPreview':keys(input,['action','organizationId']);return this.deletionPreview(input.organizationId);

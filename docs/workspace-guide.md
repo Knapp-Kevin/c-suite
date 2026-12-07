@@ -89,7 +89,7 @@ node tools/workspace-recovery.mjs backup local/workspace.sqlite local/backup.sql
 node tools/workspace-recovery.mjs restore local/backup.sqlite local/recovered.sqlite <SHA256-from-backup-output>
 ```
 
-Both commands refuse existing destination files, verify schema v4, v5 or v6 and SQLite integrity/foreign keys, and report SHA-256. Restore checks the supplied backup checksum before copying and validates the new database. Start the application with `C_SUITE_DB_PATH` pointing to the recovered file after inspection; the old file is not overwritten. Only restore trusted backups produced by this tool, not arbitrary third-party database files. No cloud sync or encryption is provided. Browser inference profiles are separate from workspace database backups.
+Both commands refuse existing destination files, verify schema v4, v5, v6 or v7 and SQLite integrity/foreign keys, and report SHA-256. Restore checks the supplied backup checksum before copying and validates the new database. Start the application with `C_SUITE_DB_PATH` pointing to the recovered file after inspection; the old file is not overwritten. Only restore trusted backups produced by this tool, not arbitrary third-party database files. No cloud sync or encryption is provided. Browser inference profiles are separate from workspace database backups.
 
 In a saved workspace, **Local data lifecycle → Review workspace deletion** displays the exact organization and row counts. Enter its full ID and confirm. The server rechecks the complete scoped snapshot in a transaction; changed data requires another preview. All related saved records are removed together, with no changes to other organizations. This is logical deletion from the active database, not forensic erasure of disk pages, backups, exported files, provider data, or other browser tabs. Export or back up any data needed before confirming.
 
@@ -148,3 +148,7 @@ Unsaved text changes remain in the current browser session while changing artifa
 ### Local qualification runner
 
 Use `npm run qualify:w1` from a clean committed checkout to collect offline acceptance evidence. It runs with provider credentials cleared and writes ignored local receipts, including blocked and failed gates. See [qualification runner](qualification/offline-runner.md). Live and independent review are separate.
+
+## Hypothetical scenario persistence (construction)
+
+The v7 local schema adds separate hypothetical cash-flow and retrospective records, including scoped deletion and backup/restore. The workspace commands are constructed; there is not yet a scenario UI or complete application qualification. Back up the database before upgrading; a v6-only application cannot open v7. Forecast records are immutable and calendar-scoped. A completed month's principal-attested actual balance requires an active scoped source revision, note and exact scenario confirmation; corrections append a new revision. Attestation is not independent verification. No automatic decision, knowledge or provider action is performed. See [qualification scope](qualification/simulation-records.md).

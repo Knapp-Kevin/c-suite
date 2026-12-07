@@ -117,3 +117,7 @@ Eight native Node research-probe tests passed against exact existing retrieval s
 ## P1 capacity checkpoint
 
 #18 static source-bound capacity inventory: 7/9 full core and 13/18 minimum-method cases exceed GG-CORE candidate structured prompt byte cap. 29/29 affected research tests pass. Exact model/tokenizer execution remains blocked, not qualified. [Evidence](prompt-capacity.md). No production change, new dependency, closure or ratchet change.
+
+## #16 durable simulation construction
+
+Separate hypothetical scenarios and principal-attested append-only retrospectives integrated in source via v7 migration, scoped commands, recovery and deletion. Native SQLite contract fixture + exact kernel/lifecycle/recovery 16/16 affected tests; full workspace/HTTP/UI not run. [Evidence](simulation-records.md). No issue closed, ratchet ceiling 11.
