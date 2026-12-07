@@ -85,3 +85,7 @@ Current increment: visible read-only decision audit and a still-portrait confere
 ## Renderer candidate pin
 
 #14 exact upstream tag, root/Git-source licenses and smallest candidate surface recorded. No renderer adoption, performance measurement or issue closure. [Admission review](renderer-admission.md). Ceiling 11.
+
+## Strategic simulation calculation increment
+
+#16 deterministic hypothetical cash-flow kernel delivered; six native tests passed. Separate store, retrospective authority and UI not yet implemented. [Evidence](simulation-build.md). No closure; ceiling 11.
