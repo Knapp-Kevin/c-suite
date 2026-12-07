@@ -1,0 +1,43 @@
+{
+  "source_commit": "a0bcf5e7ba119cd85a9c27cfd137a3f57dde1689",
+  "scope": "actual missing-portrait fallback in supported Sites preview",
+  "viewport": [
+    1363,
+    936
+  ],
+  "fault": "Disposable loopback forwarder returns HTTP 404 only for /portraits/alex.png. Production source and other responses unchanged.",
+  "observed": {
+    "roster_seats": 9,
+    "alex_img_removed": true,
+    "alex_initials": "AM",
+    "other_loaded_portraits": 8,
+    "keyboard_select_marcus_then_alex": "PASS",
+    "alex_aria_pressed": "true",
+    "conversation_heading": "Alex Mercer",
+    "send_disabled_without_credentials": true
+  },
+  "inference_calls": 0,
+  "cleanup": {
+    "preview_stopped": true,
+    "temporary_dev_script_restored": true,
+    "test_databases": 0
+  },
+  "source_blobs": {
+    "public/app.js": "980c6687390c48f460264b93273a416827645863",
+    "public/index.html": "8933a1e2aa74ec9f4639226747811173c5ebaa5f",
+    "public/style.css": "9456b6739fb0ec1e737a275a159fcbb02f7bc29d",
+    "src/server.mjs": "02623ff231e520dc06453affcf27633ed6f35f71"
+  },
+  "evidence_sha256": {
+    "fallback-dom.txt": "9f39c9d55326913f2dc5018c6b8f8c136813bbbd50137e3c4501811a98b7a55a",
+    "portrait-fallback.jpg": "84a502c604f9a66f41fb5e9a959964d545bc9dafe96247d96a6acc4a5ea31e10",
+    "test-launcher.mjs": "dc099531b4b0d49daf80fd9f04e59dc0d80eba609f46accbf3b506b1263fda70"
+  },
+  "remaining": [
+    "requested 1280x900 and 390x844",
+    "assistive-technology acceptance",
+    "phase acceptance in W1/W2/W3 order"
+  ],
+  "issues_closed": [],
+  "ratchet_ceiling": 11
+}
