@@ -22,3 +22,7 @@ Inventory actual APIs, feature graphs, weights/training provenance, licenses, lo
 ## Subsequent qualification
 
 [Native source discovery and executed differential lexical probe](verdant-discovery-qualification.md) adds the separate passage-grounded dialogue engine and GG-CORE comparative discovery. Eight local tests reproduce bounded differences and limitations. No native Verdant execution or adoption; no cost/quality equivalence claim.
+
+## Local inference contract discovery
+
+[Compatibility qualification](local-inference-compatibility.md): GG-CORE V1 loses normal-stop versus token-limit evidence; Verdant shared-reference evaluator is distinct from the stateful conversation wrapper. Six executable synthetic/actual-hosted-guard research tests passed. Neither runtime admitted; native qualification remains NOT_RUN.

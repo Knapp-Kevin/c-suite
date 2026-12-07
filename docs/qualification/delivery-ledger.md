@@ -97,3 +97,7 @@ Current increment: visible read-only decision audit and a still-portrait confere
 ## Verdant intelligence research qualification
 
 Eight native Node research-probe tests passed against exact existing retrieval source and a source-derived lexical probe; separate Verdant passage-grounded dialogue capability and upstream GG-CORE candidate documented. No native Verdant execution, actual inference, runtime change or issue closure. [Research evidence](verdant-discovery-qualification.md). Ceiling 11.
+
+## Local inference compatibility research
+
+#18 source discovery and six offline research tests establish completion-evidence loss in the GG-CORE V1 generation response and clarify Verdant dialogue feature/mutation boundaries. No local provider or new dependency admitted. [Evidence](local-inference-compatibility.md). No closure or ratchet change.
