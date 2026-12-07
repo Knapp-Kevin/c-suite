@@ -105,3 +105,7 @@ Eight native Node research-probe tests passed against exact existing retrieval s
 ## Campaign A local routing research
 
 #18 exact GG-CORE integration candidate inspected separately from main; seven native Node research contract tests passed and all nine officer inventories fit the inspected enum shape. No native model execution, provider admission, issue closure or ratchet change. [Evidence](local-routing-candidate.md).
+
+## Skill-selection benchmark
+
+#18 research-only 18-case nine-officer corpus and ten native evaluator tests; 18/18 required method inventory checks passed. No model execution, production changes, new issue or closure. [Evidence](skill-selection-benchmark.md). Ceiling 11.

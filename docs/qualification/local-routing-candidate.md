@@ -22,3 +22,7 @@ Native local Node 22.16.0: node --test tests/local-routing-contract.test.mjs, **
 ## Next executable evidence boundary
 
 Do not implement a production adapter or change GG-CORE upstream in this lane. Reuse existing upstream qualification without conflating branches; evaluate a model-specific single-turn full C-Suite synthetic harness and capacity, secure identity/termination/usage receipts and paired indexed skill selection when real local execution authorized. Include ambiguous, adversarial, missing-evidence, crossover and full-core cases. Compare to hosted baseline and GG-CORE typed classification and Verdant independently, with complete work-product quality gates. No inference, dependency admission, new issues, closure, or change to ratchet.
+
+## Offline routing benchmark
+
+[18-case corpus and ten native research tests](skill-selection-benchmark.md). All nine officer inventories checked; no actual routing inference or quality/cost comparison performed.
