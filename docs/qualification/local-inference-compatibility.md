@@ -43,3 +43,7 @@ Two tests demonstrate the source-derived projection ambiguity and context-limit 
 - Compare typed local classification/embedding (separate tasks) against existing local retrieval and paid skill routing on representative synthetic cases; no assumed savings for replacing already-local work.
 - Native Verdant: qualify the isolated shared-reference evaluator and separate mutation path with a declared toolchain, feature/dependency inventory, >16 passages, unknown/contradiction/negation and multilingual cases. No engine session or custody adoption inferred.
 - Preserve the existing quality floors, no per-case degradation, authority/isolation, bounded calls, explicit admission and actual measured outcomes. No live inference authorized. Track operational admission under #18; no new issues or closures.
+
+## Successor integration discovery
+
+The protected-main findings above remain valid at their pin. Separate GG-CORE Campaign A candidate 28ef4147 adds usage/termination evidence and structured generation, with remaining filter distinction, identity and qualification gaps. [Successor research and executed routing contract probe](local-routing-candidate.md). No runtime adoption.

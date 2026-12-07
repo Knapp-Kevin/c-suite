@@ -26,3 +26,7 @@ Inventory actual APIs, feature graphs, weights/training provenance, licenses, lo
 ## Local inference contract discovery
 
 [Compatibility qualification](local-inference-compatibility.md): GG-CORE V1 loses normal-stop versus token-limit evidence; Verdant shared-reference evaluator is distinct from the stateful conversation wrapper. Six executable synthetic/actual-hosted-guard research tests passed. Neither runtime admitted; native qualification remains NOT_RUN.
+
+## Campaign A comparative discovery
+
+[Research on the exact upstream candidate and seven local routing-contract tests](local-routing-candidate.md) narrows the GG-CORE completion and template gaps and identifies a restricted-schema routing experiment. No provider selected.
