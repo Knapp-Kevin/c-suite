@@ -10,7 +10,7 @@ Good business decisions need more than one opinion. A founder deciding where to 
 
 Use your own organization context and inference provider. Receive practical analysis, documents, decision drafts and charts; review the evidence behind recommendations before you act. The principal retains decision authority. No executive executes business actions.
 
-**Status:** Executive Workspace source candidate. Conference Mode and Immersive Boardroom are planned stages, not delivered releases. See the [release qualification ledger](docs/qualification/w1-release.md) for observed evidence and remaining gates.
+**Status:** Executive Workspace and still-portrait Conference Mode source candidates. Conference Mode uses the same meeting, transcript and artifacts, with no extra model calls on view changes. Phase acceptance remains open; Immersive Boardroom is planned. See the [release qualification ledger](docs/qualification/w1-release.md) for observed evidence and remaining gates.
 
 ## Contents
 

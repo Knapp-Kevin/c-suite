@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const state={artifactEdits:new Map(),recovery:null,profileBlocked:false,officerInference:{},providers:[],routeModels:[],view:'consult',artifactFilter:{type:'',status:'',search:''},agents:[],models:[],selected:'alex',org:null,workspace:null,meetingId:null,turn:0,persistenceFailed:false,knowledge:[],evidenceRequirements:[],reassessment:null,decisionEvents:[],supersessions:[],history:[],receipts:[],artifacts:[],preferences:{},skillChoice:{},busy:false,allowPaid:false,hasKey:false};
+const state={artifactEdits:new Map(),recovery:null,profileBlocked:false,officerInference:{},providers:[],routeModels:[],view:'consult',presentation:'workspace',artifactFilter:{type:'',status:'',search:''},agents:[],models:[],selected:'alex',org:null,workspace:null,meetingId:null,turn:0,persistenceFailed:false,knowledge:[],evidenceRequirements:[],reassessment:null,decisionEvents:[],supersessions:[],history:[],receipts:[],artifacts:[],preferences:{},skillChoice:{},busy:false,allowPaid:false,hasKey:false};
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const agent=id=>state.agents.find(a=>a.id===id);
 let activeAbort=null,activeTurnId=null,stopRequested=false,meetingInFlight=false;
@@ -77,6 +77,17 @@ function showView(view){
  for(const id of VIEWS){$('view-'+id).hidden=id!==view;$('nav-'+id).setAttribute('aria-pressed',String(id===view))}
 }
 for(const id of VIEWS)$('nav-'+id).onclick=()=>showView(id);
+function setPresentation(mode){
+ if(!['workspace','conference'].includes(mode))return;
+ state.presentation=mode;$('view-consult').setAttribute('data-presentation',mode);
+ $('presentationWorkspace').setAttribute('aria-pressed',String(mode==='workspace'));
+ $('presentationConference').setAttribute('aria-pressed',String(mode==='conference'));
+ $('presentationDescription').textContent=mode==='conference'?'Conference view · fictional AI executives · still portraits · shared meeting and artifacts':'Workspace view · shared meeting and artifacts';
+}
+$('presentationWorkspace').onclick=()=>setPresentation('workspace');
+$('presentationConference').onclick=()=>setPresentation('conference');
+setPresentation('workspace');
+
 function updateOverview(){
  const counts={countDocuments:state.artifacts.filter(a=>a.type==='document').length,countCharts:state.artifacts.filter(a=>a.type==='chart').length,countDrafts:state.artifacts.filter(a=>a.type==='decision'&&a.status==='draft').length,countApproved:state.artifacts.filter(a=>a.type==='decision'&&a.status==='principal-approved').length,countKnowledge:state.knowledge.filter(k=>k.active).length};
  for(const [key,value] of Object.entries(counts))$(key).textContent=String(value);
@@ -251,7 +262,7 @@ function renderArtifact(a){
  if(a.sources.length)b.append(el('p','Source descriptions: '+a.sources.join('; ')));
  if(a.organizationId)b.append(el('small','Organization context revision: '+(a.contextRevision??'unknown')+' · retrieved records: '+(a.sourceRefs??[]).map(r=>r.sourceId+'@'+r.revision).join(', ')));
  if(a.approvalBlocked)b.append(el('p','Approval blocked: context or source revision is stale or unknown. Regenerate this recommendation.'));
- if(a.type!=='chart'){b.append(el('pre',a.body));if(a.editedBy==='principal')b.append(el('small','Principal-edited · original officer: '+(agent(a.officerId)?.name??a.officerId)+' · revision '+a.revision));if(a.supersededBy)b.append(el('small','Superseded by '+a.supersededBy));if(state.workspace&&a.organizationId===state.workspace.id&&['document','decision'].includes(a.type))documentControls(b,a);if(state.workspace&&a.organizationId===state.workspace.id&&a.type==='decision'&&a.status==='principal-approved')supersessionControls(b,a);if(a.type==='decision'&&a.status==='draft'&&state.workspace&&a.organizationId===state.workspace.id){for(const [action,label] of [['principal-approved','Approve decision'],['rejected','Reject decision']]){if(action==='principal-approved'&&a.approvalBlocked)continue;const btn=el('button',label,'secondary decision-action');btn.type='button';btn.onclick=()=>decide(a,action);b.append(btn)}}return b}
+ if(a.type!=='chart'){b.append(el('pre',a.body));if(a.editedBy==='principal')b.append(el('small','Principal-edited · original officer: '+(agent(a.officerId)?.name??a.officerId)+' · revision '+a.revision));if(a.supersededBy)b.append(el('small','Superseded by '+a.supersededBy));if(state.workspace&&a.organizationId===state.workspace.id&&['document','decision'].includes(a.type))documentControls(b,a);if(a.type==='decision')decisionAudit(b,a);if(state.workspace&&a.organizationId===state.workspace.id&&a.type==='decision'&&a.status==='principal-approved')supersessionControls(b,a);if(a.type==='decision'&&a.status==='draft'&&state.workspace&&a.organizationId===state.workspace.id){for(const [action,label] of [['principal-approved','Approve decision'],['rejected','Reject decision']]){if(action==='principal-approved'&&a.approvalBlocked)continue;const btn=el('button',label,'secondary decision-action');btn.type='button';btn.onclick=()=>decide(a,action);b.append(btn)}}return b}
  b.append(el('p','Unit: '+a.unit+(a.chartType==='scatter'?' · X: '+a.xUnit:'')));
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 500 200');svg.setAttribute('role','img');svg.setAttribute('aria-label',a.title+'; exact values in table below');
  const draw=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n};
@@ -314,6 +325,20 @@ function documentControls(b,a){
  const history=el('button','View version history','secondary decision-action'),versions=el('div');history.type='button';
  history.onclick=()=>{if(!current())return;return workspaceOperation(async()=>{const r=await workspaceCommand({action:decision?'decisionHistory':'documentHistory',organizationId:a.organizationId,artifactId:a.artifactId});versions.replaceChildren();for(const v of r.versions){const item=el('article',null,'artifact');item.append(el('small','Content revision '+v.revision+' · '+v.editor+' · '+(v.timestampKind==='disposition'?'Disposition recorded ': '')+v.at),el('h3',v.document.title),el('pre',v.document.body));versions.append(item)}})};
  details.append(history,versions);b.append(details)
+}
+function decisionAudit(b,a){
+ if(!state.workspace||a.organizationId!==state.workspace.id)return;
+ const details=el('details'),summary=el('summary','Decision audit trail'),list=el('ol');details.append(summary);
+ const entries=[];
+ for(const e of state.decisionEvents.filter(x=>x.artifactId===a.artifactId))entries.push({at:e.at,text:(e.action==='principal-approved'?'Principal approval':e.action==='rejected'?'Principal rejection':'Unknown disposition')+' · decision revision '+e.revision});
+ for(const e of state.supersessions){
+  if(e.priorId===a.artifactId)entries.push({at:e.at,text:'Superseded by '+e.replacementId+' · prior revision '+e.priorRevision+' · replacement revision '+e.replacementRevision});
+  if(e.replacementId===a.artifactId)entries.push({at:e.at,text:'Replaces '+e.priorId+' · prior revision '+e.priorRevision+' · replacement revision '+e.replacementRevision});
+ }
+ entries.sort((x,y)=>(x.at??'').localeCompare(y.at??''));
+ for(const e of entries)list.append(el('li',e.text+' · '+(e.at??'Time not recorded')));
+ if(entries.length)details.append(list);else details.append(el('p','No recorded principal disposition is available.'));
+ details.append(el('small','Recorded local history only. Approval does not execute a decision. Content edits are shown separately in version history.'));b.append(details);
 }
 function supersessionControls(b,a){
  const choices=state.artifacts.filter(x=>x.organizationId===a.organizationId&&x.type==='decision'&&x.status==='principal-approved'&&x.artifactId!==a.artifactId);

@@ -1,0 +1,32 @@
+✔ workspace focus recovery stays with the exact artifact without stealing subsequent navigation (15.820016ms)
+✔ conference presentation preserves shared DOM, busy meeting state and exact portrait identities without inference (113.565046ms)
+✔ decision audit renders native stored dispositions and supersession without changing authority or leaking organizations (29.45993ms)
+✔ browser bootstrap, price display, submission and reset regression (DOM fixture) (7.401577ms)
+✔ saved workspace UI keeps same-name organization records separate and requires principal confirmation (8.202683ms)
+✔ deterministic scatter and pie geometry with exact data tables (4.895604ms)
+✔ stacked and waterfall derive totals and preserve input values (4.24441ms)
+✔ meeting event reader rejects duplicates, incomplete and wrong-turn records (3.620064ms)
+✔ observed officer phases drive the active indicator without changing selection (2.924082ms)
+✔ workspace deletion requires exact preview identity and confirmation (1.99778ms)
+✔ workspace navigation and artifact discovery preserve state without inference (9.679292ms)
+✔ consultation readiness surfaces prerequisites and does not submit edited context (1.894677ms)
+✔ officer model assignments require explicit sharing consent and are included in requests (2.804665ms)
+✔ evidence register prepares a visible exact reassessment without inference (4.15059ms)
+✔ saved browser inference profile restores exact routes without authority and fails closed (4.494951ms)
+✔ all six chart templates preserve exact export data and inert text, including zero and missing values (5.854795ms)
+✔ terminal cancellation cannot be replayed as completion (3.770467ms)
+✔ late stop acknowledgement cannot alter another consultation (3.41555ms)
+✔ source revision history and exports remain in the active organization (4.827263ms)
+✔ recovery verifies terminal identity and never resends or appends recovered results (4.210068ms)
+✔ decision draft revision requires principal confirmation and cannot approve stale or detached versions (5.199293ms)
+✔ unsaved text edits survive artifact filtering and export but cannot be approved or cross workspace boundaries (5.662961ms)
+✔ workspace markup preserves unique control IDs and static bindings (9.275002ms)
+✔ each task view exposes one primary heading before its subsections (4.442943ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 403.488425

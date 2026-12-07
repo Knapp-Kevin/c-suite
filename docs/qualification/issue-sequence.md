@@ -35,3 +35,9 @@ Exact tested source and raw log fingerprints are in [the source-bound receipt](e
 ## 2026-12-07 keyboard delivery increment
 
 Fresh supported preview now works with a disposable header-preserving loopback launcher. Six views inspected at actual 1363x936; document revisions, unsaved approval refusal, explicit principal approval, chart values, archive/export and organization isolation observed. Corrected actual keyboard focus loss after artifact rerender; syntax and 22 affected tests passed, with actual browser save/filter-focus retests. Required 1280x900 and 390x844 remain NOT_RUN because the supported browser API exposes no viewport control. #4/#7 remain open; ceiling 11, zero closures in this increment. Prior passing gates and the owner build-stage amendment are preserved. [Source-bound report and screenshots](workspace-keyboard.md).
+
+## Owner-approved construction sequencing amendment, 2026-12-07
+
+Owner decision: **Allow construction; retain all acceptance gates.** Later phases may be constructed while W1 viewport qualification is blocked. This supersedes the earlier construction prohibition only. Phase acceptance remains W1, then W2, then W3; every responsive, accessibility, identity, privacy, authority and evidence requirement remains binding. No early issue closure, live provider activation, paid calls, Actions, production release or unqualified platform claim is authorized.
+
+Current increment: visible read-only decision audit and a still-portrait conference projection over the same consultation DOM/state. 24 affected tests passed; actual desktop audit and held synthetic turn switching/cancellation observed. [Build evidence](conference-build.md). [Completion map](completion-map.md). No issue closure or ratchet reduction.

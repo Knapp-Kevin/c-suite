@@ -1,0 +1,70 @@
+{
+  "base_commit": "bb36ae550d212e0343e7a4ba7c58988a83ffbdcb",
+  "scope": "W1 decision audit visibility and authorized W2 conference construction; not phase acceptance",
+  "owner_amendment": "Allow construction; retain all acceptance gates",
+  "tests": {
+    "syntax": "node --check public/app.js: exit 0",
+    "affected": {
+      "command": "node --test tests/browser.test.mjs tests/ui-contract.test.mjs",
+      "exit": 0,
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0
+    },
+    "python_harness": "Compiled modified qualify-browser.py; scoped editor summary selection for new audit disclosure. Actual full harness not rerun.",
+    "readme_local_blockers": 0
+  },
+  "browser": {
+    "viewport": [
+      1363,
+      936
+    ],
+    "checks": [
+      "Stored approval and both directions of supersession visible with exact revisions/timestamps",
+      "Audit disclosure expanded by Enter with visible focus",
+      "Nine original portraits loaded in conference",
+      "Workspace/conference switching during held synthetic turn preserves active Alex, question text and enabled Stop",
+      "Stop reaches Meeting cancelled",
+      "Shared artifact view retains four artifacts and one active approval; return preserves conference presentation"
+    ],
+    "synthetic_provider": "tests/fixtures/replay-provider.mjs",
+    "calls": 1,
+    "aborts": 1,
+    "extra_calls_from_presentation_switching": 0,
+    "model_quality": "NOT_OBSERVED"
+  },
+  "protected_boundaries": "No changes to server, storage, persona files, skill packages, provider policy, pricing, request authorization or approval commands. No animation/audio/renderer dependencies.",
+  "adversarial_review": "Exact organization/artifact scoping, no authority mutations while rendering, literal text for audit data; mode changes touch only presentation state/attributes and description. Busy state, unsent draft, artifacts, preferences, active officer, DOM identities and request count protected by tests. Original nine portrait blobs verified against integrity pins.",
+  "remaining_gates": [
+    "W1 responsive acceptance and README Gold",
+    "W2 responsive and assistive-technology acceptance; broken-portrait fallback actual acceptance",
+    "W1 then W2 then W3 acceptance ordering",
+    "Live provider/model quality and production disposition deferred"
+  ],
+  "source_blobs": {
+    "public/app.js": "980c6687390c48f460264b93273a416827645863",
+    "public/index.html": "8933a1e2aa74ec9f4639226747811173c5ebaa5f",
+    "public/style.css": "9456b6739fb0ec1e737a275a159fcbb02f7bc29d",
+    "tests/browser.test.mjs": "f96e2d5dce80b194b06ff8e85799f082d5077b8e",
+    "tools/qualify-browser.py": "3287b1e5630c7ba28b6c303a71e08ba32a77dac4",
+    "src/server.mjs": "02623ff231e520dc06453affcf27633ed6f35f71",
+    "src/workspace-store.mjs": "a345caccdf75c6bb336f117a1062206a45f8fb8e",
+    "tests/fixtures/replay-provider.mjs": "9016a6b43d0257b018ac312020dadb6775b532e3"
+  },
+  "evidence_sha256": {
+    "affected.tap": "f7692495a3c213df5b729f15df6a324e7333d10fbdbcd3cc2f08853950d06f6a",
+    "conference-after-cancel-dom.txt": "7ac52d5f7b71b5f365e2e5f957eacb4d9522ba6563e627f615ae356ee8ffddd1",
+    "conference-nine-seats.jpg": "1b3efdf27056d6f8323a3051421b7dbaab243713616c3e6794b312abfb4135a8",
+    "decision-audit-dom.txt": "75a24cbf1ec396118129ac6908806ba30f4b30b966e077bcf6cb65a22271f6eb",
+    "decision-audit.jpg": "8dcb69643e23d510f1118cf158999302b9811c2657fb68fe130ab85303f48ccc",
+    "provider.log": "36f50e7c8d8c5aec84398e7468059ec42d65dbeeda7e4455356fc33380b247f9",
+    "readme-check.log": "95d90b58a1becae44a96094af84431c9d700e68b738888dffd178e97b9bfc94e"
+  },
+  "issues_closed": [],
+  "ratchet": 11,
+  "cleanup": {
+    "preview_stopped": true,
+    "disposable_databases_removed": true,
+    "temporary_dev_script_restored": true
+  }
+}

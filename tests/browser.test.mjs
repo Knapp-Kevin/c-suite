@@ -32,6 +32,62 @@ class Element {
  addEventListener(){}
 }
 
+test('conference presentation preserves shared DOM, busy meeting state and exact portrait identities without inference',async()=>{
+ const {createHash}=await import('node:crypto');
+ const integrity=JSON.parse(await readFile(new URL('../agents/integrity.json',import.meta.url),'utf8'));
+ const agents=[];
+ for(const [id,pin] of Object.entries(integrity.agents)){
+  const data=await readFile(new URL('../public/portraits/'+id+'.png',import.meta.url));
+  assert.equal(createHash('sha1').update(Buffer.concat([Buffer.from('blob '+data.length+'\0'),data])).digest('hex'),pin.portraitGitBlobSha1);
+  const meta=JSON.parse(await readFile(new URL('../agents/'+id+'/manifest.json',import.meta.url),'utf8'));agents.push({...meta,skills:[],crossoverSkills:[]});
+ }
+ assert.equal(agents.length,9);
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),createTextNode:t=>t,querySelectorAll:q=>q==='.officer'?$('board').children:[]};let requests=0;
+ const fetch=async()=>{requests++;return {ok:true,json:async()=>({agents,hasKey:false})}};
+ const AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {state,setPresentation,showProgress,showView}=await new AF('document','fetch','confirm',source+'\nreturn {state,setPresentation,showProgress,showView};')(document,fetch,()=>true);
+ const roster=[...$('board').children];assert.equal(roster.length,9);
+ state.workspace={id:'fixture-org',revision:1};state.meetingId='fixture-meeting';state.turn=2;state.busy=true;state.history=[{kind:'user',text:'Existing turn'}];state.artifacts=[{artifactId:'existing',status:'principal-approved'}];state.preferences={alex:[{preference:'fixture'}]};state.artifactEdits.set('fixture',{body:'Unsaved draft'});$('prompt').value='Unsent question';
+ const protectedState=()=>JSON.stringify({...state,presentation:undefined,artifactEdits:[...state.artifactEdits]});const before=protectedState();
+ showProgress({type:'officer.started',payload:{officerId:'daniel',phase:'response',call:1}});
+ setPresentation('conference');assert.equal(protectedState(),before);assert.equal($('view-consult').attributes['data-presentation'],'conference');assert.equal($('presentationConference').attributes['aria-pressed'],'true');assert.equal($('prompt').value,'Unsent question');
+ assert.equal($('board').children.find(x=>x.dataset.id==='daniel').attributes['data-active-speaker'],'true');
+ setPresentation('workspace');setPresentation('conference');setPresentation('invalid');assert.equal(state.presentation,'conference');assert.equal(protectedState(),before);assert.equal(requests,1);
+ assert.ok(roster.every((x,i)=>$('board').children[i]===x));assert.ok(roster.every(x=>x.children[0].children[0].src==='/portraits/'+x.dataset.id+'.png'));
+ showView('artifacts');assert.equal(state.presentation,'conference');assert.equal(state.artifacts[0].status,'principal-approved');showView('consult');assert.equal($('view-consult').attributes['data-presentation'],'conference');
+});
+
+test('decision audit renders native stored dispositions and supersession without changing authority or leaking organizations',async()=>{
+ const {WorkspaceStore}=await import('../src/workspace-store.mjs');
+ const store=new WorkspaceStore(':memory:');
+ try{
+  const a=store.create('Same name','A').organization,b=store.create('Same name','B').organization;
+  const keys=Array.from({length:4},(_,i)=>'10000000-0000-4000-8000-00000000000'+(i+1));
+  const draft=(artifactId,title)=>({schemaVersion:1,type:'decision',artifactId,officerId:'daniel',revision:1,status:'draft',evidenceStatus:'unverified',sources:[],title,body:'Fictional decision'});
+  store.save(a.id,1,keys.map((key,i)=>draft(key,'Decision '+i)),new Set(['daniel']));
+  store.save(b.id,1,[draft(keys[0],'Private B decision')],new Set(['daniel']));
+  store.decide(a.id,keys[0],1,'principal-approved');store.decide(a.id,keys[1],1,'principal-approved');store.decide(a.id,keys[2],1,'rejected');store.supersede(a.id,keys[0],2,keys[1],2);
+  const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+  const document={getElementById:$,createElement:t=>new Element(t),querySelectorAll:()=>[]};let calls=0;
+  const fetch=async()=>{calls++;return {ok:true,json:async()=>({agents:[],hasKey:false})}};
+  const AF=Object.getPrototypeOf(async function(){}).constructor;
+  const {enterWorkspace,renderArtifact,exportTranscript}=await new AF('document','fetch','confirm',source+'\nreturn {enterWorkspace,renderArtifact,exportTranscript};')(document,fetch,()=>{throw Error('Audit must never request approval')});
+  const all=e=>[e,...e.children.filter(x=>typeof x==='object').flatMap(all)],text=e=>all(e).map(x=>x.textContent).join('\n');
+  const records=store.open(a.id);enterWorkspace(records);const before=exportTranscript();
+  const cards=records.artifacts.map(renderArtifact),prior=cards.find(x=>text(x).includes('Superseded by')),replacement=cards.find(x=>text(x).includes('Replaces '));
+  assert.match(text(prior),/Principal approval · decision revision 2/);assert.match(text(prior),new RegExp('Superseded by '+keys[1]));
+  assert.match(text(replacement),new RegExp('Replaces '+keys[0]));assert.match(text(cards[2]),/Principal rejection/);
+  assert.ok(cards.some(x=>text(x).includes('No recorded principal disposition is available.')));
+  const audit=prior.children.find(x=>x.tag==='details'&&x.children[0].textContent==='Decision audit trail');
+  assert.equal(audit.children[1].tag,'ol');assert.equal(audit.children[1].children.length,2);
+  assert.ok(audit.children[1].children.every(x=>/\d{4}-\d\d-\d\dT/.test(x.textContent)));assert.equal(exportTranscript(),before);assert.equal(calls,1);
+  assert.ok(!text(prior).includes('Private B decision'));
+  enterWorkspace(store.open(b.id));assert.deepEqual(store.open(b.id).decisions,[]);assert.ok(!text($('artifactList')).includes('Principal approval'));assert.ok(!text($('artifactList')).includes('Superseded by'));
+  const foreign=renderArtifact(records.artifacts[0]);assert.ok(!all(foreign).some(x=>x.tag==='summary'&&x.textContent==='Decision audit trail'));
+ }finally{store.close()}
+});
+
 test('browser bootstrap, price display, submission and reset regression (DOM fixture)',async()=>{
  const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
  const ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element(id==='model'||id==='mode'?'select':'div'));return ids.get(id)};

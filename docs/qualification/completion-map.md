@@ -1,0 +1,35 @@
+# Completion map
+
+Reviewed all 11 open issue bodies and comments at `bb36ae550d212e0343e7a4ba7c58988a83ffbdcb`. Ceiling **11**, open PRs **0**. Goal: every retained requirement implemented and qualified, with no unresolved work hidden by closure or by a completed ADR. This document creates no new issue or scope and does not replace issue acceptance criteria.
+
+Owner amendment on 2026-12-07 allows later-phase **construction** while W1 viewport checks are blocked. Acceptance order remains W1 → W2 → W3. Every existing evidence, privacy, authority and accessibility gate remains binding. No repeated blocked browser-control attempts. Direct main and evidence-backed closure remain authorized; live inference, paid calls, Actions, new cloud infrastructure and production release remain unauthorized.
+
+| Issue | Current implementation | Missing completion evidence or work | Attention |
+|---|---|---|---|
+| #4 Browser-first architecture | Six shared workspace views; actual offline desktop journeys and local security boundary | Actual 1280x900 and 390x844 usability, updated supported-environment disposition | Qualification gap; not proof that responsive behavior fails |
+| #7 Documents and decision register | Durable revisions, principal approval, lineage, supersession, export, isolation; now visible scoped audit history | Required viewport/accessibility journey; full relevant new audit acceptance | Core is implemented; audit visibility received extra development in this increment |
+| #2 Skills and README | Complete pinned packages, licenses/adaptation records, role bindings, guarded comparison; observed offline first-use | Rendered README/accessibility, remaining editorial and asset approval; live skill work-product comparisons remain deferred | Package integrity is not evidence that the officers apply the methods well |
+| #1 Executive boardroom | Nine persona harnesses, bounded direct/council/CEO runtime, provider admission and offline workspace | W1 aggregate acceptance, dependent #2/#4/#7 criteria; live advisory quality is separately deferred | Actual usefulness of advice remains unmeasured |
+| #18 Qualification | Source-bound native/type/privacy/HTTP and desktop/recovery evidence, explicit build amendment | Consolidated W1 then W2/W3 disposition; deferred operational/provider/quality/platform evidence | Must not close a cross-lane gate while retained obligations remain unresolved |
+| #12 Conference | New still-portrait projection uses existing DOM/state, verified identities, synthetic active-turn switching/Stop and artifact navigation | W1 acceptance, W2 responsive/assistive technology and actual fallback qualification | Baseline now constructed; presentation ergonomics and accessibility need additional acceptance |
+| #13 Optional voice | ADR only; existing text remains authoritative | Provider/data/cost admission; opt-in adapter, correct officer/text mapping, stop/mute/queue/speed, denied/offline fallback and tests | Substantially underdeveloped; no voice provider is admitted and no working voice feature is claimed |
+| #14 Renderer | Candidate name/version in ADR; no adopted renderer | Exact authoritative repository/commit, license/transitive rights, baseline devices/budget, actual nine-seat spike, measured startup/frame/memory/context-loss and fallback, owner disposition | Substantially underdeveloped; a candidate name/version is insufficient for adoption |
+| #15 Embodiment | Existing original 2D portraits only | Portable presentation manifest, seat/voice/asset identities, verified 3D assets/rights/checksums, optional rig and missing-asset behavior, mapping/invariance qualification | Substantially underdeveloped; portraits are not rigged avatars |
+| #16 Simulation | ADR only; charts and advisory text are not a scenario engine | Defined assumption/unit/provenance model, deterministic alternatives/sensitivity, strictly separate hypothetical store, immutable authorized retrospectives and adverse-case tests/UI | Substantially underdeveloped; no reproducible strategic simulator is delivered |
+| #17 Conditional desktop | Browser source checkout only | Demonstrated user benefit, packaging choice, supported Node sidecar/IPC and secret/port lifecycle, signed provenance/update integrity, actual clean Windows install/use/stop/uninstall | Substantially underdeveloped and conditional; no installer or Windows packaging qualification exists |
+
+## Delivery sequence
+
+1. Complete executable W1 defects and independent documentation/package obligations; consume only missing viewport evidence in an environment that supports it. Do not repeat the failed routes here.
+2. Finish conference source and bounded offline tests/browser evidence, keeping W2 acceptance gated. No additional inference simply for display.
+3. Resolve optional voice admission and implement its bounded, explicitly opted-in behavior. No hidden remote fallback.
+4. Pin and qualify the renderer before adoption, then add portable embodiment. Keep text and portrait fallback independent of renderer failure.
+5. Build the isolated deterministic simulation lane after defining the initial scenario contract. Do not relabel a canned answer as simulation.
+6. Demonstrate desktop benefit before investing in packaging; obtain real Windows lifecycle/security evidence for any supported-platform claim.
+7. Close each issue only when its retained scope is satisfied, read back GitHub state and lower the ratchet. No issue is closed in the present increment.
+
+## Decisions still needed before full completion
+
+The voice provider and its data/cost terms are not admitted. The renderer's exact authoritative source and benchmark baseline are not established. The first quantitative simulation scenario and units require definition before forecasting claims. Desktop packaging requires a demonstrated benefit and a real Windows qualification route. These are substantive product/admission gaps, not browser-control problems or permission to silently remove optional scope.
+
+The phase construction amendment is confirmed. It permits useful source progress without promoting unobserved acceptance. [Current source-bound increment](conference-build.md).
