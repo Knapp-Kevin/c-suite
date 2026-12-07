@@ -1,0 +1,22 @@
+[
+  {
+    "name": "read-only cancelled record recovered",
+    "pass": true
+  },
+  {
+    "name": "no false completed message",
+    "pass": true
+  },
+  {
+    "name": "continuation blocked after uncertain transport",
+    "pass": true
+  },
+  {
+    "name": "repeat recovery is stable and does not append conversation",
+    "pass": true
+  },
+  {
+    "name": "no cancelled turn persisted in archive",
+    "pass": true
+  }
+]

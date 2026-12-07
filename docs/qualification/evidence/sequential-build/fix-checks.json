@@ -1,0 +1,88 @@
+{
+  "fixChecks": [
+    {
+      "name": "settled no-key model state",
+      "pass": true
+    },
+    {
+      "name": "one primary heading per task view",
+      "pass": true
+    }
+  ],
+  "fixedHeadings": [
+    {
+      "view": "consult",
+      "headings": [
+        {
+          "tag": "H1",
+          "text": "Your boardroom"
+        },
+        {
+          "tag": "H2",
+          "text": "Alex Mercer"
+        },
+        {
+          "tag": "H3",
+          "text": "The room is yours."
+        }
+      ]
+    },
+    {
+      "view": "artifacts",
+      "headings": [
+        {
+          "tag": "H1",
+          "text": "Artifacts and decisions"
+        },
+        {
+          "tag": "H2",
+          "text": "Workspace artifacts"
+        }
+      ]
+    },
+    {
+      "view": "knowledge",
+      "headings": [
+        {
+          "tag": "H1",
+          "text": "Organization knowledge"
+        },
+        {
+          "tag": "H2",
+          "text": "Evidence requirements register"
+        }
+      ]
+    },
+    {
+      "view": "archive",
+      "headings": [
+        {
+          "tag": "H1",
+          "text": "Meeting archive"
+        }
+      ]
+    },
+    {
+      "view": "organization",
+      "headings": [
+        {
+          "tag": "H1",
+          "text": "Organization"
+        }
+      ]
+    },
+    {
+      "view": "settings",
+      "headings": [
+        {
+          "tag": "H1",
+          "text": "Runtime settings"
+        },
+        {
+          "tag": "H2",
+          "text": "Officer inference assignments"
+        }
+      ]
+    }
+  ]
+}

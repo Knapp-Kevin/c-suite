@@ -1,0 +1,68 @@
+{
+  "predecessor": "ffb75a62f95516a9800dc7aec01392ff958ff043",
+  "scope": "offline build, no live inference",
+  "native": {
+    "command": "npm run check",
+    "exit": 0,
+    "passed": 141,
+    "failed": 0,
+    "skipped": 0
+  },
+  "types": {
+    "command": "npm run check:types",
+    "typescript": "5.8.3",
+    "exit": 0
+  },
+  "python": {
+    "command": "python -B tests/browser-runtime.test.py",
+    "exit": 0,
+    "passed": 5
+  },
+  "browser": {
+    "route": "supported Sites preview",
+    "viewport": [
+      1363,
+      936
+    ],
+    "recovery_checks": 5,
+    "fix_checks": 2,
+    "synthetic_dispatches_for_disconnect": 1,
+    "synthetic_aborts_for_disconnect": 1,
+    "repeat_recovery_dispatches": 0,
+    "narrow_viewport": "NOT_RUN"
+  },
+  "standalone_harness": {
+    "command": "python -B tools/qualify-browser.py --capture",
+    "exit": 77,
+    "status": "BLOCKED missing local Chromium"
+  },
+  "source_blobs": {
+    "public/app.js": "a8419e09bf60ef6f926f1fff42071b62ed80f250",
+    "public/index.html": "5e3bfe6f624827241cd5c805cc4b6cc0e5770ef2",
+    "tools/qualify-browser.py": "9c9d2e663bf6a7ca81cb47a9d5fad40d2fcff029",
+    "tests/browser.test.mjs": "250a4e35012d5c61079f1ff5b085f1436151b981",
+    "tests/ui-contract.test.mjs": "7934b23c9b67de55fa61498935a962710e3db523",
+    "tests/browser-runtime.test.py": "c90438c2125dabc5ef3d626ef6332b1b8042606b",
+    "src/server.mjs": "02623ff231e520dc06453affcf27633ed6f35f71",
+    "src/meeting.mjs": "fb81b6fa2c31df357817286d3ec90bd7749b1873",
+    "src/meeting-events.mjs": "000f832a9c5d4d6738737630b1a75a23c42db45d",
+    "src/meeting-replay.mjs": "a6b63097970e5ae78b88c323d40db45dedf20913",
+    "tests/fixtures/replay-provider.mjs": "9016a6b43d0257b018ac312020dadb6775b532e3"
+  },
+  "log_sha256": {
+    "browser-dependency.stderr.log": "888a0c0ed615e57d32cf72be501b0c355f33b8613c81dfdaa99db33d7959487e",
+    "browser-dependency.stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "disconnect.log": "819254ca9d21f296a82e7e9fb313d791e01b85e9e811f99fcd45ffc17b533947",
+    "fix-checks.json": "8ab1afb7b3d848e2b358e7a91dfcc5534f27c0a28a21a84ebcadcf39abd25aba",
+    "harness.stderr.log": "42f3654a9f3baa43ef0d589d4732ff3af5df0b3f1a0d87d8b0e611a38060f0cc",
+    "harness.stdout.log": "f91b1e18479999a2b979379fcb810c70c29018bb114df120063bf49293330ad2",
+    "native.stderr.log": "9aac3da9a7039a99c345545c32f286aa65c358d571bfce7e00d94625d095c829",
+    "native.stdout.log": "04fb9deea7fddf02c9b62ef9426c2c09d74a62f7c5c257d967e98505bf4b101c",
+    "readme.stdout.log": "fd3231b791e488d1a13d65a64d9121b13668298ed1c1ba66c8a5764472f05e78",
+    "recovery-checks.json": "cc99e252f3a471e7ba37b084f869de3bd18c7cf7a17a9fc6c3051f2690f174ca",
+    "recovery-dom.txt": "469a31e832b1e6e3dd44774766bc8f503b187a0a87f3e6e2ddf0a1dc341c27c7",
+    "recovery-provider-log.txt": "82c6a0575f2ac3acc9486f62ff420de44c33c19f6f4149792e2da509e83b2d9b",
+    "types.stderr.log": "9aac3da9a7039a99c345545c32f286aa65c358d571bfce7e00d94625d095c829",
+    "types.stdout.log": "e80de87d151bf530c567132f8f77259cda3899bdc6ce723b7897345e4c4c0ae1"
+  }
+}

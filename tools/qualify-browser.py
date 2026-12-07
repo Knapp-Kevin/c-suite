@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -30,6 +31,15 @@ for(const [org,tag] of [[a,'A'],[b,'B']]){
  if(tag==='A')a.meetingId=c.meetingId;
 }console.log(JSON.stringify({a,b}));}finally{s.close()}
 """
+
+def missing_browser_dependency(error):
+    message = str(error)
+    if "Executable doesn't exist" in message:
+        return True
+    # An installed launcher can exist while its absolute executable target is absent.
+    missing = re.search(r'exec: (/[^\r\n]+?): not found', message)
+    return bool(missing and not Path(missing.group(1)).exists())
+
 
 def capture_directory(root):
     local = root / 'local'
@@ -66,7 +76,7 @@ def main(capture=False):
                     if os.environ.get('C_SUITE_CHROMIUM'): options['executable_path']=os.environ['C_SUITE_CHROMIUM']
                     try: browser=p.chromium.launch(**options)
                     except Error as exc:
-                        if "Executable doesn't exist" in str(exc): print('BLOCKED: Chromium executable unavailable'); return 77
+                        if missing_browser_dependency(exc): print('BLOCKED: Chromium executable unavailable'); return 77
                         raise
                     try:
                         page=browser.new_page(viewport={'width':1280,'height':900},accept_downloads=True)

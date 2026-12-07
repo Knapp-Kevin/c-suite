@@ -1,0 +1,29 @@
+# Sequential issue delivery
+
+Owner instruction: inspect and resolve all open issues in dependency order. This supersedes the earlier browser-only prohibition on source changes and issue closure. Live inference remains deferred; Actions remain prohibited. Snapshot: 12 open issues at `ffb75a62f95516a9800dc7aec01392ff958ff043`.
+
+| Order | Issues | Reviewed disposition and required next work |
+|---|---|---|
+| 1 | #6, meeting protocol | Offline build acceptance supported by complete native suite, successful/cancelled browser turns, injected disconnect and repeat read-only recovery. Close scoped build work with receipts; live abort/charge behavior remains #18. |
+| 2 | #4 and #7, workspace architecture and register | Desktop workflow and emulated first-use passed. Corrected missing-key loading state and heading hierarchy. Actual narrow viewport acceptance remains unavailable through the current supported managed browser interface; do not infer it from desktop or crop screenshots. |
+| 3 | #2, skills and README | Whole package/binding audit and comparison guards already qualified; pinned README mechanical checks now executed. Rendered private README, observed reader/editorial Gold requirements remain unfulfilled. Live skill comparison/quality is deferred, not a current build failure. |
+| 4 | #1 and #18, W1 umbrella/qualification | Consolidate native, desktop, emulation and recovery evidence; resolve remaining responsive/accessibility and README build criteria. Do not award production acceptance or live-quality verification. |
+| 5 | #12, conference | Construct and qualify only after W1 build acceptance; retain shared state, nine verified portraits, view-switch invariance, keyboard access and fallback. |
+| 6 | #13, optional voice | Depends on conference. Explicit voice provider/data/cost admission and permission-denied fallback required. Voice is not a W1 dependency. |
+| 7 | #14, renderer | Depends on conference. Exact Verdant revision/rights/dependencies and measured renderer/fallback spike required before adoption. No mandatory dependency established. |
+| 8 | #15, embodiment | Depends on conference/renderer; preserve identities, rights/checksums, optional rig and missing-asset fallback. Not implemented or accepted by existing portraits alone. |
+| 9 | #16, simulation | After W1; independent deterministic calculations, hypothetical isolation, sensitivity/provenance and immutable retrospective acceptance. Not satisfied by canned emulated responses. |
+| 10 | #17, conditional desktop | After W1; first demonstrate benefit, then clean Windows install/start/use/stop/uninstall and native security/update provenance. Linux browser execution cannot certify Windows packaging. |
+
+All 12 open issue bodies and available comments were read. Deferred optional issues remain open rather than being closed as delivered or silently reclassified as out of scope. Source and mock evidence do not replace actual outcomes. The downward ratchet is updated only after confirmed GitHub closure/readback.
+
+## Current implementation and qualification increment
+
+- Missing OpenRouter credentials produce a settled `OpenRouter key not configured` model selector; no unnecessary catalog fetch and no enabled Send.
+- Every task view now has a primary H1, and Workspace artifacts is H2 before artifact H3 headings.
+- Missing absolute target behind a browser launcher is classified as BLOCKED only when the target is actually absent; existing executable failures and unexpected browser crashes remain failures.
+- Complete candidate suite: 141 native tests passed, no skips; TypeScript 5.8.3 passed; five Python browser-dependency regressions passed. README local checker has zero blockers. Corrected standalone browser harness returns 77 for the actual missing browser dependency; no harness UI pass is claimed.
+- Actual browser recovery: one original held synthetic dispatch, injected stream loss after officer.started, terminal cancellation recovered twice read-only, no false transcript and no saved cancelled turn. No extra inference on recovery; original synthetic provider logged one call and one abort for this increment.
+- The prior actual-browser emulation proved completion, active officer, Stop cancellation, successful continuation and two-turn archive integrity. These are separate from model quality.
+
+Exact tested source and raw log fingerprints are in [the source-bound receipt](evidence/sequential-build/receipt.json). Screenshot and browser-check artifacts accompany the saved delivery evidence. No source tests or acceptance requirements were weakened. Current environment limitations are not relabeled as product failures.

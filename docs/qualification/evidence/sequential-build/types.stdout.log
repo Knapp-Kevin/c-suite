@@ -1,0 +1,4 @@
+
+> c-suite@0.1.0 check:types
+> node tools/check-types.mjs
+

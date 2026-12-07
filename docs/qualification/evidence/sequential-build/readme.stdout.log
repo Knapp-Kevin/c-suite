@@ -1,0 +1,253 @@
+{
+  "commands_executed": false,
+  "counts": {
+    "EXTERNAL_NOT_CHECKED": 6,
+    "LOCAL_ANCHOR_FOUND": 13,
+    "LOCAL_FILE_EXISTS": 28
+  },
+  "editorial_advisories_are_blockers": false,
+  "external_links_tested": false,
+  "findings": [
+    {
+      "kind": "inline",
+      "line": 3,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 5,
+      "status": "EXTERNAL_NOT_CHECKED"
+    },
+    {
+      "kind": "inline",
+      "line": 5,
+      "status": "EXTERNAL_NOT_CHECKED"
+    },
+    {
+      "kind": "inline",
+      "line": 5,
+      "status": "EXTERNAL_NOT_CHECKED"
+    },
+    {
+      "kind": "inline",
+      "line": 13,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 17,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 18,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 19,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 20,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 21,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 22,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 23,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 24,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 25,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 47,
+      "status": "EXTERNAL_NOT_CHECKED"
+    },
+    {
+      "kind": "inline",
+      "line": 58,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 66,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 67,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 68,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 69,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 70,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 71,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 72,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 73,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 74,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 89,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 97,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 107,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 111,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 111,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 111,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 115,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 115,
+      "status": "LOCAL_ANCHOR_FOUND"
+    },
+    {
+      "kind": "inline",
+      "line": 137,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 138,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 139,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 140,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 141,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 142,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 161,
+      "status": "EXTERNAL_NOT_CHECKED"
+    },
+    {
+      "kind": "inline",
+      "line": 161,
+      "status": "EXTERNAL_NOT_CHECKED"
+    },
+    {
+      "kind": "inline",
+      "line": 161,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 163,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 165,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 165,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 169,
+      "status": "LOCAL_FILE_EXISTS"
+    },
+    {
+      "kind": "inline",
+      "line": 173,
+      "status": "LOCAL_FILE_EXISTS"
+    }
+  ],
+  "local_blockers": 0,
+  "markdown_coverage_complete": false,
+  "reader_success_verified": false,
+  "readme_claims_verified": false,
+  "scope": "LOCAL_MARKDOWN_LINKS_AND_MARKED_GENERATED_REGIONS_ONLY",
+  "source_authenticity_verified": false
+}

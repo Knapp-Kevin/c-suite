@@ -168,6 +168,7 @@ test('workspace navigation and artifact discovery preserve state without inferen
  const calls=[],fetch=async(path)=>{calls.push(path);return {ok:true,json:async()=>({agents:[],hasKey:false})}},AF=Object.getPrototypeOf(async function(){}).constructor;
  const {state,renderArtifacts}=await new AF('document','fetch','confirm',source+'\nreturn {state,renderArtifacts};')(document,fetch,()=>true);
  assert.equal(state.view,'organization');assert.equal($('view-organization').hidden,false);assert.equal($('view-consult').hidden,true);
+ assert.equal($('model').children[0].textContent,'OpenRouter key not configured');assert.equal($('model').disabled,true);assert.equal($('send').disabled,true);assert.deepEqual(calls,['/api/config']);
  const common={officerId:'alex',evidenceStatus:'unverified',sources:[],revision:1};
  state.artifacts=[{...common,type:'document',title:'Market strategy',body:'Text',status:'draft'},{...common,type:'decision',title:'Budget approval',body:'Decision',status:'principal-approved'},{...common,type:'decision',title:'Market choice',body:'Draft',status:'draft'}];state.history=[{kind:'user',text:'Previous question'}];
  renderArtifacts();$('nav-artifacts').onclick();assert.equal($('view-artifacts').hidden,false);assert.equal($('nav-artifacts').attributes['aria-pressed'],'true');assert.equal($('artifactList').children.length,3);assert.equal($('countDocuments').textContent,'1');assert.equal($('countApproved').textContent,'1');assert.equal($('countDrafts').textContent,'1');

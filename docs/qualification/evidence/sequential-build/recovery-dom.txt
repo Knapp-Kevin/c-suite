@@ -1,0 +1,115 @@
+- banner:
+  - generic: CS
+  - strong: C-SUITE
+  - generic: Executive boardroom
+  - strong: Recovery Acceptance Lab
+  - status: Request failed
+- main:
+  - complementary:
+    - generic: Executive workspace
+    - navigation "Workspace navigation":
+      - button "Consult" [pressed]
+      - button "Artifacts"
+      - button "Knowledge"
+      - button "Meeting archive"
+      - button "Organization"
+      - button "Runtime settings"
+    - heading "Workspace overview" [level=2]
+    - paragraph: Recovery Acceptance Lab · saved workspace
+    - generic: Documents
+    - strong: "0"
+    - generic: Charts
+    - strong: "0"
+    - generic: Decision drafts
+    - strong: "0"
+    - generic: Approved decisions
+    - strong: "0"
+    - generic: Active sources
+    - strong: "0"
+    - text: Counts include current session drafts and saved records. Approval does not execute a decision.
+  - region "Consultation":
+    - region "Executive roster":
+      - generic: Executive workspace
+      - heading "Recovery Acceptance Lab workspace" [level=1]
+      - paragraph: Nine perspectives. One accountable principal.
+      - button "New meeting"
+      - generic "Select an executive officer":
+        - generic: THE BOARDROOM
+        - strong: Principal
+        - generic: You chair the business.
+        - button "AM Alex Mercer CEO Strategy Advisor" [pressed]:
+          - generic: AM
+          - strong: Alex Mercer
+          - generic: CEO Strategy Advisor
+        - button "MV Marcus Vale Chief Revenue Officer":
+          - generic: MV
+          - strong: Marcus Vale
+          - generic: Chief Revenue Officer
+        - button "PS Priya Shah Chief Growth Officer":
+          - generic: PS
+          - strong: Priya Shah
+          - generic: Chief Growth Officer
+        - button "EB Elena Brooks Chief Marketing Officer":
+          - generic: EB
+          - strong: Elena Brooks
+          - generic: Chief Marketing Officer
+        - button "NC Nadia Chen Chief Product Officer":
+          - generic: NC
+          - strong: Nadia Chen
+          - generic: Chief Product Officer
+        - button "AC Adrian Cross Chief Technology Officer":
+          - generic: AC
+          - strong: Adrian Cross
+          - generic: Chief Technology Officer
+        - button "ME Morgan Ellis Chief Operations Officer":
+          - generic: ME
+          - strong: Morgan Ellis
+          - generic: Chief Operations Officer
+        - button "DR Daniel Reed Chief Financial Officer":
+          - generic: DR
+          - strong: Daniel Reed
+          - generic: Chief Financial Officer
+        - button "SH Samira Holt Chief Risk & Assurance Advisor":
+          - generic: SH
+          - strong: Samira Holt
+          - generic: Chief Risk & Assurance Advisor
+      - text: Meeting mode
+      - combobox "Meeting mode":
+        - option "Direct conversation" [selected]
+        - option "CEO-led consultation"
+        - option "Selected council"
+      - generic: Speak to the selected officer.
+    - region "Active conversation":
+      - generic: Conversation
+      - heading "Alex Mercer" [level=2]
+      - button "Export transcript"
+      - paragraph: Saved continuation is unavailable. Check the meeting archive, export unsaved results and start a new meeting.
+      - button "Check saved archive"
+      - button "View artifacts (0)"
+      - status: Request failed
+      - button "Recover original submission (read-only)"
+      - status:
+        - paragraph: Recovered cancelled terminal record. Read-only; not added to the conversation. Meeting cancelled before local commit; provider work or charges may still occur
+      - log
+      - generic: Message to the board
+      - textbox "Message to the board":
+        - /placeholder: What should the board consider?
+        - text: "HOLD_FOR_CANCEL: controlled connection loss test"
+      - status
+      - checkbox "Permit assigned providers to receive current context, saved knowledge, prior conversation and relevant peer responses for this turn."
+      - text: Permit assigned providers to receive current context, saved knowledge, prior conversation and relevant peer responses for this turn.
+      - checkbox "Request explicit skill evidence requirements and missing inputs"
+      - text: Request explicit skill evidence requirements and missing inputs
+      - checkbox "Use lossless repeated-text context primer when smaller"
+      - text: Use lossless repeated-text context primer when smaller
+      - checkbox "Request structured artifacts"
+      - text: Request structured artifacts
+      - checkbox "Include relevant saved knowledge in provider requests"
+      - text: Include relevant saved knowledge in provider requests
+      - checkbox "Allow task-specific local retrieval and at most one extra evidence-review inference call (within the meeting call limit)" [disabled]
+      - text: Allow task-specific local retrieval and at most one extra evidence-review inference call (within the meeting call limit)
+      - text: Prior messages and their source lineage remain in a saved meeting even when new retrieval is off. Start a new meeting to exclude that history.
+      - generic: One inference call
+      - button "Stop consultation" [disabled]
+      - button "Send" [disabled]
+- contentinfo: Local-first executive workspace · Advisory only · No external actions · Optional local workspace storage

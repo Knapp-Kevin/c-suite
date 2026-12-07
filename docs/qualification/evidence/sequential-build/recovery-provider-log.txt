@@ -1,0 +1,3 @@
+Prior emulation baseline: call, call, abort, call
+Recovery increment: call, abort
+No dispatch on either read-only recovery click
