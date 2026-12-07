@@ -44,7 +44,15 @@ npm start
 
 No dependency installation step is required by the current standard-library implementation.
 
-**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Organization view should appear, with navigation to Consult, Artifacts, Knowledge, Meeting archive and Runtime settings. Without an API key, inference stays unavailable. This is the expected first-use path; a complete clean-checkout browser journey has not yet been independently qualified.
+**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Organization view should appear, with navigation to Consult, Artifacts, Knowledge, Meeting archive and Runtime settings. Without an API key, the local workspace is available and inference stays disabled. Offline desktop workflows have been observed with synthetic data; responsive acceptance and independent reader acceptance remain open.
+
+### Try the workspace without inference
+
+1. In Organization, enter `Example Company` and context `Fictional onboarding exercise`. Choose **Create saved workspace**.
+2. Open Knowledge. Add a source titled `Example operating constraint` with text `This fictional company has one engineer.`
+3. Return to Organization, list saved workspaces, select Example Company and reopen it. In Knowledge, confirm the source is still present.
+
+**Expected result:** Your saved organization context and source survive reopening. Consult remains available for navigation, with **Send** disabled until inference is configured. This exercise uses local storage and makes no model calls. Documents and decisions appear after a consultation produces them; an empty Artifacts view is expected here.
 
 ### Consult your first executive
 
@@ -150,7 +158,7 @@ npm run check
 npm run eval:context -- plan
 ```
 
-The first command checks browser JavaScript syntax and runs the native Node test suite. The second lists the fictional evaluation cases without live inference. Targeted native SQLite/provider tests and synthetic runtime/DOM tests are recorded in the qualification ledger. The complete native checkout, actual browser/HTTP journeys, live inference and independent decision-quality acceptance remain release gates.
+The first command checks browser JavaScript syntax and runs the native Node test suite. The second lists the fictional evaluation cases without live inference. The [source-bound native receipt](docs/qualification/evidence/sequential-build/receipt.json) records 141 passing native tests and TypeScript 5.8.3 checks. [Desktop workspace evidence](docs/qualification/workspace-keyboard.md) records actual document/decision, chart, archive/export, isolation and keyboard checks at 1363×936. These use synthetic data and do not establish model quality. Required 1280×900 and 390×844 acceptance remains open. Live inference, actual provider cancellation/charges, model-quality trials and production approval remain deferred until separately authorized, as recorded in the [build-stage amendment](docs/qualification/w1-release.md#owner-approved-build-stage-acceptance-amendment-2026-12-06).
 
 The application is intended for one principal on local loopback, not a publicly exposed multi-tenant service. Local databases and exports contain plaintext business information. Provider requests leave the machine; review terms and permissions before including confidential information. Provider retention, account billing and model availability require separate verification. Free-only restrictions are conservative, not a guarantee against every charge.
 

@@ -1,0 +1,123 @@
+{
+  "base_commit": "4b4c6dccc0b118564c55ca37013b848f7da32643",
+  "mode": "UPLIFT",
+  "profile": "Gold, acceptance HOLD",
+  "generated_ownership": "No README generator markers or task. Qualification workflow only checks README; no output generation.",
+  "sections": [
+    {
+      "heading": "# C-Suite",
+      "baseline_sha256": "14be15a475855de94dc359667d189792cb020d600fc80840c59d095cd47f8eee",
+      "disposition": "RETAINED",
+      "candidate_sha256": "14be15a475855de94dc359667d189792cb020d600fc80840c59d095cd47f8eee",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "## Contents",
+      "baseline_sha256": "054b53335e3386cfaabb68e1cdb6b2c67ee3f71436f228eae88ee8650a2bcb46",
+      "disposition": "RETAINED",
+      "candidate_sha256": "054b53335e3386cfaabb68e1cdb6b2c67ee3f71436f228eae88ee8650a2bcb46",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "## Quick start",
+      "baseline_sha256": "0f7c51a7630b9c37fdd6a3154b99e4faaf8fc2772cfd3b7e53115f02906babdf",
+      "disposition": "RETAINED",
+      "candidate_sha256": "0f7c51a7630b9c37fdd6a3154b99e4faaf8fc2772cfd3b7e53115f02906babdf",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "### Prerequisites",
+      "baseline_sha256": "7fdf8f48f7163556db5c09fbaeac38d1c5e4a44ab966c42137e27c9ceb38329c",
+      "disposition": "RETAINED",
+      "candidate_sha256": "7fdf8f48f7163556db5c09fbaeac38d1c5e4a44ab966c42137e27c9ceb38329c",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "### Run the source checkout",
+      "baseline_sha256": "260aed14b821550a7a3df373191986acbb4dbd9a161dbdc01a84f89e9fc56846",
+      "disposition": "SUPERSEDED",
+      "candidate_sha256": "33cac52266c93bc8907bc68cad1d3ee1e7897aaab874dac3b43793fefa682fb4",
+      "basis": "Replaced stale first-use/verification status with source-bound existing evidence; setup/privacy/live instructions retained."
+    },
+    {
+      "heading": "### Consult your first executive",
+      "baseline_sha256": "7d712bbcaf409b79da9c5c0f8f70f6b584bfbfec1f80095701825b150fe0ebd9",
+      "disposition": "RETAINED",
+      "candidate_sha256": "7d712bbcaf409b79da9c5c0f8f70f6b584bfbfec1f80095701825b150fe0ebd9",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "## Meet the board",
+      "baseline_sha256": "3f5e4b9bfd228b73f1fc57f01bfc508d71dccf77a6e78fe029e48e33dfacfd4a",
+      "disposition": "RETAINED",
+      "candidate_sha256": "3f5e4b9bfd228b73f1fc57f01bfc508d71dccf77a6e78fe029e48e33dfacfd4a",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "## Executive workspace",
+      "baseline_sha256": "e257a2dc6db87d60f09867f41a6fd0d24f251eb1817b60868376aeef5ed1f284",
+      "disposition": "RETAINED",
+      "candidate_sha256": "e257a2dc6db87d60f09867f41a6fd0d24f251eb1817b60868376aeef5ed1f284",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "## Inference connections",
+      "baseline_sha256": "a334968899cdea8ad0bf5c726f9b99f12592be68bbd0bc6dbe615c5c1e6b557d",
+      "disposition": "RETAINED",
+      "candidate_sha256": "a334968899cdea8ad0bf5c726f9b99f12592be68bbd0bc6dbe615c5c1e6b557d",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "## Context and evidence",
+      "baseline_sha256": "590eb93b6d62293640981339cbde5c6f34e54f32dd659680b3586f86d817dfe8",
+      "disposition": "RETAINED",
+      "candidate_sha256": "590eb93b6d62293640981339cbde5c6f34e54f32dd659680b3586f86d817dfe8",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "## Skills and continuous improvement",
+      "baseline_sha256": "0242a7c6769a61c13594cb1a68cc03beceea06d6d32c5004baa09996b896fc81",
+      "disposition": "RETAINED",
+      "candidate_sha256": "0242a7c6769a61c13594cb1a68cc03beceea06d6d32c5004baa09996b896fc81",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "## Architecture and development",
+      "baseline_sha256": "6abc36df345a79f9d6737742d7ba7ba39be23efef797c468fbf8f733468074c9",
+      "disposition": "RETAINED",
+      "candidate_sha256": "6abc36df345a79f9d6737742d7ba7ba39be23efef797c468fbf8f733468074c9",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "## Verification and limitations",
+      "baseline_sha256": "9c97daa00aa944c255d99e88d1f7f411e61cabf244a45e33b8aaaf0a639677fd",
+      "disposition": "SUPERSEDED",
+      "candidate_sha256": "d78dc7b01831d8e58d4d01a823a69b5e074e094e14f37205598a991ea08080f6",
+      "basis": "Replaced stale first-use/verification status with source-bound existing evidence; setup/privacy/live instructions retained."
+    },
+    {
+      "heading": "## Contributing",
+      "baseline_sha256": "3a3813bd1a5a11c80bc0f1c94a6bdbf9d4e96424cb47658faee5abbe5480d2b5",
+      "disposition": "RETAINED",
+      "candidate_sha256": "3a3813bd1a5a11c80bc0f1c94a6bdbf9d4e96424cb47658faee5abbe5480d2b5",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "### Developer type checks",
+      "baseline_sha256": "de50bf2691eb384513831c951c4ce13fedbd9decb65451eeebe0e8dbd641bbb3",
+      "disposition": "RETAINED",
+      "candidate_sha256": "de50bf2691eb384513831c951c4ce13fedbd9decb65451eeebe0e8dbd641bbb3",
+      "basis": "Unchanged bytes"
+    },
+    {
+      "heading": "### Consolidated offline qualification",
+      "baseline_sha256": "0928f4994f4d8cb1b71774ee4822cbb403c08bd660a7ec6347e57e37bc9dc8dc",
+      "disposition": "RETAINED",
+      "candidate_sha256": "0928f4994f4d8cb1b71774ee4822cbb403c08bd660a7ec6347e57e37bc9dc8dc",
+      "basis": "Unchanged bytes"
+    }
+  ],
+  "added_sections": [
+    "### Try the workspace without inference"
+  ]
+}

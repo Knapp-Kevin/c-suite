@@ -1,0 +1,90 @@
+{
+  "assets_approved": false,
+  "checks": [
+    {
+      "key": "identity",
+      "note": "H1 must identify the verified target product, not another repository",
+      "status": "PASS"
+    },
+    {
+      "key": "banner",
+      "note": "plausible local asset; brand rights, actual rendering and responsive quality unverified",
+      "status": "HOLD"
+    },
+    {
+      "key": "badge:Node.js",
+      "note": "badge source/target declared; remote service, meaning and status not authenticated",
+      "status": "HOLD"
+    },
+    {
+      "key": "badge:Status",
+      "note": "badge source/target declared; remote service, meaning and status not authenticated",
+      "status": "HOLD"
+    },
+    {
+      "key": "badge:Mode",
+      "note": "badge source/target declared; remote service, meaning and status not authenticated",
+      "status": "HOLD"
+    },
+    {
+      "key": "toc",
+      "note": "common local heading links and labels match",
+      "status": "PASS"
+    },
+    {
+      "key": "first-success",
+      "note": "input syntax candidate and expected result present; source, execution and reader outcome unverified",
+      "status": "HOLD"
+    },
+    {
+      "key": "technical-navigation",
+      "note": "technical references require source-bound verification, not just headings",
+      "status": "HOLD"
+    },
+    {
+      "key": "opening-meaning",
+      "note": "independently verify Why\u2192What\u2192How, 30-second purpose and Grade-10 comprehension",
+      "status": "HOLD"
+    },
+    {
+      "key": "local-links",
+      "note": "supported local links checked; remote and complex links remain unverified",
+      "status": "HOLD"
+    },
+    {
+      "key": "generated-owner",
+      "note": "possible generator ownership; audit source/templates and exact regeneration parity: .github/workflows/qualification.yml",
+      "status": "HOLD"
+    },
+    {
+      "key": "visual",
+      "note": "final committed README rendering, responsive layout and branded asset must be inspected",
+      "status": "HOLD"
+    },
+    {
+      "key": "editorial",
+      "note": "independent reader/comprehension, source claims and first-use evidence required",
+      "status": "HOLD"
+    }
+  ],
+  "completion_permitted": false,
+  "editorial_acceptance_status": "HOLD",
+  "external_badges_authenticated": false,
+  "failed": 0,
+  "first_use_block_observations": [
+    {
+      "closed": true,
+      "end_line_in_section": 16,
+      "kind": "INPUT_SYNTAX_CANDIDATE",
+      "start_line_in_section": 12
+    }
+  ],
+  "first_use_execution_observed": false,
+  "generated_parity_qualified": false,
+  "profile": "gold",
+  "quality_status": "HOLD",
+  "reader_task_verified": false,
+  "rendered_review_completed": false,
+  "source_claims_authenticated": false,
+  "technical_delivery_status": "NOT_RUN"
+}

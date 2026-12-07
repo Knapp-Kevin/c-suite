@@ -1,0 +1,78 @@
+{
+  "base_commit": "4b4c6dccc0b118564c55ca37013b848f7da32643",
+  "scope": "Offline first-use and README truth correction; no inference",
+  "source_blobs": {
+    "public/app.js": "336e2bad107265ed584b9f81531a09fedb2d6284",
+    "tests/browser.test.mjs": "455812ffae0923e5fd46680be68753c119c57675",
+    "README.md": "4ba9877fc5630c303c0770620e4a27d9d41d85d3",
+    "src/server.mjs": "02623ff231e520dc06453affcf27633ed6f35f71"
+  },
+  "checks": {
+    "syntax": "PASS: node --check public/app.js",
+    "affected_tests": {
+      "command": "node --test tests/browser.test.mjs tests/ui-contract.test.mjs",
+      "exit": 0,
+      "pass": 22,
+      "fail": 0,
+      "skip": 0
+    },
+    "readme_local_links": {
+      "local_blockers": 0,
+      "counts": {
+        "EXTERNAL_NOT_CHECKED": 6,
+        "LOCAL_ANCHOR_FOUND": 14,
+        "LOCAL_FILE_EXISTS": 30
+      }
+    },
+    "readme_profile": {
+      "failed": 0,
+      "quality_status": "HOLD",
+      "completion_permitted": false
+    }
+  },
+  "browser": {
+    "route": "supported Sites preview; unchanged header-preserving local forwarder",
+    "viewport": [
+      1363,
+      936
+    ],
+    "journey": [
+      "Enter new Example Company and Fictional onboarding exercise through UI",
+      "Create saved workspace",
+      "Add Example operating constraint: This fictional company has one engineer.",
+      "List and reopen newly created workspace",
+      "Observe original context and persisted source",
+      "Confirm no error banner, local-ready status and disabled Send"
+    ],
+    "outcome": "PASS, actual same-agent browser exercise with synthetic data; not independent reader acceptance",
+    "viewport_probe": {
+      "requested": [
+        390,
+        844
+      ],
+      "observed": [
+        1363,
+        988
+      ],
+      "disposition": "NOT_RUN for requested narrow size; standard popup dimensions not honored"
+    }
+  },
+  "adversarial_review": "Only readiness messaging changes. Inference route eligibility, provider authorization, disabled Send, paid consent, storage, Host/Origin and tests preserved. No execution of imported skills. README existing sections preserved with bound dispositions. Gold not awarded.",
+  "deferred": [
+    "required 1280x900 and 390x844",
+    "rendered README responsive acceptance",
+    "independent reader acceptance",
+    "live provider/model-quality and production gates"
+  ],
+  "inference_calls": 0,
+  "issues_closed": [],
+  "ratchet_ceiling": 11,
+  "evidence_sha256": {
+    "affected.tap": "5e0d2111c2119b133e51134b1f681707db2d30b7a6a60defbd2a1bcbeb879d37",
+    "offline-dom.txt": "dc1169269ddddcb330ca71420dcd03b9a4121a44d1a5428454a8bc245f9a44ac",
+    "offline-first-success.jpg": "2a33500572a8090b799b8ab55c55e2c0b3bda3b28be96a7c1c41e9c7a00ca80c",
+    "readme-check.log": "95d90b58a1becae44a96094af84431c9d700e68b738888dffd178e97b9bfc94e",
+    "readme-preservation.json": "231929742d43b9c184b1343b2b08dd46ba35183c7c3d778b2cc53b33b8903e52",
+    "readme-profile.log": "36e7988a32280bb69fc890549712b875ba7662ad884cce022be58923f15cfe5c"
+  }
+}

@@ -1,0 +1,30 @@
+✔ workspace focus recovery stays with the exact artifact without stealing subsequent navigation (14.976753ms)
+✔ browser bootstrap, price display, submission and reset regression (DOM fixture) (10.119946ms)
+✔ saved workspace UI keeps same-name organization records separate and requires principal confirmation (9.842926ms)
+✔ deterministic scatter and pie geometry with exact data tables (4.404056ms)
+✔ stacked and waterfall derive totals and preserve input values (6.264443ms)
+✔ meeting event reader rejects duplicates, incomplete and wrong-turn records (5.37805ms)
+✔ observed officer phases drive the active indicator without changing selection (4.284118ms)
+✔ workspace deletion requires exact preview identity and confirmation (4.193614ms)
+✔ workspace navigation and artifact discovery preserve state without inference (6.4858ms)
+✔ consultation readiness surfaces prerequisites and does not submit edited context (2.98257ms)
+✔ officer model assignments require explicit sharing consent and are included in requests (3.905136ms)
+✔ evidence register prepares a visible exact reassessment without inference (3.000766ms)
+✔ saved browser inference profile restores exact routes without authority and fails closed (6.326595ms)
+✔ all six chart templates preserve exact export data and inert text, including zero and missing values (5.945159ms)
+✔ terminal cancellation cannot be replayed as completion (4.025985ms)
+✔ late stop acknowledgement cannot alter another consultation (3.734884ms)
+✔ source revision history and exports remain in the active organization (5.416136ms)
+✔ recovery verifies terminal identity and never resends or appends recovered results (5.937848ms)
+✔ decision draft revision requires principal confirmation and cannot approve stale or detached versions (6.272845ms)
+✔ unsaved text edits survive artifact filtering and export but cannot be approved or cross workspace boundaries (6.968766ms)
+✔ workspace markup preserves unique control IDs and static bindings (8.795224ms)
+✔ each task view exposes one primary heading before its subsections (2.027184ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 268.093584

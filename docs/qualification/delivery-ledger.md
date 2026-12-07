@@ -67,3 +67,7 @@ Delivered `a573035e441961025c282638dc20503436e879a2`: 141 native tests, TypeScri
 ## 2026-12-07 keyboard delivery increment
 
 Fresh supported preview now works with a disposable header-preserving loopback launcher. Six views inspected at actual 1363x936; document revisions, unsaved approval refusal, explicit principal approval, chart values, archive/export and organization isolation observed. Corrected actual keyboard focus loss after artifact rerender; syntax and 22 affected tests passed, with actual browser save/filter-focus retests. Required 1280x900 and 390x844 remain NOT_RUN because the supported browser API exposes no viewport control. #4/#7 remain open; ceiling 11, zero closures in this increment. Prior passing gates and the owner build-stage amendment are preserved. [Source-bound report and screenshots](workspace-keyboard.md).
+
+## Offline onboarding correction
+
+No-provider startup now reports local workspace readiness without an error banner, retaining disabled inference. README now contains an actual observed create/source/reopen exercise and links prior completed native/desktop evidence rather than claiming those remain entirely unobserved. Syntax and 22 affected tests passed; local README checker has zero blockers; Gold remains HOLD. [Receipt and observed UI](evidence/offline-onboarding/receipt.json). No issue closure; ratchet remains 11. Required viewport control remains unavailable after one bounded standard-popup probe (requested 390x844, actual 1363x988). No further retry of this route is justified without a capability change.
