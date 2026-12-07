@@ -77,3 +77,7 @@ No-provider startup now reports local workspace readiness without an error banne
 Owner decision: **Allow construction; retain all acceptance gates.** Later phases may be constructed while W1 viewport qualification is blocked. This supersedes the earlier construction prohibition only. Phase acceptance remains W1, then W2, then W3; every responsive, accessibility, identity, privacy, authority and evidence requirement remains binding. No early issue closure, live provider activation, paid calls, Actions, production release or unqualified platform claim is authorized.
 
 Current increment: visible read-only decision audit and a still-portrait conference projection over the same consultation DOM/state. 24 affected tests passed; actual desktop audit and held synthetic turn switching/cancellation observed. [Build evidence](conference-build.md). [Completion map](completion-map.md). No issue closure or ratchet reduction.
+
+## Optional voice construction increment
+
+#13 isolated voice queue: six native synthetic tests passed; no provider admitted, no UI/adapter activation, no issue closure. [Evidence and remaining work](voice-build.md). Ratchet unchanged: 11.
