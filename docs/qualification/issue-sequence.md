@@ -4,7 +4,7 @@ Owner instruction: inspect and resolve all open issues in dependency order. This
 
 | Order | Issues | Reviewed disposition and required next work |
 |---|---|---|
-| 1 | #6, meeting protocol | Offline build acceptance supported by complete native suite, successful/cancelled browser turns, injected disconnect and repeat read-only recovery. Close scoped build work with receipts; live abort/charge behavior remains #18. |
+| 1 | #6, meeting protocol | Offline build acceptance supported by complete native suite, successful/cancelled browser turns, injected disconnect and repeat read-only recovery. Closed completed after issue-state and refreshed open-list/search readbacks; live abort/charge behavior remains #18. |
 | 2 | #4 and #7, workspace architecture and register | Desktop workflow and emulated first-use passed. Corrected missing-key loading state and heading hierarchy. Actual narrow viewport acceptance remains unavailable through the current supported managed browser interface; do not infer it from desktop or crop screenshots. |
 | 3 | #2, skills and README | Whole package/binding audit and comparison guards already qualified; pinned README mechanical checks now executed. Rendered private README, observed reader/editorial Gold requirements remain unfulfilled. Live skill comparison/quality is deferred, not a current build failure. |
 | 4 | #1 and #18, W1 umbrella/qualification | Consolidate native, desktop, emulation and recovery evidence; resolve remaining responsive/accessibility and README build criteria. Do not award production acceptance or live-quality verification. |
@@ -27,3 +27,7 @@ All 12 open issue bodies and available comments were read. Deferred optional iss
 - The prior actual-browser emulation proved completion, active officer, Stop cancellation, successful continuation and two-turn archive integrity. These are separate from model quality.
 
 Exact tested source and raw log fingerprints are in [the source-bound receipt](evidence/sequential-build/receipt.json). Screenshot and browser-check artifacts accompany the saved delivery evidence. No source tests or acceptance requirements were weakened. Current environment limitations are not relabeled as product failures.
+
+## Ratchet readback
+
+#6 closed completed at delivery `a573035e441961025c282638dc20503436e879a2`; refreshed search and REST list agree on 11 open issues. Active ceiling lowered to 11. Other reviewed issue criteria remain open as listed above.
