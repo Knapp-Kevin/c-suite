@@ -100,6 +100,23 @@ def main(capture=False):
                         def open_workspace(org):
                             page.locator('#nav-organization').click(); page.locator('#listWorkspaces').click(); page.locator('#savedWorkspaces').select_option(org['id']); page.locator('#openWorkspace').click(); expect(page.locator('#view-consult')).to_be_visible()
                             expect(page.locator('#context')).to_have_value(org['context'])
+                        # Exercise the accepted maximum-length name through the real UI.
+                        page.locator('#nav-organization').click()
+                        page.locator('#org').fill('W'*100)
+                        page.locator('#apply').click()
+                        expect(page.locator('#roomName')).to_have_text('W'*100+' boardroom')
+                        for width,height in [(1280,900),(390,844)]:
+                            page.set_viewport_size({'width':width,'height':height})
+                            assert page.evaluate("""() => {
+                                const title=document.querySelector('#roomName');
+                                const heading=title.closest('.heading').getBoundingClientRect();
+                                const button=document.querySelector('#reset').getBoundingClientRect();
+                                return document.documentElement.scrollWidth<=innerWidth+2 &&
+                                    title.scrollWidth<=title.getBoundingClientRect().width+1 &&
+                                    button.right<=heading.right+1;
+                            }"""),f'Long organization name overflows at {width}px'
+                            expect(page.locator('#reset')).to_be_visible()
+                        page.set_viewport_size({'width':1280,'height':900})
                         open_workspace(a); expect(page.locator('#send')).to_be_disabled()
                         for width,height in [(1280,900),(390,844)]:
                             page.set_viewport_size({'width':width,'height':height})

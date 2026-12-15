@@ -121,3 +121,8 @@ Eight native Node research-probe tests passed against exact existing retrieval s
 ## #16 durable simulation construction
 
 Separate hypothetical scenarios and principal-attested append-only retrospectives integrated in source via v7 migration, scoped commands, recovery and deletion. Native SQLite contract fixture + exact kernel/lifecycle/recovery 16/16 affected tests; full workspace/HTTP/UI not run. [Evidence](simulation-records.md). No issue closed, ratchet ceiling 11.
+
+
+## W1 responsive heading correction
+
+#4/#7: actual Chromium reduced-fixture reproduction and correction of maximum-length organization-name overflow at 1280x900 and 390x844. Four corrected cases passed, two adverse baseline failures reproduced. Full application browser regression added but NOT_RUN; complete six-view and assistive-technology acceptance remain open. [Evidence](w1-responsive-heading.md). No closure; ceiling 11.

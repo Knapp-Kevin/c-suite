@@ -33,3 +33,6 @@ Owner amendment on 2026-12-07 allows later-phase **construction** while W1 viewp
 The voice provider and its data/cost terms are not admitted. The renderer is pinned; target-feature rights and benchmark baseline remain unqualified. A hypothetical cash-flow model with USD-cent units is constructed; its scope and later forecasting/retrospective features require review. Desktop packaging requires a demonstrated benefit and a real Windows qualification route. These are substantive product/admission gaps, not browser-control problems or permission to silently remove optional scope.
 
 The phase construction amendment is confirmed. It permits useful source progress without promoting unobserved acceptance. [Current source-bound increment](conference-build.md).
+
+
+W1 follow-up: [responsive heading correction](w1-responsive-heading.md) fixes a reproduced long-name overflow in a reduced actual Chromium fixture at both required sizes. Full application viewport journey remains NOT_RUN; no gate removed.
