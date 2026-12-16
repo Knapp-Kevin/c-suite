@@ -39,3 +39,9 @@ Native Node 22.16.0: 5/5 targeted runner/helper tests passed, no skips; the upda
 ## Surgical browser Work handoff
 
 The optional `python -B tools/qualify-browser.py --capture` mode collects screenshots during the existing two-viewport/six-view journey, after loading the synthetic A workspace. No second application launch is needed. Evidence stays in an exclusive ignored local/browser-* directory. Python compilation, CLI help, exclusive directory creation and symlink rejection verified locally against exact candidate blob `c46577ab3d44c445d33e11739a050b66370d4495`. Browser screenshot capture and modified ordering remain NOT_RUN against the actual application; administrator navigation restriction has not been bypassed. See [bounded Work handoff](browser-work-handoff.md). No Actions or live inference.
+
+## Synthetic consultation browser gate
+
+After the offline browser passes, the runner executes `python -B tools/qualify-synthetic.py` as a separate gate. It uses a temporary SQLite database, a fictional credential and the existing Node provider fixture, which replaces provider fetch calls locally. No provider setup or live inference is required. Playwright blocks non-loopback requests and service workers.
+
+At 1280×900 and 390×844 the test creates a workspace and knowledge source through the UI, stops a pending consultation, requests a document, then drops a completed HTTP response before the page can read it. Two read-only replays must return identical results with a substantive synthetic answer and no officer errors. The conversation must remain unchanged during replay. The fixture call log must contain exactly three attempts and one cancellation per viewport. The exported draft must identify the selected executive, workspace and source revision. The test covers local behavior only. It cannot establish provider billing, real cancellation, advisory quality or screen-reader usability.

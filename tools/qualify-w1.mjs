@@ -22,6 +22,8 @@ try{
  run('readme-local',python,['-B',readmeSkill+'check_readme.py','--root','.','--readme','README.md'],{optional:true});
  run('readme-profile',python,['-B',readmeSkill+'profile_acceptance.py','--root','.','--readme','README.md','--contract','docs/readme-profile.json','--profile','gold'],{optional:true,readmeProfile:true});
  if(native==='PASS')run('browser',python,['tools/qualify-browser.py'],{optional:true,blockedExit:true,timeout:120000});else blocked('browser','Native suite did not pass');
+ if(gates.find(g=>g.id==='browser')?.status==='PASS')run('synthetic-browser',python,['-B','tools/qualify-synthetic.py'],{timeout:120000});
+ else blocked('synthetic-browser','Offline browser prerequisite did not pass');
  blocked('readme-reader','Actual render, independent reader first success and Gold acceptance required');
  blocked('live-provider','Separate explicitly authorized free-only smoke and account evidence required');
  blocked('decision-quality','Independent live executive work-product review required');

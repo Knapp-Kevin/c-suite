@@ -10,5 +10,8 @@ globalThis.fetch=async(url,init={})=>{
  if(JSON.stringify(request.messages).includes('HOLD_FOR_CANCEL')){
   await new Promise((resolve,reject)=>{const abort=()=>{appendFileSync(log,'abort\n');reject(Error('Fixture aborted'))};if(init.signal.aborted)abort();else init.signal.addEventListener('abort',abort,{once:true})});
  }
- return Response.json({model:'fixture:free',choices:[{message:{content:'Synthetic executive answer'},finish_reason:'stop'}],usage:{cost:0,prompt_tokens:100,completion_tokens:10}});
+ const content=request.messages[0].content.includes('"artifacts":[],"evidenceRequests":[]')
+  ? JSON.stringify({answer:'Synthetic executive answer',evidenceRequests:[],artifacts:[{schemaVersion:1,type:'document',title:'Fictional operating brief',body:'Review the harbor forecast.',evidenceStatus:'hypothetical',sources:['Fictional harbor forecast']}]})
+  : request.messages[0].content.includes('Active method input cards:') ? JSON.stringify({answer:'Synthetic executive answer',evidenceRequests:[]}) : 'Synthetic executive answer';
+ return Response.json({model:'fixture:free',choices:[{message:{content},finish_reason:'stop'}],usage:{cost:0,prompt_tokens:100,completion_tokens:10}});
 };

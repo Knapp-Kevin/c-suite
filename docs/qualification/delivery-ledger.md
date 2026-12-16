@@ -164,3 +164,9 @@ W1 browser-first build evidence at 16cd33ea0acb33b725d98f6d66d2c815ca3b8d17 (Git
 The supported C_SUITE_CHROMIUM setting used the npm-distributed @sparticuz/chromium executable. No browser policy changes. The [integrated receipt](evidence/w1-browser/receipt.json) records local commit c59e90ea8e56e2d4ac662a3b89c2017a4456bf89. Its complete tree matches the upstream implementation above, with independent local history. All 12 log hashes verified. [Capture journey](evidence/w1-browser/capture.json) lists local screenshots. The integrated disposition remains BLOCKED. Signed-in README review, reader and asset acceptance, assistive technology and deferred operational gates remain outstanding.
 
 Closed #4 as completed, verified directly and refreshed inventories. New downward-only ceiling **10**, zero PRs. Open issues #1, #2, #7, #12 through #18. No phase advancement.
+
+## W1 synthetic browser qualification, 2026-12-16
+
+Tested local tree 68eb4d5421261d47e0920c0a8a2deb418762d660 before this documentation and receipt addition. Linux x64, Chromium 158, Playwright 1.62. Both browser gates passed at 1280×900 and 390×844. The [synthetic gate](offline-runner.md#synthetic-consultation-browser-gate) covers UI creation, cancellation, document lineage and repeat read-only recovery. Adversarial review caught a completed replay with an empty results array and an officer error during fixture development. Corrected the fixture response contract and required actual result content. No production provider code changed.
+
+[Integrated receipt](evidence/w1-browser/synthetic-receipt.json) records the local reconstruction commit. All 14 log hashes matched. Native 210/210, types, syntax, README local navigation and source integrity passed. Overall BLOCKED. #7 still requires actual assistive technology. #2 Gold remains held. #1 and #18 remain open. Ceiling 10.
