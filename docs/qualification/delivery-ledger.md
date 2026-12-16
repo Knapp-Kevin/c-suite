@@ -131,3 +131,8 @@ Separate hypothetical scenarios and principal-attested append-only retrospective
 ## W1 keyboard focus correction
 
 #4/#7: actual Chromium reduced-fixture keyboard qualification at both required viewports, baseline 6/16, corrected 16/16. In-content view transitions and simulated asynchronous focus recovery corrected without stealing deliberate navigation focus. Integrated browser regression extended, NOT_RUN. [Evidence](w1-keyboard-focus.md). No closure; ceiling 11.
+
+
+## W1 long-content containment
+
+#4/#7: seven visible baseline overflow failures reproduced and seven corrected actual Chromium reduced-fixture cases passed. Sidebar element containment added to integrated browser harness (NOT_RUN). [Evidence](w1-long-content.md). No closure; ceiling 11.

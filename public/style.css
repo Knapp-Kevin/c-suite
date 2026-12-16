@@ -38,3 +38,6 @@ main.workspace-shell{display:grid;grid-template-columns:230px minmax(0,1fr);alig
 
 /* W1: expose keyboard focus after in-content view transitions. */
 .workspace-view h1[tabindex="-1"]:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+
+/* W1: retain readable long names, evidence labels and recovery records. */
+.workspace-summary,#deletionPreview,#reassessmentLabel,#recoveryView{overflow-wrap:anywhere}#recoveryView pre{white-space:pre-wrap;overflow-wrap:anywhere}

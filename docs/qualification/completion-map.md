@@ -39,3 +39,6 @@ W1 follow-up: [responsive heading correction](w1-responsive-heading.md) fixes a 
 
 
 W1 follow-up: [keyboard focus correction](w1-keyboard-focus.md), 16/16 corrected actual Chromium reduced-fixture cases at both required viewports. Full application and assistive-technology acceptance remain open.
+
+
+W1 follow-up: [long-content containment](w1-long-content.md) fixes seven reproduced visible overflow cases across sidebar, deletion preview, reassessment and recovery surfaces. Complete browser acceptance remains open.

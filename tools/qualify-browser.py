@@ -121,7 +121,9 @@ def main(capture=False):
                                 const button=document.querySelector('#reset').getBoundingClientRect();
                                 return document.documentElement.scrollWidth<=innerWidth+2 &&
                                     title.scrollWidth<=title.getBoundingClientRect().width+1 &&
-                                    button.right<=heading.right+1;
+                                    button.right<=heading.right+1 &&
+                                    document.querySelector('#workspaceIdentity').scrollWidth<=
+                                        document.querySelector('#workspaceIdentity').clientWidth+1;
                             }"""),f'Long organization name overflows at {width}px'
                             expect(page.locator('#reset')).to_be_visible()
                         page.set_viewport_size({'width':1280,'height':900})
