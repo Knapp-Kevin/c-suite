@@ -141,3 +141,8 @@ Separate hypothetical scenarios and principal-attested append-only retrospective
 ## W1 README reader-experience qualification
 
 #2: exact README/banner identities verified; actual offline Chromium render at both required viewports. Improved first-screen hierarchy and two direct first-use links; all original content preserved. Both links keyboard activated at both sizes. [Evidence](readme-offline-render.md). Gold remains HOLD; no closure, ceiling 11.
+
+
+## W1 delivery convergence
+
+Owner directs W1 completion before evaluation of later development. Browser harness now runs substantive workflows at both required viewports with separate fixture pairs, actual dimensions, explicit approval refusal/acceptance and scoped export checks. Integrated execution NOT_RUN. [Completion contract](w1-delivery-convergence.md). No closure; ceiling 11.

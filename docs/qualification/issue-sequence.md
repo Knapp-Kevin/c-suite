@@ -41,3 +41,8 @@ Fresh supported preview now works with a disposable header-preserving loopback l
 Owner decision: **Allow construction; retain all acceptance gates.** Later phases may be constructed while W1 viewport qualification is blocked. This supersedes the earlier construction prohibition only. Phase acceptance remains W1, then W2, then W3; every responsive, accessibility, identity, privacy, authority and evidence requirement remains binding. No early issue closure, live provider activation, paid calls, Actions, production release or unqualified platform claim is authorized.
 
 Current increment: visible read-only decision audit and a still-portrait conference projection over the same consultation DOM/state. 24 affected tests passed; actual desktop audit and held synthetic turn switching/cancellation observed. [Build evidence](conference-build.md). [Completion map](completion-map.md). No issue closure or ratchet reduction.
+
+
+## W1-first delivery direction (2026-12-16)
+
+Owner: achieve full W1 delivery before evaluating development beyond W1. Park later-phase construction/research without cancelling scope or changing gates. Follow [W1 delivery convergence](w1-delivery-convergence.md) for exact acceptance and execution requirements.

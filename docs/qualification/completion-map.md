@@ -45,3 +45,6 @@ W1 follow-up: [long-content containment](w1-long-content.md) fixes seven reprodu
 
 
 W1 #2 follow-up: [README offline render](readme-offline-render.md) and first-use navigation correction at both required viewports. Actual GitHub render and independent reader/Gold acceptance remain open.
+
+
+Current priority: [W1 delivery convergence](w1-delivery-convergence.md). Later-phase development parked until W1 acceptance and subsequent owner evaluation; no scope cancellation or gate waiver.

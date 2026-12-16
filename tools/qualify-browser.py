@@ -22,14 +22,14 @@ NODE = os.environ.get('C_SUITE_NODE', 'node')
 SEED = """import {WorkspaceStore} from './src/workspace-store.mjs';
 import {randomUUID} from 'node:crypto';
 const s=new WorkspaceStore(process.env.C_SUITE_DB_PATH);
-try{const a=s.create('Same fixture name','Fictional A').organization,b=s.create('Same fixture name','Fictional B').organization;
+try{const pairs=[];for(const width of [1280,390]){const a=s.create('Same fixture name','Fictional A '+width).organization,b=s.create('Same fixture name','Fictional B '+width).organization;
 for(const [org,tag] of [[a,'A'],[b,'B']]){
- s.addKnowledge(org.id,1,'Fixture source',tag+' private fixture');
+ s.addKnowledge(org.id,1,'Fixture source',tag+' private fixture '+width);
  const base={schemaVersion:1,officerId:'daniel',revision:1,status:'draft',evidenceStatus:'hypothetical',sources:[]};
  const items=[{...base,artifactId:randomUUID(),type:'document',title:'Fixture document',body:tag+' document'},{...base,artifactId:randomUUID(),type:'decision',title:'Fixture decision',body:tag+' decision'},{...base,artifactId:randomUUID(),type:'chart',title:'Fixture chart',chartType:'bar',unit:'units',data:[{label:'Zero',value:0},{label:'Missing',value:null},{label:'Three',value:3}]}];
  const c=s.meetingContext(org.id,1,null,0);s.save(org.id,1,items,new Set(['daniel']),[],{context:c,message:'Fictional consultation',result:{results:[{id:'daniel',text:tag+' historical response'}],errors:[],receipts:[]}});
  if(tag==='A')a.meetingId=c.meetingId;
-}console.log(JSON.stringify({a,b}));}finally{s.close()}
+}pairs.push({width,a,b});}console.log(JSON.stringify(pairs));}finally{s.close()}
 """
 
 def missing_browser_dependency(error):
@@ -57,7 +57,8 @@ def main(capture=False):
         env = {k:v for k,v in os.environ.items() if k not in ('NODE_OPTIONS','NODE_PATH')}
         env.update(OPENROUTER_API_KEY='', OPENAI_API_KEY='', ANTHROPIC_API_KEY='', ALLOW_PAID_MODELS='0', C_SUITE_DB_PATH=str(Path(tmp)/'fixture.sqlite'))
         seed = subprocess.run([NODE,'--input-type=module','-e',SEED],cwd=ROOT,env=env,capture_output=True,text=True,check=True,timeout=15)
-        a,b = (lambda x:(x['a'],x['b']))(json.loads(seed.stdout))
+        pairs = json.loads(seed.stdout)
+        assert [pair['width'] for pair in pairs] == [1280,390]
         with socket.socket() as sock:
             sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
         origin=f'http://127.0.0.1:{port}'; env['PORT']=str(port)
@@ -79,42 +80,53 @@ def main(capture=False):
                         if missing_browser_dependency(exc): print('BLOCKED: Chromium executable unavailable'); return 77
                         raise
                     try:
-                        page=browser.new_page(viewport={'width':1280,'height':900},accept_downloads=True)
-                        page.set_default_timeout(5000)
-                        errors=[]; external=[]
-                        page.on('pageerror',lambda e:errors.append(str(e)))
-                        page.on('dialog',lambda dialog:dialog.accept())
-                        def route_request(route):
-                            if route.request.url.startswith(origin+'/'): route.continue_()
-                            else: external.append(route.request.url); route.abort()
-                        page.route('**/*',route_request)
-                        try: page.goto(origin,wait_until='load')
-                        except Error as exc:
-                            if 'ERR_BLOCKED_BY_ADMINISTRATOR' in str(exc): print('BLOCKED: browser administrator policy prevents local navigation'); return 77
-                            raise
-                        assert len(config['agents'])==9 and config['allowPaid'] is False and config['hasKey'] is False
-                        expect(page.locator('#view-organization')).to_be_visible()
-                        expect(page.locator('#send')).to_be_disabled()
-                        page.locator('#nav-consult').focus(); page.keyboard.press('Tab'); expect(page.locator('#nav-artifacts')).to_be_focused()
-                        page.keyboard.press('Enter'); expect(page.locator('#view-artifacts')).to_be_visible()
-                        def open_workspace(org):
-                            page.locator('#nav-organization').click(); page.locator('#listWorkspaces').click(); page.locator('#savedWorkspaces').select_option(org['id']); page.locator('#openWorkspace').click(); expect(page.locator('#view-consult')).to_be_visible()
-                            expect(page.locator('#context')).to_have_value(org['context'])
-                        # In-content keyboard navigation must move focus out of the hidden view.
-                        page.locator('#nav-consult').click()
-                        page.locator('#consultSetup').focus()
-                        page.keyboard.press('Enter')
-                        expect(page.locator('#view-organization h1')).to_be_focused()
-                        page.keyboard.press('Tab')
-                        expect(page.locator('#org')).to_be_focused()
-                        # Exercise the accepted maximum-length name through the real UI.
-                        page.locator('#nav-organization').click()
-                        page.locator('#org').fill('W'*100)
-                        page.locator('#apply').click()
-                        expect(page.locator('#roomName')).to_have_text('W'*100+' boardroom')
-                        expect(page.locator('#roomName')).to_be_focused()
-                        for width,height in [(1280,900),(390,844)]:
-                            page.set_viewport_size({'width':width,'height':height})
+                        journeys=[]
+                        for pair in pairs:
+                            width=pair['width']; height=900 if width==1280 else 844; a,b=pair['a'],pair['b']
+                            page=browser.new_page(viewport={'width':width,'height':height},accept_downloads=True)
+                            page.set_default_timeout(5000)
+                            errors=[]; external=[]
+                            page.on('pageerror',lambda e:errors.append(str(e)))
+                            dialogs=[]; deny_approval=True
+                            def handle_dialog(dialog):
+                                nonlocal deny_approval
+                                message=dialog.message
+                                if dialog.type!='confirm' or not message.startswith(('Clear the current conversation,','Save a new principal-authored revision?','Approve this decision as principal?')):
+                                    errors.append('Unexpected dialog: '+dialog.type+' '+message); dialog.dismiss(); return
+                                if message.startswith('Approve this decision as principal?') and deny_approval:
+                                    deny_approval=False; dialogs.append('approval-dismissed'); dialog.dismiss(); return
+                                dialogs.append('approval-accepted' if message.startswith('Approve this decision as principal?') else 'other-confirmed'); dialog.accept()
+                            page.on('dialog',handle_dialog)
+                            def route_request(route):
+                                if route.request.url.startswith(origin+'/'): route.continue_()
+                                else: external.append(route.request.url); route.abort()
+                            page.route('**/*',route_request)
+                            try: page.goto(origin,wait_until='load')
+                            except Error as exc:
+                                if 'ERR_BLOCKED_BY_ADMINISTRATOR' in str(exc): print('BLOCKED: browser administrator policy prevents local navigation'); return 77
+                                raise
+                            assert page.evaluate('({width:innerWidth,height:innerHeight})')=={'width':width,'height':height}
+                            assert len(config['agents'])==9 and config['allowPaid'] is False and config['hasKey'] is False
+                            expect(page.locator('#view-organization')).to_be_visible()
+                            expect(page.locator('#send')).to_be_disabled()
+                            page.locator('#nav-consult').focus(); page.keyboard.press('Tab'); expect(page.locator('#nav-artifacts')).to_be_focused()
+                            page.keyboard.press('Enter'); expect(page.locator('#view-artifacts')).to_be_visible()
+                            def open_workspace(org):
+                                page.locator('#nav-organization').click(); page.locator('#listWorkspaces').click(); page.locator('#savedWorkspaces').select_option(org['id']); page.locator('#openWorkspace').click(); expect(page.locator('#view-consult')).to_be_visible()
+                                expect(page.locator('#context')).to_have_value(org['context'])
+                            # In-content keyboard navigation must move focus out of the hidden view.
+                            page.locator('#nav-consult').click()
+                            page.locator('#consultSetup').focus()
+                            page.keyboard.press('Enter')
+                            expect(page.locator('#view-organization h1')).to_be_focused()
+                            page.keyboard.press('Tab')
+                            expect(page.locator('#org')).to_be_focused()
+                            # Exercise the accepted maximum-length name through the real UI.
+                            page.locator('#nav-organization').click()
+                            page.locator('#org').fill('W'*100)
+                            page.locator('#apply').click()
+                            expect(page.locator('#roomName')).to_have_text('W'*100+' boardroom')
+                            expect(page.locator('#roomName')).to_be_focused()
                             assert page.evaluate("""() => {
                                 const title=document.querySelector('#roomName');
                                 const heading=title.closest('.heading').getBoundingClientRect();
@@ -126,10 +138,7 @@ def main(capture=False):
                                         document.querySelector('#workspaceIdentity').clientWidth+1;
                             }"""),f'Long organization name overflows at {width}px'
                             expect(page.locator('#reset')).to_be_visible()
-                        page.set_viewport_size({'width':1280,'height':900})
-                        open_workspace(a); expect(page.locator('#send')).to_be_disabled()
-                        for width,height in [(1280,900),(390,844)]:
-                            page.set_viewport_size({'width':width,'height':height})
+                            open_workspace(a); expect(page.locator('#send')).to_be_disabled()
                             for action,target in [('consultSettings','settings'),('consultArtifacts','artifacts')]:
                                 page.locator('#nav-consult').click()
                                 page.locator('#'+action).focus()
@@ -145,21 +154,26 @@ def main(capture=False):
                                     if view == 'artifacts': expect(page.get_by_role('heading',name='Fixture document',exact=True)).to_be_visible()
                                     if view == 'knowledge': expect(page.locator('#knowledgeList')).to_contain_text('A private fixture')
                                     page.screenshot(path=str(evidence / f'{width}x{height}-{view}.png'), animations='disabled')
-                        page.set_viewport_size({'width':1280,'height':900})
-                        page.locator('#nav-artifacts').click()
-                        doc=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture document',exact=True))
-                        doc.locator('summary').filter(has_text='Edit or view versions').click(); doc.locator('textarea').fill('A revised document'); page.locator('#artifactSearch').fill('not present'); page.locator('#clearArtifactFilters').click(); expect(doc.locator('textarea')).to_have_value('A revised document')
-                        doc.get_by_role('button',name='Save principal revision').click(); expect(doc.locator('pre').first).to_have_text('A revised document')
-                        decision=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture decision',exact=True))
-                        decision.locator('summary').filter(has_text='Edit or view versions').click(); decision.locator('textarea').fill('A revised decision'); decision.get_by_role('button',name='Approve decision').click(); expect(page.locator('#error')).to_contain_text('Save or discard')
-                        decision.get_by_role('button',name='Save principal revision').click(); expect(decision.locator('pre').first).to_have_text('A revised decision'); decision.get_by_role('button',name='Approve decision').click(); expect(page.locator('#countApproved')).to_have_text('1')
-                        chart=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture chart',exact=True)); expect(chart.get_by_role('table')).to_be_visible(); expect(chart.get_by_role('cell',name='0',exact=True)).to_be_visible(); expect(chart.get_by_role('cell',name='Missing',exact=True).last).to_be_visible()
-                        page.locator('#nav-archive').click(); page.locator('#listMeetings').click(); page.locator('#meetingArchive').select_option(a['meetingId']); page.locator('#openMeetingArchive').click(); expect(page.locator('#archiveView')).to_contain_text('A historical response')
-                        page.locator('#nav-consult').click()
-                        with page.expect_download() as downloaded: page.locator('#export').click()
-                        data=json.loads(Path(downloaded.value.path()).read_text(encoding='utf-8')); assert any(x.get('body')=='A revised decision' and x.get('status')=='principal-approved' for x in data['artifacts']); assert 'B private fixture' not in json.dumps(data)
-                        open_workspace(b); page.locator('#nav-knowledge').click(); expect(page.locator('#knowledgeList')).to_contain_text('B private fixture'); expect(page.locator('#knowledgeList')).not_to_contain_text('A private fixture'); assert not errors,errors; assert not external,external
-                        print(json.dumps({'status':'PASS','browser':browser.version,'viewports':[[1280,900],[390,844]],'captures':sorted(p.name for p in evidence.glob('*.png')) if evidence is not None else [],'scope':'offline actual UI; no inference, assistive technology or release approval'}))
+                            page.locator('#nav-artifacts').click()
+                            doc=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture document',exact=True))
+                            doc.locator('summary').filter(has_text='Edit or view versions').click(); doc.locator('textarea').fill('A revised document'); page.locator('#artifactSearch').fill('not present'); page.locator('#clearArtifactFilters').click(); expect(doc.locator('textarea')).to_have_value('A revised document')
+                            doc.get_by_role('button',name='Save principal revision').click(); expect(doc.locator('pre').first).to_have_text('A revised document')
+                            decision=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture decision',exact=True))
+                            decision.locator('summary').filter(has_text='Edit or view versions').click(); decision.locator('textarea').fill('A revised decision'); decision.get_by_role('button',name='Approve decision').click(); expect(page.locator('#error')).to_contain_text('Save or discard')
+                            decision.get_by_role('button',name='Save principal revision').click(); expect(decision.locator('pre').first).to_have_text('A revised decision'); decision.get_by_role('button',name='Approve decision').click(); expect(page.locator('#countApproved')).to_have_text('0')
+                            assert dialogs.count('approval-dismissed')==1
+                            expect(decision.get_by_role('button',name='Approve decision')).to_be_visible()
+                            decision.get_by_role('button',name='Approve decision').click(); expect(page.locator('#countApproved')).to_have_text('1')
+                            assert dialogs.count('approval-accepted')==1
+                            chart=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture chart',exact=True)); expect(chart.get_by_role('table')).to_be_visible(); expect(chart.get_by_role('cell',name='0',exact=True)).to_be_visible(); expect(chart.get_by_role('cell',name='Missing',exact=True).last).to_be_visible()
+                            page.locator('#nav-archive').click(); page.locator('#listMeetings').click(); page.locator('#meetingArchive').select_option(a['meetingId']); page.locator('#openMeetingArchive').click(); expect(page.locator('#archiveView')).to_contain_text('A historical response')
+                            page.locator('#nav-consult').click()
+                            with page.expect_download() as downloaded: page.locator('#export').click()
+                            data=json.loads(Path(downloaded.value.path()).read_text(encoding='utf-8')); assert any(x.get('body')=='A revised decision' and x.get('status')=='principal-approved' for x in data['artifacts']); assert data['workspace']['id']==a['id']; assert all(x.get('organizationId')==a['id'] for x in data['artifacts']); assert f'A private fixture {width}' in json.dumps(data); assert 'B private fixture' not in json.dumps(data); assert f'A private fixture {390 if width==1280 else 1280}' not in json.dumps(data)
+                            open_workspace(b); page.locator('#nav-knowledge').click(); expect(page.locator('#knowledgeList')).to_contain_text(f'B private fixture {width}'); expect(page.locator('#knowledgeList')).not_to_contain_text('A private fixture'); assert not errors,errors; assert not external,external
+                            journeys.append({'viewport':[width,height],'status':'PASS','dialogs':dialogs})
+                            page.close()
+                        print(json.dumps({'status':'PASS','browser':browser.version,'viewports':[[1280,900],[390,844]],'journeys':journeys,'captures':sorted(p.name for p in evidence.glob('*.png')) if evidence is not None else [],'scope':'offline actual UI; no inference, assistive technology or release approval'}))
                         return 0
                     finally: browser.close()
             finally:
