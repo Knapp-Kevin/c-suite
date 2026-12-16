@@ -50,6 +50,8 @@ def capture_directory(root):
 
 
 def main(capture=False):
+    if not __debug__:
+        raise RuntimeError("Browser qualification requires Python assertions enabled")
     evidence = capture_directory(ROOT) if capture else None
     if evidence is not None:
         print('Browser evidence directory: ' + str(evidence), flush=True)
@@ -158,6 +160,9 @@ def main(capture=False):
                             doc=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture document',exact=True))
                             doc.locator('summary').filter(has_text='Edit or view versions').click(); doc.locator('textarea').fill('A revised document'); page.locator('#artifactSearch').fill('not present'); page.locator('#clearArtifactFilters').click(); expect(doc.locator('textarea')).to_have_value('A revised document')
                             doc.get_by_role('button',name='Save principal revision').click(); expect(doc.locator('pre').first).to_have_text('A revised document')
+                            doc.locator('summary').filter(has_text='Edit or view versions').click()
+                            doc.get_by_role('button', name='View version history').click()
+                            expect(doc.locator('article pre')).to_have_text(['A document', 'A revised document'])
                             decision=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture decision',exact=True))
                             decision.locator('summary').filter(has_text='Edit or view versions').click(); decision.locator('textarea').fill('A revised decision'); decision.get_by_role('button',name='Approve decision').click(); expect(page.locator('#error')).to_contain_text('Save or discard')
                             decision.get_by_role('button',name='Save principal revision').click(); expect(decision.locator('pre').first).to_have_text('A revised decision'); decision.get_by_role('button',name='Approve decision').click(); expect(page.locator('#countApproved')).to_have_text('0')
@@ -165,11 +170,20 @@ def main(capture=False):
                             expect(decision.get_by_role('button',name='Approve decision')).to_be_visible()
                             decision.get_by_role('button',name='Approve decision').click(); expect(page.locator('#countApproved')).to_have_text('1')
                             assert dialogs.count('approval-accepted')==1
+                            decision.locator('summary').filter(has_text='Decision audit trail').click()
+                            expect(decision.locator('ol li').filter(has_text='Principal approval · decision revision 3')).to_be_visible()
+                            expect(decision.get_by_role('button', name='Approve decision')).to_have_count(0)
                             chart=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture chart',exact=True)); expect(chart.get_by_role('table')).to_be_visible(); expect(chart.get_by_role('cell',name='0',exact=True)).to_be_visible(); expect(chart.get_by_role('cell',name='Missing',exact=True).last).to_be_visible()
                             page.locator('#nav-archive').click(); page.locator('#listMeetings').click(); page.locator('#meetingArchive').select_option(a['meetingId']); page.locator('#openMeetingArchive').click(); expect(page.locator('#archiveView')).to_contain_text('A historical response')
                             page.locator('#nav-consult').click()
                             with page.expect_download() as downloaded: page.locator('#export').click()
                             data=json.loads(Path(downloaded.value.path()).read_text(encoding='utf-8')); assert any(x.get('body')=='A revised decision' and x.get('status')=='principal-approved' for x in data['artifacts']); assert data['workspace']['id']==a['id']; assert all(x.get('organizationId')==a['id'] for x in data['artifacts']); assert f'A private fixture {width}' in json.dumps(data); assert 'B private fixture' not in json.dumps(data); assert f'A private fixture {390 if width==1280 else 1280}' not in json.dumps(data)
+                            approved = [x for x in data['artifacts'] if x.get('type') == 'decision']
+                            assert len(approved) == 1 and approved[0]['revision'] == 3
+                            assert len(data['decisionEvents']) == 1
+                            event = data['decisionEvents'][0]
+                            assert event['artifactId'] == approved[0]['artifactId'] and event['revision'] == 3
+                            assert event['action'] == 'principal-approved' and event['at']
                             open_workspace(b); page.locator('#nav-knowledge').click(); expect(page.locator('#knowledgeList')).to_contain_text(f'B private fixture {width}'); expect(page.locator('#knowledgeList')).not_to_contain_text('A private fixture'); assert not errors,errors; assert not external,external
                             journeys.append({'viewport':[width,height],'status':'PASS','dialogs':dialogs})
                             page.close()

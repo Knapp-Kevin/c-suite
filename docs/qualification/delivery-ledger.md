@@ -146,3 +146,13 @@ Separate hypothetical scenarios and principal-attested append-only retrospective
 ## W1 delivery convergence
 
 Owner directs W1 completion before evaluation of later development. Browser harness now runs substantive workflows at both required viewports with separate fixture pairs, actual dimensions, explicit approval refusal/acceptance and scoped export checks. Integrated execution NOT_RUN. [Completion contract](w1-delivery-convergence.md). No closure; ceiling 11.
+
+## W1 offline runner repair and acceptance limits (2026-12-16)
+
+GitHub base 4fd81860300ccdeb8dabaa852f880d14cb5b1635. The shell lacked authenticated Git transport. Source and test files were retrieved through the authenticated connector at that revision. All nine portrait Git blob identities matched. Historical evidence binaries were omitted. Local reconstruction commit c2b597a5b1dbd7674a8188c46f4292561ab56637 identifies the tested candidate before this ledger addition. It is not an upstream commit or an exact-head acceptance receipt.
+
+Unscoped Node discovery launched the historical portrait-fallback test-launcher.mjs and stalled. npm test, check and qualify:w1 now explicitly run tests/**/*.test.mjs, preserving the archived fixture. Four constructor tests expected obsolete schema 6 or simulated v4 with v7 tables still present. The fixture now removes dependent tables in order and verifies schema 7, complete table inventory, foreign keys, integrity, preservation and private backup/restore. No application schema changes.
+
+Linux x64, Node 24.24.0, TypeScript 5.8.3, Python 3.12.16, Playwright 1.62.0. npm run qualify:w1 exited 2. Types, syntax, native (210 passed, zero skipped), pinned README local navigation and local source integrity passed. All 12 log digests verified. Five Python dependency classification tests passed. Optimized Python rejected to protect assertions. Browser checks now require both document versions, visible approval history, removal of approval controls and matching exported decision identity, revision and event. These assertions await execution.
+
+The capture command seeded SQLite and started the real loopback server but Chromium was missing and the Playwright download returned HTTP 403. No viewport captures, integrated keyboard or screen-reader acceptance. #4 and #7 remain open. The signed-out browser returned GitHub 404 for the private README. #2 Gold HOLD retains rendered, editorial, reader and asset checks. #1 and #18 remain open for consolidated evidence and deferred operational work. No live inference, release, Actions or phase advancement. Ceiling 11, zero PRs. Rerun from a clean authenticated checkout with approved Chromium and assistive technology.

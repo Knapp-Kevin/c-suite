@@ -17,7 +17,7 @@ try{
  let compiler=env.C_SUITE_TSC_JS;try{compiler??=require.resolve('typescript/bin/tsc')}catch{}
  if(compiler&&existsSync(compiler))run('types',process.execPath,['tools/check-types.mjs']);else blocked('types','Install pinned TypeScript 5.8.3 or set C_SUITE_TSC_JS');
  const syntax=run('syntax',process.execPath,['--check','public/app.js']);
- const native=syntax==='PASS'?run('native',process.execPath,['--test']):(blocked('native','Syntax gate failed'),'BLOCKED');
+ const native=syntax==='PASS'?run('native',process.execPath,['--test','tests/**/*.test.mjs']):(blocked('native','Syntax gate failed'),'BLOCKED');
  const python=env.C_SUITE_PYTHON??(platform()==='win32'?'python':'python3'),readmeSkill='skills/maintenance/repository-readme-architect/1.0.0/scripts/';
  run('readme-local',python,['-B',readmeSkill+'check_readme.py','--root','.','--readme','README.md'],{optional:true});
  run('readme-profile',python,['-B',readmeSkill+'profile_acceptance.py','--root','.','--readme','README.md','--contract','docs/readme-profile.json','--profile','gold'],{optional:true,readmeProfile:true});
