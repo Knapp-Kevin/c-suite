@@ -42,3 +42,6 @@ W1 follow-up: [keyboard focus correction](w1-keyboard-focus.md), 16/16 corrected
 
 
 W1 follow-up: [long-content containment](w1-long-content.md) fixes seven reproduced visible overflow cases across sidebar, deletion preview, reassessment and recovery surfaces. Complete browser acceptance remains open.
+
+
+W1 #2 follow-up: [README offline render](readme-offline-render.md) and first-use navigation correction at both required viewports. Actual GitHub render and independent reader/Gold acceptance remain open.

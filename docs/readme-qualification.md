@@ -63,3 +63,8 @@ Gold remains HOLD: requested 1280x900/390x844 rendering, actual README responsiv
 ## Conference candidate status correction
 
 README source-candidate paragraph now distinguishes constructed still-portrait Conference Mode from planned Immersive Boardroom. This replaces only the previously outdated claim that both stages were planned; the project remains unreleased and unaccepted. Same-state/no-extra-calls claims are bound to [conference build evidence](qualification/conference-build.md). All other README sections and asset/generator boundaries are retained. Gold remains HOLD.
+
+
+## Offline responsive reader-experience review
+
+Exact README and banner bytes rendered in actual Chromium at 1280x900 and 390x844 using a local Markdown preview, not GitHub's page. Product and principal authority now precede the generic problem statement; two first-use links are visible and keyboard-activated at both sizes. All prior content retained. [Evidence and limitations](qualification/readme-offline-render.md). Gold remains HOLD for actual GitHub rendering, independent reader, current-head pinned mechanical checks and remaining acceptance.

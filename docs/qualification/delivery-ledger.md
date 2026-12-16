@@ -136,3 +136,8 @@ Separate hypothetical scenarios and principal-attested append-only retrospective
 ## W1 long-content containment
 
 #4/#7: seven visible baseline overflow failures reproduced and seven corrected actual Chromium reduced-fixture cases passed. Sidebar element containment added to integrated browser harness (NOT_RUN). [Evidence](w1-long-content.md). No closure; ceiling 11.
+
+
+## W1 README reader-experience qualification
+
+#2: exact README/banner identities verified; actual offline Chromium render at both required viewports. Improved first-screen hierarchy and two direct first-use links; all original content preserved. Both links keyboard activated at both sizes. [Evidence](readme-offline-render.md). Gold remains HOLD; no closure, ceiling 11.

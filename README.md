@@ -4,13 +4,15 @@
 
 [![Node.js](https://img.shields.io/badge/Node.js-22%2B-35465a)](https://github.com/Knapp-Kevin/c-suite/blob/main/package.json) [![Status](https://img.shields.io/badge/status-source%20candidate-d2ae74)](https://github.com/Knapp-Kevin/c-suite/issues/1) [![Mode](https://img.shields.io/badge/mode-advisory%20only-35465a)](https://github.com/Knapp-Kevin/c-suite/issues/2)
 
-Good business decisions need more than one opinion. A founder deciding where to invest must understand customer demand, revenue, product tradeoffs, delivery capacity, cash and risk before committing resources.
-
 **C-Suite is a local-first executive advisory workspace.** Nine fictional AI executives bring distinct professional mandates and versioned skills to your business questions. Consult a specialist directly, invite a selected council, or ask the CEO to coordinate a discussion and synthesize the actual responses.
 
 Use your own organization context and inference provider. Receive practical analysis, documents, decision drafts and charts; review the evidence behind recommendations before you act. The principal retains decision authority. No executive executes business actions.
 
+**Start here:** [Run the source checkout](#run-the-source-checkout) or [try the workspace without inference](#try-the-workspace-without-inference).
+
 **Status:** Executive Workspace and still-portrait Conference Mode source candidates. Conference Mode uses the same meeting, transcript and artifacts, with no extra model calls on view changes. Phase acceptance remains open; Immersive Boardroom is planned. See the [release qualification ledger](docs/qualification/w1-release.md) for observed evidence and remaining gates.
+
+Good business decisions need more than one opinion. A founder deciding where to invest must understand customer demand, revenue, product tradeoffs, delivery capacity, cash and risk before committing resources.
 
 ## Contents
 
