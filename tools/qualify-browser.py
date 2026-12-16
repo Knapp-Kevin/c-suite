@@ -100,11 +100,19 @@ def main(capture=False):
                         def open_workspace(org):
                             page.locator('#nav-organization').click(); page.locator('#listWorkspaces').click(); page.locator('#savedWorkspaces').select_option(org['id']); page.locator('#openWorkspace').click(); expect(page.locator('#view-consult')).to_be_visible()
                             expect(page.locator('#context')).to_have_value(org['context'])
+                        # In-content keyboard navigation must move focus out of the hidden view.
+                        page.locator('#nav-consult').click()
+                        page.locator('#consultSetup').focus()
+                        page.keyboard.press('Enter')
+                        expect(page.locator('#view-organization h1')).to_be_focused()
+                        page.keyboard.press('Tab')
+                        expect(page.locator('#org')).to_be_focused()
                         # Exercise the accepted maximum-length name through the real UI.
                         page.locator('#nav-organization').click()
                         page.locator('#org').fill('W'*100)
                         page.locator('#apply').click()
                         expect(page.locator('#roomName')).to_have_text('W'*100+' boardroom')
+                        expect(page.locator('#roomName')).to_be_focused()
                         for width,height in [(1280,900),(390,844)]:
                             page.set_viewport_size({'width':width,'height':height})
                             assert page.evaluate("""() => {
@@ -120,6 +128,14 @@ def main(capture=False):
                         open_workspace(a); expect(page.locator('#send')).to_be_disabled()
                         for width,height in [(1280,900),(390,844)]:
                             page.set_viewport_size({'width':width,'height':height})
+                            for action,target in [('consultSettings','settings'),('consultArtifacts','artifacts')]:
+                                page.locator('#nav-consult').click()
+                                page.locator('#'+action).focus()
+                                page.keyboard.press('Enter')
+                                expect(page.locator('#view-'+target+' h1')).to_be_focused()
+                            page.locator('#nav-consult').focus()
+                            page.keyboard.press('Enter')
+                            expect(page.locator('#nav-consult')).to_be_focused()
                             for view in ['consult','artifacts','knowledge','archive','organization','settings']:
                                 page.locator('#nav-'+view).click(); expect(page.locator('#view-'+view)).to_be_visible(); expect(page.locator('#nav-'+view)).to_have_attribute('aria-pressed','true')
                                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2'),f'Horizontal overflow in {view} at {width}px'

@@ -36,3 +36,6 @@ The phase construction amendment is confirmed. It permits useful source progress
 
 
 W1 follow-up: [responsive heading correction](w1-responsive-heading.md) fixes a reproduced long-name overflow in a reduced actual Chromium fixture at both required sizes. Full application viewport journey remains NOT_RUN; no gate removed.
+
+
+W1 follow-up: [keyboard focus correction](w1-keyboard-focus.md), 16/16 corrected actual Chromium reduced-fixture cases at both required viewports. Full application and assistive-technology acceptance remain open.

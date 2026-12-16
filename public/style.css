@@ -35,3 +35,6 @@ main.workspace-shell{display:grid;grid-template-columns:230px minmax(0,1fr);alig
 
 /* W1: principal-supplied names may contain long unbroken text. */
 .heading > div{min-width:0;overflow-wrap:anywhere}.room .heading > button{flex-shrink:0;max-width:100%;white-space:normal}
+
+/* W1: expose keyboard focus after in-content view transitions. */
+.workspace-view h1[tabindex="-1"]:focus-visible{outline:2px solid var(--gold);outline-offset:4px}

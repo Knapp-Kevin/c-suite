@@ -71,10 +71,17 @@ $('recoverMeeting').onclick=()=>workspaceOperation(async()=>{
  view.append(el('p',message));
 });
 const VIEWS=['consult','artifacts','knowledge','archive','organization','settings'];
+function focusViewHeading(view){
+ const heading=$('view-'+view).querySelector?.('h1');
+ if(heading){heading.tabIndex=-1;heading.focus()}
+}
 function showView(view){
  if(!VIEWS.includes(view))return;
+ const previous=state.view,active=document.activeElement;
+ const moveFocus=previous!==view&&active&&$('view-'+previous).contains?.(active);
  state.view=view;
  for(const id of VIEWS){$('view-'+id).hidden=id!==view;$('nav-'+id).setAttribute('aria-pressed',String(id===view))}
+ if(moveFocus)focusViewHeading(view);
 }
 for(const id of VIEWS)$('nav-'+id).onclick=()=>showView(id);
 function setPresentation(mode){
@@ -385,10 +392,11 @@ $('listMeetings').onclick=()=>{if(!state.workspace)return;return workspaceOperat
 $('openMeetingArchive').onclick=()=>{if(!state.workspace||!$('meetingArchive').value)return;return workspaceOperation(async()=>{const r=await workspaceCommand({action:'meetingHistory',organizationId:state.workspace.id,meetingId:$('meetingArchive').value});const view=$('archiveView');view.replaceChildren();view.append(el('p','Historical record only. Not added to active inference context.'));for(const t of r.turns){const article=el('article',null,'artifact');article.append(el('h3','Turn '+t.ordinal),el('small',t.at+' · context revision '+t.contextRevision),el('pre',t.message));for(const x of t.results)article.append(el('strong',agent(x.id)?.name??x.id),el('pre',x.text));for(const e of t.errors??[])article.append(el('p','Error: '+e.message));view.append(article)}})};
 function workspaceCommand(command){return api('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(command)})}
 function workspaceFocus(){
- const active=document.activeElement,key=active?.closest?.('#artifactList > article')?.dataset.artifactKey;
+ const view=state.view,active=document.activeElement,key=active?.closest?.('#artifactList > article')?.dataset.artifactKey;
  return ()=>{
   // Do not steal focus if the principal navigated elsewhere during the request.
   if(!active||(document.activeElement!==active&&document.activeElement!==document.body))return;
+  if(view!==state.view&&$('view-'+view).contains?.(active)){focusViewHeading(state.view);return}
   let target=active.isConnected?active:null;
   if(!target&&key)target=[...$('artifactList').children].find(x=>x.dataset.artifactKey===key)?.querySelector('summary');
   if(!target&&key){target=$('artifactCount');target.tabIndex=-1;}
