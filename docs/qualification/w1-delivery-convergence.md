@@ -30,3 +30,7 @@ Use an authorized environment with a real authenticated checkout, Node 22.13+, G
 6. After W1 build acceptance, evaluate later development priorities based on user utility, actual W1 evidence, implementation gaps, dependencies, costs and quality. Do not precommit W2/W3 or reopen broad research before that review.
 
 No source acceptance, live inference, Actions, cloud infrastructure or production release claimed by this document.
+
+## Harness-level verification
+
+Exact revised browser harness Git blob `4752508b29ade0a34f45ce1ce0ebdb57c2e452e8` independently matched after local reconstruction. Python compilation, embedded JavaScript seed syntax (Node 22.16.0) and CLI help passed. The exact nested dialog callback was extracted from the matched Python source and exercised in actual Chromium 144.0.7559.96 with Playwright set_content on an isolated fixture, at 1280x900 and 390x844. Six checks at each viewport (12/12): accepted workspace-switch confirmation, accepted revision confirmation, first approval dismissed, second approval accepted, unexpected confirmation dismissed and flagged, unexpected alert dismissed and flagged. Each viewport started with fresh handler state. No actual application, SQLite seed, HTTP navigation or principal record mutation was executed by this test. Integrated W1 acceptance remains NOT_RUN.
