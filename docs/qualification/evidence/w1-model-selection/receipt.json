@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "d5c049851b4730dee5922284487e8a16277be454",
+  "node": "v24.24.0",
+  "os": {
+    "platform": "linux",
+    "release": "6.18.64",
+    "arch": "x64"
+  },
+  "recordedAt": "2026-12-17T04:39:26.408Z",
+  "scope": "offline W1 qualification; no live calls or release authorization",
+  "gates": [
+    {
+      "id": "types",
+      "status": "PASS",
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "elapsedMs": 1534,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "syntax",
+      "status": "PASS",
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "elapsedMs": 35,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "native",
+      "status": "PASS",
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "elapsedMs": 2157,
+      "stdoutSha256": "d78484110bdc4e67a4d62cc2e8bdb50740170ae8f9cc2f4785bbebc0173353e0",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "readme-local",
+      "status": "PASS",
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "elapsedMs": 52,
+      "stdoutSha256": "55383b550c0ec2f0d7e173f00b12f4832dc3ef03b0c8773f47364ef368280084",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "readme-profile",
+      "status": "BLOCKED",
+      "exitCode": 1,
+      "signal": null,
+      "errorCode": null,
+      "elapsedMs": 66,
+      "stdoutSha256": "ea513c8154126a3d8c54a0d570b5c8a08736141d07edbd0c9458c93f4d79ec1a",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "browser",
+      "status": "PASS",
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "elapsedMs": 5821,
+      "stdoutSha256": "e24edd4914fe37e362b7afbdf710fef8765116bd6ef99e707114fadeed176f76",
+      "stderrSha256": "4492155ed5d73b16acb56b22a0ad03a24bb75779667ea35c9f1b8592b5e9c2dc"
+    },
+    {
+      "id": "synthetic-browser",
+      "status": "PASS",
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "elapsedMs": 3288,
+      "stdoutSha256": "5f68ad8568bd9b084fed2e479a1178be99f0a33103245d54469d556a0410bd5f",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "readme-reader",
+      "status": "BLOCKED",
+      "reason": "Actual render, independent reader first success and Gold acceptance required"
+    },
+    {
+      "id": "live-provider",
+      "status": "BLOCKED",
+      "reason": "Separate explicitly authorized free-only smoke and account evidence required"
+    },
+    {
+      "id": "decision-quality",
+      "status": "BLOCKED",
+      "reason": "Independent live executive work-product review required"
+    },
+    {
+      "id": "privacy-release",
+      "status": "BLOCKED",
+      "reason": "Review actual deployment, provider terms and local data handling"
+    },
+    {
+      "id": "principal-release",
+      "status": "BLOCKED",
+      "reason": "Explicit principal release disposition required"
+    },
+    {
+      "id": "source-integrity",
+      "status": "PASS"
+    }
+  ],
+  "disposition": "BLOCKED"
+}

@@ -1,8 +1,16 @@
 # Delivery backlog ratchet
 
-Snapshot: 2026-12-06 (Eastern), verified delivery `a573035e441961025c282638dc20503436e879a2`. **Active open-issue baseline (ratchet ceiling): 11.** Current verified open issues: 11. Open PRs: 0. Target: zero open issues. Owner direction: after every verified net reduction, replace the baseline with the new lower open count. Never raise the baseline on additions or reopenings; report any excess as a regression. Do not use the original issue count as a progress denominator. Record historical closures only as delivery evidence. Issue bodies and ADR acceptance criteria remain authoritative. No Actions. Main commits alone do not qualify closure.
+Snapshot: 2026-12-16 (Eastern), verified implementation `ffaaaa40a75a2ef2707654fb5537e87ea5dac6a1`. **Active open-issue baseline (ratchet ceiling): 10.** Current verified open issues: 10. Open PRs: 0. Target: zero open issues. Owner direction: after every verified net reduction, replace the baseline with the new lower open count. Never raise the baseline on additions or reopenings; report any excess as a regression. Do not use the original issue count as a progress denominator. Record historical closures only as delivery evidence. Issue bodies and ADR acceptance criteria remain authoritative. No Actions. Main commits alone do not qualify closure.
+
+## W1 model selection, 2026-12-16
+
+[Implementation](https://github.com/Knapp-Kevin/c-suite/commit/ffaaaa40a75a2ef2707654fb5537e87ea5dac6a1) and [offline receipt](evidence/w1-model-selection/receipt.json) share Git tree `c01e4612d8f8ecb033b8b83abc65b2dbb2ea6cd8`. The receipt identifies the reconstructed local commit. Verified all 14 log hashes. Native 221/221, types, syntax, local README, browser, synthetic browser and source integrity passed.
+
+Separate Linux Chromium tests with simulated provider responses confirmed exact requests for Haiku, Sonnet, Opus and a selected OpenRouter free model. An unavailable Opus was omitted and Haiku remained usable. The Windows launcher restricts OpenRouter to free options. Native Windows execution and live account access remain unverified. README Gold remains on hold. Overall qualification remains blocked.
 
 ## Completed increment
+
+- [#4](https://github.com/Knapp-Kevin/c-suite/issues/4) Browser-first architecture closed as completed. [Browser receipt](evidence/w1-browser/receipt.json).
 
 - [#11](https://github.com/Knapp-Kevin/c-suite/issues/11): hosted provider adapter build ACCEPT_SCOPE; completed closure verified. Live provider and conditional local-provider obligations retained under #18.
 - [#10](https://github.com/Knapp-Kevin/c-suite/issues/10): context implementation/evaluator build ACCEPT_SCOPE; completed closure verified. Live matched comparison and observed model-quality obligations retained under #18.
@@ -16,10 +24,9 @@ Snapshot: 2026-12-06 (Eastern), verified delivery `a573035e441961025c282638dc205
 
 | Issue | Lane | Current disposition | Next acceptance action |
 |---|---|---|---|
-| [#1](https://github.com/Knapp-Kevin/c-suite/issues/1) Build and qualify the on-demand executive boardroom | W1 umbrella | Qualified implementation increments; release-level acceptance outstanding | Complete remaining narrow/accessibility browser build gates; native and desktop/emulated first-use now passed. Live-model quality remains deferred under #18. |
+| [#1](https://github.com/Knapp-Kevin/c-suite/issues/1) Build and qualify the on-demand executive boardroom | W1 umbrella | Qualified implementation increments; release-level acceptance outstanding | Complete assistive technology review. Desktop and mobile Chromium journeys passed. Live-model quality remains deferred under #18. |
 | [#2](https://github.com/Knapp-Kevin/c-suite/issues/2) Qualify whole skill packages and separate canonical vs preference improvement | W1 methods | Exact whole-package tree and binding audit passed; native comparison guards qualified; Gold README uplift; pinned mechanical checks integrated into offline runner | Pinned local checker passed; Gold zero-failure HOLD observed. Complete rendered/reader/editorial requirements; live skill trials deferred. |
-| [#4](https://github.com/Knapp-Kevin/c-suite/issues/4) [ADR-001] Browser-first product and staged release architecture | W1 | Shell implemented; source dependency boundary and OS/browser matrix documented in [ADR-001](../adr/adr-001.md) | Desktop six-view usable workspace and synthetic consultation passed; complete narrow and broader keyboard/accessibility journey. |
-| [#7](https://github.com/Knapp-Kevin/c-suite/issues/7) [ADR-004] Executive workspace, document artifacts and decision register | W1 | Document and decision content revisions, authority and lineage qualified in native tests; DOM fixtures pass | Desktop revision/approval/export/isolation passed, heading defects corrected, #6 closed. Complete narrow and broader keyboard/accessibility acceptance. |
+| [#7](https://github.com/Knapp-Kevin/c-suite/issues/7) [ADR-004] Executive workspace, document artifacts and decision register | W1 | Document and decision content revisions, authority and lineage qualified in native tests; DOM fixtures pass | Desktop revision/approval/export/isolation passed, heading defects corrected, #6 closed. Mobile and keyboard journeys passed. Complete assistive technology acceptance. |
 | [#12](https://github.com/Knapp-Kevin/c-suite/issues/12) [ADR-009] Conference mode and original executive portraits | W2 | Deferred behind W1 release acceptance | Implement and qualify conference mode after W1. |
 | [#13](https://github.com/Knapp-Kevin/c-suite/issues/13) [ADR-010] Optional voice and accessible speech interaction | W2 optional | Deferred behind W1 release acceptance | Implement accessible optional speech/voice; no mandatory dependency. |
 | [#14](https://github.com/Knapp-Kevin/c-suite/issues/14) [ADR-011] Verdant engine rendering qualification and immersion | W3 | Deferred behind conference acceptance | Qualify Verdant renderer and immersion separately. |
