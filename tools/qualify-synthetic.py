@@ -346,7 +346,9 @@ def main():
         origin = f'http://127.0.0.1:{port}'
         log = Path(tmp) / 'calls'
         log.touch()
-        env = dict(PATH=os.environ['PATH'], PORT=str(port), OPENROUTER_API_KEY='fictional',
+        allow = {'PATH', 'HOME', 'USERPROFILE', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT', 'TEMP', 'TMP', 'TMPDIR', 'APPDATA', 'LOCALAPPDATA', 'LANG', 'LC_ALL'}
+        env = {k: v for k, v in os.environ.items() if k.upper() in allow}
+        env.update(PORT=str(port), OPENROUTER_API_KEY='fictional',
                    ALLOW_PAID_MODELS='0', C_SUITE_LOCAL_VOICE='1', C_SUITE_DB_PATH=str(Path(tmp) / 'test.sqlite'),
                    C_SUITE_FIXTURE_LOG=str(log))
         # Seed two fictional historical records through the real WorkspaceStore.

@@ -11,10 +11,10 @@ test('default path preserves the existing source-local database',()=>{
 test('persistent local directory is independent of extracted release path; no data migration',()=>{
  const d=mkdtempSync(join(tmpdir(),'cs-profile-'));try{
  const profileDir=join(d,'profile with spaces');mkdirSync(profileDir);writeFileSync(join(profileDir,'workspace.sqlite'),'fixture');
- const a=launcherProfile({root:join(d,'release-a'),profileDir,platform:'linux'}),b=launcherProfile({root:join(d,'release-b'),profileDir,platform:'linux'});
+ const a=launcherProfile({root:join(d,'release-a'),profileDir}),b=launcherProfile({root:join(d,'release-b'),profileDir});
  assert.deepEqual(a,b);assert.equal(a.path,join(profileDir,'workspace.sqlite'));assert.equal(a.external,true);
- const alias=join(d,'alias');symlinkSync(profileDir,alias,'dir');assert.throws(()=>launcherProfile({root:d,profileDir:alias,platform:'linux'}),/existing real directory/);
- assert.throws(()=>launcherProfile({root:d,profileDir:join(profileDir,'workspace.sqlite'),platform:'linux'}),/existing real directory/);
+ const alias=join(d,'alias');symlinkSync(profileDir,alias,process.platform==='win32'?'junction':'dir');assert.throws(()=>launcherProfile({root:d,profileDir:alias}),/existing real directory/);
+ assert.throws(()=>launcherProfile({root:d,profileDir:join(profileDir,'workspace.sqlite')}),/existing real directory/);
  }finally{rmSync(d,{recursive:true,force:true})}
 });
 test('relative, UNC and device paths refused; Windows local drive path with spaces retained',()=>{
