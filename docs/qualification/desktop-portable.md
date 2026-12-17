@@ -36,3 +36,10 @@ The launcher prints the selected database path before starting the existing loop
 ## Retained admission gates
 
 No native Windows test or installer is claimed. Complete current-source archive inspection, clean Windows install/start/stop/restart/uninstall and profile preservation, supported runtime/sidecar/secret/port lifecycle, user benefit and packaging decision, signed provenance and safe update/rollback qualification remain outstanding. #17 remains conditional and open; #18 retains the cross-lane admission obligations.
+
+### Native Windows full-repository portable archive & recovery (2026-12-17)
+
+- Host: Windows (`win32`), Node `v24.19.0`.
+- `node tools/package-portable.mjs 6bb4b87dd41bce775f8596a9c101bb95df10d215 <tempDir>` exited `0`, producing `C-Suite-6bb4b87dd41b.zip` (`22558363` bytes, SHA-256 `a9cfabe205a33c168554edd9a5df321eea73ca1d92425f6bdf0b1071dccdc` independently matched via `Get-FileHash`) and matching JSON receipt for tree `bc4088c55fe1834a8d97c6c8f6f3434204f97f42`.
+- `node tools/workspace-recovery.mjs backup` and `restore` on a disposable schema v8 SQLite database exited `0` with matching SHA-256 `f3c1e349394afe9cb176092879c6045aaccbc01ca2925ba746819a0d49eeb0bb`.
+- `#17` remains open for demonstrated user benefit over browser launch, installer/signing provenance, and clean end-user install/uninstall walkthrough.
