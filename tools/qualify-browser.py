@@ -93,7 +93,7 @@ def main(capture=False):
                             def handle_dialog(dialog):
                                 nonlocal deny_approval
                                 message=dialog.message
-                                if dialog.type!='confirm' or not message.startswith(('Clear the current conversation,','Save a new principal-authored revision?','Approve this decision as principal?')):
+                                if dialog.type!='confirm' or not message.startswith(('Clear the current conversation,','Save a new principal-authored revision?','Approve this decision as principal?','Record this commitment as completed by principal report?')):
                                     errors.append('Unexpected dialog: '+dialog.type+' '+message); dialog.dismiss(); return
                                 if message.startswith('Approve this decision as principal?') and deny_approval:
                                     deny_approval=False; dialogs.append('approval-dismissed'); dialog.dismiss(); return
@@ -163,6 +163,23 @@ def main(capture=False):
                             doc.locator('summary').filter(has_text='Edit or view versions').click()
                             doc.get_by_role('button', name='View version history').click()
                             expect(doc.locator('article pre')).to_have_text(['A document', 'A revised document'])
+                            def schedule_follow(button, note):
+                                page.locator(button).press('Enter')
+                                dialog=page.get_by_role('dialog',name='Decision follow-ups')
+                                expect(dialog).to_be_visible()
+                                dialog.get_by_role('button',name=re.compile('Fixture decision')).click()
+                                expect(page.locator('#followAction')).to_be_focused()
+                                page.locator('#followDue').fill('2001-01-01')
+                                page.locator('#followNote').fill(note)
+                                page.locator('#saveFollow').click()
+                                expect(page.locator('#followSummary')).to_contain_text('Overdue 1')
+                                expect(page.locator('#followList')).to_contain_text(note)
+                                if evidence is not None:
+                                    page.screenshot(path=str(evidence / f'{width}x{height}-{button[1:]}.png'), animations='disabled')
+                                assert dialog.evaluate('(d)=>d.scrollWidth<=d.clientWidth+1 && d.getBoundingClientRect().right<=innerWidth')
+                                page.keyboard.press('Escape')
+                                expect(page.locator(button)).to_be_focused()
+                            schedule_follow('#registerFollow','Review draft')
                             decision=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture decision',exact=True))
                             decision.locator('summary').filter(has_text='Edit or view versions').click(); decision.locator('textarea').fill('A revised decision'); decision.get_by_role('button',name='Approve decision').click(); expect(page.locator('#error')).to_contain_text('Save or discard')
                             decision.get_by_role('button',name='Save principal revision').click(); expect(decision.locator('pre').first).to_have_text('A revised decision'); decision.get_by_role('button',name='Approve decision').click(); expect(page.locator('#countApproved')).to_have_text('0')
@@ -176,6 +193,19 @@ def main(capture=False):
                             chart=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture chart',exact=True)); expect(chart.get_by_role('table')).to_be_visible(); expect(chart.get_by_role('cell',name='0',exact=True)).to_be_visible(); expect(chart.get_by_role('cell',name='Missing',exact=True).last).to_be_visible()
                             page.locator('#nav-archive').click(); page.locator('#listMeetings').click(); page.locator('#meetingArchive').select_option(a['meetingId']); page.locator('#openMeetingArchive').click(); expect(page.locator('#archiveView')).to_contain_text('A historical response')
                             page.locator('#nav-consult').click()
+                            expect(page.locator('#consultFollow')).to_contain_text('Follow-ups · 0')
+                            schedule_follow('#consultFollow','Verify outcome')
+                            open_workspace(a)
+                            expect(page.locator('#consultFollow')).to_contain_text('1 overdue')
+                            page.locator('#consultFollow').click()
+                            page.locator('#followList button').first.click()
+                            expect(page.locator('#followHistory')).to_contain_text('Review draft')
+                            page.locator('#followAction').select_option('completed')
+                            page.locator('#followNote').fill('Principal confirmed delivery')
+                            page.locator('#saveFollow').click()
+                            expect(page.locator('#followList')).to_contain_text('Principal reported complete')
+                            expect(page.locator('#followSummary')).to_contain_text('Overdue 0')
+                            page.locator('#closeFollow').click()
                             with page.expect_download() as downloaded: page.locator('#export').click()
                             data=json.loads(Path(downloaded.value.path()).read_text(encoding='utf-8')); assert any(x.get('body')=='A revised decision' and x.get('status')=='principal-approved' for x in data['artifacts']); assert data['workspace']['id']==a['id']; assert all(x.get('organizationId')==a['id'] for x in data['artifacts']); assert f'A private fixture {width}' in json.dumps(data); assert 'B private fixture' not in json.dumps(data); assert f'A private fixture {390 if width==1280 else 1280}' not in json.dumps(data)
                             approved = [x for x in data['artifacts'] if x.get('type') == 'decision']
@@ -184,7 +214,16 @@ def main(capture=False):
                             event = data['decisionEvents'][0]
                             assert event['artifactId'] == approved[0]['artifactId'] and event['revision'] == 3
                             assert event['action'] == 'principal-approved' and event['at']
-                            open_workspace(b); page.locator('#nav-knowledge').click(); expect(page.locator('#knowledgeList')).to_contain_text(f'B private fixture {width}'); expect(page.locator('#knowledgeList')).not_to_contain_text('A private fixture'); assert not errors,errors; assert not external,external
+                            assert [x['status'] for x in data['followUps']]==['scheduled','scheduled','completed']
+                            assert all(x['artifactId']==approved[0]['artifactId'] for x in data['followUps'])
+                            page.locator('#nav-artifacts').click()
+                            decision.locator('summary').filter(has_text='Decision audit trail').click()
+                            expect(decision.locator('ol')).to_contain_text('Principal confirmed delivery')
+                            open_workspace(b)
+                            expect(page.locator('#consultFollow')).to_contain_text('Follow-ups · 1')
+                            with page.expect_download() as second: page.locator('#export').click()
+                            assert json.loads(Path(second.value.path()).read_text())['followUps']==[]
+                            page.locator('#nav-knowledge').click(); expect(page.locator('#knowledgeList')).to_contain_text(f'B private fixture {width}'); expect(page.locator('#knowledgeList')).not_to_contain_text('A private fixture'); assert not errors,errors; assert not external,external
                             journeys.append({'viewport':[width,height],'status':'PASS','dialogs':dialogs})
                             page.close()
                         print(json.dumps({'status':'PASS','browser':browser.version,'viewports':[[1280,900],[390,844]],'journeys':journeys,'captures':sorted(p.name for p in evidence.glob('*.png')) if evidence is not None else [],'scope':'offline actual UI; no inference, assistive technology or release approval'}))

@@ -25,7 +25,7 @@ export class WorkspaceStore{
     CREATE TABLE artifacts(org_id TEXT NOT NULL REFERENCES organizations(id),id TEXT NOT NULL,officer_id TEXT NOT NULL,kind TEXT NOT NULL,payload TEXT NOT NULL,revision INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN ('draft','principal-approved','rejected')),created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(org_id,id)) STRICT;
     CREATE TABLE decision_events(org_id TEXT NOT NULL,artifact_id TEXT NOT NULL,revision INTEGER NOT NULL,action TEXT NOT NULL CHECK(action IN ('principal-approved','rejected')),at TEXT NOT NULL,PRIMARY KEY(org_id,artifact_id,revision),FOREIGN KEY(org_id,artifact_id) REFERENCES artifacts(org_id,id)) STRICT;
     PRAGMA user_version=1;`));
-   else if(![1,2,3,4,5,6,7].includes(version))bad('Unsupported workspace schema',500);
+   else if(![1,2,3,4,5,6,7,8].includes(version))bad('Unsupported workspace schema',500);
    if(version<2)this.tx(()=>this.db.exec(`
     ALTER TABLE artifacts ADD COLUMN context_revision INTEGER;
     ALTER TABLE artifacts ADD COLUMN source_refs TEXT NOT NULL DEFAULT '[]';
@@ -49,6 +49,12 @@ export class WorkspaceStore{
     CREATE TABLE knowledge_revisions(org_id TEXT NOT NULL,source_id TEXT NOT NULL,revision INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(org_id,source_id,revision),FOREIGN KEY(org_id,source_id) REFERENCES knowledge_documents(org_id,id)) STRICT;
     PRAGMA user_version=6;`));
    if(version<7)this.tx(()=>this.db.exec(SCENARIO_SCHEMA_V7));
+   if(version<8)this.tx(()=>this.db.exec(`
+    CREATE TABLE decision_followups(org_id TEXT NOT NULL,artifact_id TEXT NOT NULL,artifact_revision INTEGER NOT NULL,
+     revision INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN ('scheduled','completed','cancelled')),
+     due TEXT NOT NULL,note TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(org_id,artifact_id,revision),
+     FOREIGN KEY(org_id,artifact_id) REFERENCES artifacts(org_id,id)) STRICT;
+    PRAGMA user_version=8;`));
    this.scenarios=new ScenarioRecords(this,bad);
   }catch(e){this.db.close();throw e}
  }
@@ -64,7 +70,7 @@ export class WorkspaceStore{
   const artifacts=this.db.prepare('SELECT * FROM artifacts WHERE org_id=? ORDER BY created_at,id').all(organization.id).map(row=>({...JSON.parse(row.payload),organizationId:row.org_id,artifactId:row.id,officerId:row.officer_id,revision:row.revision,status:byPrior.has(row.id)?'superseded':row.status,supersededBy:byPrior.get(row.id)?.replacementId??null,editedBy:(row.kind==='document'||row.kind==='decision')&&(row.revision-(row.kind==='decision'&&row.status!=='draft'?1:0))>1?'principal':null,createdAt:row.created_at,updatedAt:row.updated_at,contextRevision:row.context_revision,sourceRefs:JSON.parse(row.source_refs),meetingId:row.meeting_id,turnOrdinal:row.turn_ordinal,approvalBlocked:row.kind==='decision'&&row.status==='draft'&&(row.context_revision!==organization.revision||!this.refsCurrent(organization.id,JSON.parse(row.source_refs))||!this.reassessmentCurrent(organization.id,row.meeting_id,row.turn_ordinal))}));
   const decisions=this.db.prepare('SELECT artifact_id AS artifactId,revision,action,at FROM decision_events WHERE org_id=? ORDER BY at,artifact_id,revision').all(organization.id).map(x=>({...x}));
   const knowledge=this.db.prepare('SELECT id,title,body,revision,active FROM knowledge_documents WHERE org_id=? ORDER BY title,id').all(organization.id).map(x=>({...x}));
-  return {organization,artifacts,decisions,knowledge,supersessions,evidenceRequirements:this.evidenceRegister(organization.id)};
+  return {organization,artifacts,followUps:this.followUps(organization.id),decisions,knowledge,supersessions,evidenceRequirements:this.evidenceRegister(organization.id)};
  }
  create(name,context){name=str(name,100);context=str(context,12000,true);const orgId=randomUUID(),now=new Date().toISOString();this.db.prepare('INSERT INTO organizations VALUES(?,?,?,1,?,?)').run(orgId,name,context,now,now);return this.open(orgId)}
  update(orgId,revision,name,context){name=str(name,100);context=str(context,12000,true);return this.tx(()=>{const o=this.assertRevision(orgId,revision);this.db.prepare('UPDATE organizations SET name=?,context=?,revision=revision+1,updated_at=? WHERE id=?').run(name,context,new Date().toISOString(),o.id);return this.open(o.id)})}
@@ -318,8 +324,39 @@ export class WorkspaceStore{
    return this.open(o.id);
   });
  }
+ followUps(orgId){
+  return this.db.prepare(`SELECT artifact_id AS artifactId, artifact_revision AS artifactRevision,
+   revision, status, due, note, at FROM decision_followups WHERE org_id=? ORDER BY artifact_id,revision`)
+   .all(id(orgId)).map(row=>({...row}));
+ }
+ recordFollowUp(input){
+  keys(input,['action','organizationId','contextRevision','artifactId','artifactRevision','expectedRevision','status','due','note']);
+  const {organizationId,artifactId,artifactRevision,expectedRevision,status,due}=input;
+  id(artifactId);rev(artifactRevision);
+  if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0)bad('Invalid follow-up revision');
+  if(!['scheduled','completed','cancelled'].includes(status))bad('Invalid follow-up status');
+  const note=str(input.note,500);
+  if(typeof due!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(due)||due.startsWith('0000')||
+     !Number.isFinite(Date.parse(due))||new Date(due).toISOString().slice(0,10)!==due)bad('Enter a valid calendar date');
+  return this.tx(()=>{
+   const o=this.assertRevision(organizationId,input.contextRevision);
+   const item=this.db.prepare(`SELECT revision,status FROM artifacts a WHERE org_id=? AND id=? AND kind='decision'
+    AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=a.org_id AND s.prior_id=a.id)`).get(o.id,artifactId);
+   if(!item||item.revision!==artifactRevision||!['draft','principal-approved'].includes(item.status))
+    bad('Decision changed or unavailable. Reopen the workspace.',409);
+   const last=this.db.prepare('SELECT * FROM decision_followups WHERE org_id=? AND artifact_id=? ORDER BY revision DESC LIMIT 1').get(o.id,artifactId);
+   if((last?.revision??0)!==expectedRevision)bad('Follow-up changed. Reopen the workspace.',409);
+   if(status==='completed'&&item.status!=='principal-approved')bad('Draft reviews require a decision disposition');
+   if(status!=='scheduled'&&(last?.status!=='scheduled'||last.artifact_revision!==artifactRevision||last.due!==due))
+    bad('No matching open follow-up',409);
+   this.db.prepare('INSERT INTO decision_followups VALUES(?,?,?,?,?,?,?,?)')
+    .run(o.id,artifactId,artifactRevision,expectedRevision+1,status,due,note,new Date().toISOString());
+   return {followUps:this.followUps(o.id)};
+  });
+ }
  command(input){
   switch(input?.action){
+   case 'recordFollowUp':return this.recordFollowUp(input);
    case 'listScenarios':keys(input,['action','organizationId']);return {scenarios:this.scenarios.list(input.organizationId)};
    case 'getScenario':keys(input,['action','organizationId','scenarioId']);return this.scenarios.get(input.organizationId,input.scenarioId);
    case 'createScenario':keys(input,['action','organizationId','contextRevision','startMonth','scenario']);return this.scenarios.create(input.organizationId,input.contextRevision,input.startMonth,input.scenario);

@@ -2,7 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
 import {openSync,closeSync,readSync,writeSync,fsyncSync,unlinkSync,lstatSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {scopeTables,scopeTablesV4,scopeTablesV5,scopeTablesV6} from './workspace-lifecycle.mjs';
+import {scopeTables,scopeTablesV4,scopeTablesV5,scopeTablesV6,scopeTablesV7} from './workspace-lifecycle.mjs';
 function regular(path){if(!lstatSync(path).isFile())throw Error('Expected a regular database file')}
 function standalone(path){for(const suffix of ['-wal','-shm','-journal']){try{lstatSync(path+suffix)}catch(e){if(e.code==='ENOENT')continue;throw e}throw Error('SQLite sidecar exists; use a closed standalone database and a new destination')}}
 function inspect(path){
@@ -10,9 +10,9 @@ function inspect(path){
  try{
   db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON;');
   const schemaVersion=db.prepare('PRAGMA user_version').get().user_version;
-  if(![4,5,6,7].includes(schemaVersion))throw Error('Expected workspace schema version 4, 5, 6 or 7');
+  if(![4,5,6,7,8].includes(schemaVersion))throw Error('Expected workspace schema version 4, 5, 6, 7 or 8');
   const tables=db.prepare("SELECT name,type FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY name").all();
-  const expected=(schemaVersion===4?scopeTablesV4:schemaVersion===5?scopeTablesV5:schemaVersion===6?scopeTablesV6:scopeTables).map(x=>x[0]).sort();
+  const expected=(schemaVersion===4?scopeTablesV4:schemaVersion===5?scopeTablesV5:schemaVersion===6?scopeTablesV6:schemaVersion===7?scopeTablesV7:scopeTables).map(x=>x[0]).sort();
   if(tables.some(t=>t.type!=='table')||JSON.stringify(tables.map(t=>t.name))!==JSON.stringify(expected))throw Error('Unexpected workspace schema');
   const integrity=db.prepare('PRAGMA integrity_check').all();
   if(integrity.length!==1||integrity[0].integrity_check!=='ok'||db.prepare('PRAGMA foreign_key_check').all().length)throw Error('Database integrity check failed');

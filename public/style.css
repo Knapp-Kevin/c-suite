@@ -41,3 +41,16 @@ main.workspace-shell{display:grid;grid-template-columns:230px minmax(0,1fr);alig
 
 /* W1: retain readable long names, evidence labels and recovery records. */
 .workspace-summary,#deletionPreview,#reassessmentLabel,#recoveryView{overflow-wrap:anywhere}#recoveryView pre{white-space:pre-wrap;overflow-wrap:anywhere}
+
+#followDialog{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px;width:min(34rem,92vw);max-height:86dvh;overflow:auto;padding:1.2rem;overflow-wrap:anywhere}
+#followDialog::backdrop{background:#030914bf}
+.follow-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+#followList,#followForm{display:grid;gap:.8rem;margin:1rem 0}
+#followDialog [hidden]{display:none}
+#followList button{text-align:left;white-space:normal;overflow-wrap:anywhere}
+#followForm input,#followForm textarea,#followForm select{width:100%;min-width:0}
+#followForm>*{min-width:0}
+#followError{color:#ffb5a8}
+#followSummary{color:var(--gold)}
+#followList button small{display:block;margin-top:.4rem;color:var(--text)}
+#followBody{white-space:pre-wrap}

@@ -35,7 +35,7 @@ test('v4 backup restores prior turns and migrates to empty evidence register',()
  try{
   const source=join(dir,'original.sqlite');s=new WorkspaceStore(source);const a=s.create('Legacy','Facts').organization,c=s.meetingContext(a.id,1,null,0);
   s.save(a.id,1,[],new Set(['daniel']),[],{context:c,message:'Historic question',result:{results:[{id:'daniel',text:'Historic answer'}],errors:[],receipts:[]}});s.close();s=null;
-  db=new DatabaseSync(source);db.exec('DROP TABLE scenario_retrospectives; DROP TABLE hypothetical_scenarios; DROP TABLE knowledge_revisions; DROP TABLE evidence_dispositions; DROP TABLE evidence_requirements; PRAGMA user_version=4;');db.close();db=null;
+  db=new DatabaseSync(source);db.exec('DROP TABLE decision_followups; DROP TABLE scenario_retrospectives; DROP TABLE hypothetical_scenarios; DROP TABLE knowledge_revisions; DROP TABLE evidence_dispositions; DROP TABLE evidence_requirements; PRAGMA user_version=4;');db.close();db=null;
   const backup=backupWorkspace(source,join(dir,'v4.sqlite'));assert.equal(backup.schemaVersion,4);
   const restored=restoreWorkspace(backup.path,join(dir,'restored.sqlite'),backup.sha256);assert.equal(restored.schemaVersion,4);
   s=new WorkspaceStore(restored.path);assert.equal(s.meetingHistory(a.id,c.meetingId).turns.length,1);assert.deepEqual(s.evidenceRegister(a.id),[]);assert.equal(s.deletionPreview(a.id).counts.evidence_requirements,0);
@@ -46,14 +46,14 @@ test('v5 migration and v6 backup retain versioned source history',()=>{
  const dir=mkdtempSync(join(tmpdir(),'c-suite-v6-'));let s,db,restored;
  try{
   const path=join(dir,'original.sqlite');s=new WorkspaceStore(path);const a=s.create('A','').organization,source=s.addKnowledge(a.id,1,'Revenue','Original').knowledge[0];s.close();s=null;
-  db=new DatabaseSync(path);db.exec('DROP TABLE scenario_retrospectives; DROP TABLE hypothetical_scenarios; DROP TABLE knowledge_revisions; PRAGMA user_version=5;');db.close();db=null;
+  db=new DatabaseSync(path);db.exec('DROP TABLE decision_followups; DROP TABLE scenario_retrospectives; DROP TABLE hypothetical_scenarios; DROP TABLE knowledge_revisions; PRAGMA user_version=5;');db.close();db=null;
   const old=backupWorkspace(path,join(dir,'v5.sqlite'));assert.equal(old.schemaVersion,5);
   const oldRestored=restoreWorkspace(old.path,join(dir,'v5-restored.sqlite'),old.sha256);assert.equal(oldRestored.schemaVersion,5);
   s=new WorkspaceStore(oldRestored.path);assert.equal(s.knowledgeHistory(a.id,source.id).versions.length,1);
   s.reviseKnowledge(a.id,1,source.id,1,'Revenue','Revised');s.close();s=null;
-   db=new DatabaseSync(oldRestored.path);db.exec('DROP TABLE scenario_retrospectives; DROP TABLE hypothetical_scenarios; PRAGMA user_version=6;');db.close();db=null;
+   db=new DatabaseSync(oldRestored.path);db.exec('DROP TABLE decision_followups; DROP TABLE scenario_retrospectives; DROP TABLE hypothetical_scenarios; PRAGMA user_version=6;');db.close();db=null;
    const receipt=backupWorkspace(oldRestored.path,join(dir,'v6.sqlite'));assert.equal(receipt.schemaVersion,6);
   const recovered=restoreWorkspace(receipt.path,join(dir,'v6-restored.sqlite'),receipt.sha256);restored=new WorkspaceStore(recovered.path);
-  assert.deepEqual(restored.knowledgeHistory(a.id,source.id).versions.map(v=>v.body),['Original','Revised']);assert.equal(restored.deletionPreview(a.id).counts.knowledge_revisions,1);assert.equal(restored.deletionPreview(a.id).counts.hypothetical_scenarios,0);assert.equal(restored.db.prepare('PRAGMA user_version').get().user_version,7);
+  assert.deepEqual(restored.knowledgeHistory(a.id,source.id).versions.map(v=>v.body),['Original','Revised']);assert.equal(restored.deletionPreview(a.id).counts.knowledge_revisions,1);assert.equal(restored.deletionPreview(a.id).counts.hypothetical_scenarios,0);assert.equal(restored.db.prepare('PRAGMA user_version').get().user_version,8);
  }finally{restored?.close();db?.close();s?.close();rmSync(dir,{recursive:true,force:true})}
 });

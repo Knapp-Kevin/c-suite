@@ -72,6 +72,14 @@ Revoking a source clears the active conversation after confirmation and excludes
 
 ## Document versions and decision supersession
 
+### Decision follow-ups
+
+Open **Follow-ups** in Consult or Artifacts to review saved decisions and unresolved evidence requests. Select a draft to set its review date. Select an approved decision to schedule one current commitment. Enter the action and due date, then choose **Record follow-up**. Dates use the device's local calendar. A due date becomes overdue on the next day. Reopen the list to refresh it. No background reminder runs.
+
+Approval records a decision. It does not mark work complete. Use **Report completed** on an approved decision with a scheduled commitment and record the outcome. This records the principal's report without independent verification. Rescheduling and cancellation retain earlier entries. Editing or approving a draft ends its previous review schedule. Rejected and superseded decisions leave the active list. Their history remains in the decision audit.
+
+Follow-up notes stay out of model requests. They appear in local transcript exports and database backups. Review exports before sharing. The first saved-workspace operation upgrades older databases to schema v8. Back up the closed database before upgrading.
+
 Saved documents can be edited by the principal; prior versions remain available under **Edit or view versions**. Edits are labelled as principal-authored revisions, not new executive work or independently verified evidence. To replace a decision, approve a separate current recommendation and explicitly supersede the previous approved decision. Historical approvals are retained; superseded decisions are excluded from automatic retrieval. A replacement must not depend on the superseded record. Conversation is cleared on supersession.
 
 Saved meetings now persist the conversation turn and its source lineage atomically with drafts. A stale browser cursor or revoked source prevents continuation; start a new meeting to recover. Historical turns are retained locally; the current UI starts a new meeting on reopen. The read-only archive lists the latest 100 saved meetings in the selected workspace and allows viewing their transcripts without injecting them into a new conversation. Unsaved meetings remain transient. Export failed-save drafts before resetting.
@@ -91,7 +99,7 @@ node tools/workspace-recovery.mjs backup local/workspace.sqlite local/backup.sql
 node tools/workspace-recovery.mjs restore local/backup.sqlite local/recovered.sqlite <SHA256-from-backup-output>
 ```
 
-Both commands refuse existing destination files, verify schema v4, v5, v6 or v7 and SQLite integrity/foreign keys, and report SHA-256. Restore checks the supplied backup checksum before copying and validates the new database. Start the application with `C_SUITE_DB_PATH` pointing to the recovered file after inspection; the old file is not overwritten. Only restore trusted backups produced by this tool, not arbitrary third-party database files. No cloud sync or encryption is provided. Browser inference profiles are separate from workspace database backups.
+Both commands refuse existing destination files, verify schema v4, v5, v6, v7 or v8 and SQLite integrity/foreign keys, and report SHA-256. Restore checks the supplied backup checksum before copying and validates the new database. Start the application with `C_SUITE_DB_PATH` pointing to the recovered file after inspection; the old file is not overwritten. Only restore trusted backups produced by this tool, not arbitrary third-party database files. No cloud sync or encryption is provided. Browser inference profiles are separate from workspace database backups.
 
 In a saved workspace, **Local data lifecycle → Review workspace deletion** displays the exact organization and row counts. Enter its full ID and confirm. The server rechecks the complete scoped snapshot in a transaction; changed data requires another preview. All related saved records are removed together, with no changes to other organizations. This is logical deletion from the active database, not forensic erasure of disk pages, backups, exported files, provider data, or other browser tabs. Export or back up any data needed before confirming.
 
