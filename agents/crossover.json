@@ -179,6 +179,18 @@
         "version": "1.2.5",
         "sourceTree": "c8be22460b55e307c9d7bb0944b01adae1740018",
         "reason": "Produce evidence-grounded technology change briefs without unverified claims"
+      },
+      {
+        "id": "operational-resilience-and-recovery-feasibility",
+        "version": "1.0.0",
+        "sourceTree": "700ad72e9b2374304c565b4683cfd5def9bdeb2a",
+        "reason": "Assess technical recovery feasibility, continuity capacity, and single points of failure"
+      },
+      {
+        "id": "third-party-cybersecurity-dependency-assurance",
+        "version": "1.0.0",
+        "sourceTree": "a221032613a231b4e3177f01f70d399f8e194e75",
+        "reason": "Evaluate third-party technical dependency and supplier security assurance evidence"
       }
     ],
     "morgan": [
@@ -217,6 +229,12 @@
         "version": "1.3.0",
         "sourceTree": "4ded519e8e50b051a0618b1f52381d5098942473",
         "reason": "Conduct voluntary progressive capability and collaboration discovery interviews for human review"
+      },
+      {
+        "id": "operational-resilience-and-recovery-feasibility",
+        "version": "1.0.0",
+        "sourceTree": "700ad72e9b2374304c565b4683cfd5def9bdeb2a",
+        "reason": "Plan operational continuity, recovery feasibility, and capacity under disruption"
       }
     ],
     "daniel": [
@@ -269,6 +287,12 @@
         "version": "1.0.0",
         "sourceTree": "b9f52dff3052d090367cc8773a4f4c262a73ffe2",
         "reason": "Assess release and adoption evidence"
+      },
+      {
+        "id": "third-party-cybersecurity-dependency-assurance",
+        "version": "1.0.0",
+        "sourceTree": "a221032613a231b4e3177f01f70d399f8e194e75",
+        "reason": "Review supplier and third-party dependency cybersecurity assurance evidence and coverage"
       }
     ]
   }

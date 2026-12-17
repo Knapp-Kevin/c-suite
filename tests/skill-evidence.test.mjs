@@ -4,7 +4,7 @@ import {INPUT_CARDS,activeInputCards,validateEvidenceRequests,splitEvidence,merg
 import {contextPrimer,expandPrimer,prepareContext} from '../src/context-primer.mjs';
 const card=INPUT_CARDS[0],skills=[card],request={skillId:card.id,need:'Current approved budget',reason:'Required for allocation',priority:'required',source:'principal'};
 test('pinned intake cards and strict missing evidence contract',()=>{
- assert.equal(INPUT_CARDS.length,14);assert.equal(activeInputCards(skills).length,1);assert.deepEqual(activeInputCards([{...card,version:'unknown'}]),[]);
+ assert.equal(INPUT_CARDS.length,16);assert.equal(activeInputCards(skills).length,1);assert.deepEqual(activeInputCards([{...card,version:'unknown'}]),[]);
  assert.deepEqual(validateEvidenceRequests([request],skills),[request]);
  for(const x of [{...request,skillId:'other'},{...request,priority:'unknown'},{...request,source:'network'},{...request,need:''},{...request,url:'https://example.invalid'}])assert.throws(()=>validateEvidenceRequests([x],skills),/Invalid evidence request/);
  assert.throws(()=>validateEvidenceRequests([request,request],skills),/Invalid evidence request/);

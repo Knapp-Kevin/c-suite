@@ -153,6 +153,28 @@ export const INPUT_CARDS=[
       "Independent evidence lines, rival explanations and source provenance",
       "Contradictions, coverage gaps and unresolved uncertainty"
     ]
+  },
+  {
+    "id": "operational-resilience-and-recovery-feasibility",
+    "version": "1.0.0",
+    "sourceTree": "700ad72e9b2374304c565b4683cfd5def9bdeb2a",
+    "source": "skills/packages/operational-resilience-and-recovery-feasibility/1.0.0/SKILL.md",
+    "inputs": [
+      "Critical business processes, recovery time/point objectives and dependencies",
+      "Backup, restoration, capacity and failover test evidence",
+      "Single points of failure and unverified continuity assumptions"
+    ]
+  },
+  {
+    "id": "third-party-cybersecurity-dependency-assurance",
+    "version": "1.0.0",
+    "sourceTree": "a221032613a231b4e3177f01f70d399f8e194e75",
+    "source": "skills/packages/third-party-cybersecurity-dependency-assurance/1.0.0/SKILL.md",
+    "inputs": [
+      "Vendor/dependency scope, data sensitivity and contract boundaries",
+      "Assurance artifacts, audit period coverage and control exceptions",
+      "Unverified vendor claims and compensating control requirements"
+    ]
   }
 ];
 export function activeInputCards(skills){return skills.map(s=>INPUT_CARDS.find(c=>c.id===s.id&&c.version===s.version&&c.sourceTree===s.sourceTree)).filter(Boolean).map(({id,inputs})=>({skillId:id,inputs}))}

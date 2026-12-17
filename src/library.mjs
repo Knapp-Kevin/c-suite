@@ -32,7 +32,7 @@ export async function loadLibrary(root){
    if(props?.schema_version?.const===1){
     if(props?.base_skill_version?.const!==p.version||props?.preferences?.additionalProperties!==false||!props.scope?.enum?.includes('user-local'))throw Error('Unsupported preference schema: '+key);
     for(const [name,spec] of Object.entries(props.preferences.properties??{})){
-     if(!slug.test(name)||!Array.isArray(spec.enum)||!spec.enum.length||spec.enum.some(x=>typeof x!=='string'||x.length>100)||new Set(spec.enum).size!==spec.enum.length)throw Error('Unsupported preference field: '+key);
+     if(!/^[a-z0-9][a-z0-9_-]*$/.test(name)||!Array.isArray(spec.enum)||!spec.enum.length||spec.enum.some(x=>typeof x!=='string'||x.length>100)||new Set(spec.enum).size!==spec.enum.length)throw Error('Unsupported preference field: '+key);
      preferenceOptions[name]=spec.enum;
     }
    }else if(props?.version?.const===2){

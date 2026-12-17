@@ -704,6 +704,124 @@
           "gitBlobSha1": "bb6def02ad9de5feb81c651a5770b1c65bc63e4d"
         }
       ]
+    },
+    {
+      "id": "operational-resilience-and-recovery-feasibility",
+      "version": "1.0.0",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "700ad72e9b2374304c565b4683cfd5def9bdeb2a",
+      "sourceRef": "https://github.com/Knapp-Kevin/skillz/tree/38a37861b6c07434d69431b831023cd03216eadb/skills/authored/operational-resilience-and-recovery-feasibility",
+      "license": "MIT",
+      "path": "skills/packages/operational-resilience-and-recovery-feasibility/1.0.0",
+      "entrypoints": [
+        "SKILL.md",
+        "registers.md",
+        "preferences.md"
+      ],
+      "capabilities": [
+        "Operational resilience, continuity, backup/recovery feasibility, and single-point-of-failure assessment"
+      ],
+      "executable": false,
+      "qualification": "Exact 9-file package source reviewed and SHA-1 verified from Skillz main 38a37861; C-Suite loader and synthetic transport qualification; live behavior NOT_RUN; no tools or persistence",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "ea84e9ee783e1abd4da4e4a65aaf7caffdb0c144"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "4217fb72888b64f74840a862559a9dac80cc3f0e"
+        },
+        {
+          "path": "acceptance.md",
+          "gitBlobSha1": "4fea6c2622a9384389b52f368a91c7dd56c37605"
+        },
+        {
+          "path": "capacity_model.py",
+          "gitBlobSha1": "c25504f33e82794cbbfab951acc66dc28bc70b9b"
+        },
+        {
+          "path": "preferences.md",
+          "gitBlobSha1": "0bab6cfba14cb36a8ddb7442361b2a0f57af1c73"
+        },
+        {
+          "path": "preferences/example.json",
+          "gitBlobSha1": "a174c142ccccabeed729307579bf0ba144b8045b"
+        },
+        {
+          "path": "preferences/schema.json",
+          "gitBlobSha1": "02b4f4beb81d34a50f801e9dcc3bd7a3bf29c966"
+        },
+        {
+          "path": "registers.md",
+          "gitBlobSha1": "351adbec371d6075a1604feee97268dfdd237934"
+        },
+        {
+          "path": "test_capacity_model.py",
+          "gitBlobSha1": "d6b36e1b187370971e5942b6a2ea3a6d90518faf"
+        }
+      ]
+    },
+    {
+      "id": "third-party-cybersecurity-dependency-assurance",
+      "version": "1.0.0",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "a221032613a231b4e3177f01f70d399f8e194e75",
+      "sourceRef": "https://github.com/Knapp-Kevin/skillz/tree/38a37861b6c07434d69431b831023cd03216eadb/skills/authored/third-party-cybersecurity-dependency-assurance",
+      "license": "MIT",
+      "path": "skills/packages/third-party-cybersecurity-dependency-assurance/1.0.0",
+      "entrypoints": [
+        "SKILL.md",
+        "registers.md",
+        "preferences.md"
+      ],
+      "capabilities": [
+        "Third-party vendor/supplier cybersecurity assurance, period coverage, and dependency risk review"
+      ],
+      "executable": false,
+      "qualification": "Exact 10-file package source reviewed and SHA-1 verified from Skillz main 38a37861; C-Suite loader and synthetic transport qualification; live behavior NOT_RUN; no tools or persistence",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "ea84e9ee783e1abd4da4e4a65aaf7caffdb0c144"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "d87374decb2a1b90c326c4ad58b5d24917f77279"
+        },
+        {
+          "path": "acceptance.md",
+          "gitBlobSha1": "21fd7eaf12127fac2b01f558cf19eb5b720f2948"
+        },
+        {
+          "path": "period_coverage.py",
+          "gitBlobSha1": "4ae4e6e009d9f4c8e17fb55fe62de25ef3c18b0c"
+        },
+        {
+          "path": "preferences.md",
+          "gitBlobSha1": "0bab6cfba14cb36a8ddb7442361b2a0f57af1c73"
+        },
+        {
+          "path": "preferences/example.json",
+          "gitBlobSha1": "ca3895467b98ff242fe29ba81708231ca5866235"
+        },
+        {
+          "path": "preferences/schema.json",
+          "gitBlobSha1": "9aab9138ed4ce6de59b44eb41eda0eb57be55606"
+        },
+        {
+          "path": "registers.md",
+          "gitBlobSha1": "48680f4d04d92f61b48030cc7e8fa84beec216e2"
+        },
+        {
+          "path": "test_period_coverage.py",
+          "gitBlobSha1": "4d84643b1192996fcce3cdf7920583b24da7cb39"
+        },
+        {
+          "path": "worked-example.md",
+          "gitBlobSha1": "988a7e5e301461796311ce7c5ddefd51860163a9"
+        }
+      ]
     }
   ]
 }
