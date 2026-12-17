@@ -1,0 +1,274 @@
+{
+  "scope": "isolated synthetic candidate probe; no app integration, textures, actual hardware or acceptance claim",
+  "candidateGitBlob": "869440d39f5f98f00f35ddc56b4f70d4c7450683",
+  "results": [
+    {
+      "viewport": [
+        1280,
+        900
+      ],
+      "browserVersion": "158.0.8127.0",
+      "initial": {
+        "backend": "webgl2",
+        "isSoftware": true,
+        "startMs": 32.699999999953434,
+        "ids": [
+          "alex",
+          "marcus",
+          "priya",
+          "elena",
+          "nadia",
+          "adrian",
+          "morgan",
+          "daniel",
+          "samira"
+        ],
+        "canvas": [
+          960,
+          595
+        ],
+        "selected": "alex",
+        "speaker": null,
+        "lost": false,
+        "signature": {
+          "hash": 3475897014,
+          "colors": 1000,
+          "error": 0
+        },
+        "renderer": "WebKit WebGL"
+      },
+      "afterSelection": {
+        "backend": "webgl2",
+        "isSoftware": true,
+        "startMs": 32.699999999953434,
+        "ids": [
+          "alex",
+          "marcus",
+          "priya",
+          "elena",
+          "nadia",
+          "adrian",
+          "morgan",
+          "daniel",
+          "samira"
+        ],
+        "canvas": [
+          960,
+          595
+        ],
+        "selected": "samira",
+        "speaker": "alex",
+        "lost": false,
+        "signature": {
+          "hash": 703675775,
+          "colors": 1040,
+          "error": 0
+        },
+        "renderer": "WebKit WebGL"
+      },
+      "metrics": {
+        "scale": 1000,
+        "still": false,
+        "frameIntervalMs": {
+          "n": 29,
+          "p50": 33.30000000000018,
+          "p95": 50
+        },
+        "drawMs": {
+          "n": 30,
+          "p50": 0.19999999995343387,
+          "p95": 0.30000000004656613
+        },
+        "memory": {
+          "usedJSHeapSize": 29400000
+        },
+        "signature": {
+          "hash": 703675775,
+          "colors": 1040,
+          "error": 0
+        }
+      },
+      "reducedScaleMetrics": {
+        "scale": 650,
+        "still": false,
+        "frameIntervalMs": {
+          "n": 29,
+          "p50": 33.19999999999982,
+          "p95": 33.40000000000009
+        },
+        "drawMs": {
+          "n": 30,
+          "p50": 0.10000000009313226,
+          "p95": 0.30000000004656613
+        },
+        "memory": {
+          "usedJSHeapSize": 29400000
+        },
+        "signature": {
+          "hash": 2569591154,
+          "colors": 1197,
+          "error": 0
+        }
+      },
+      "idleMetrics": {
+        "scale": 1000,
+        "still": true,
+        "frameIntervalMs": {
+          "n": 29,
+          "p50": 16.699999999999818,
+          "p95": 16.799999999999727
+        },
+        "drawMs": {
+          "n": 30,
+          "p50": 0,
+          "p95": 0
+        },
+        "memory": {
+          "usedJSHeapSize": 29400000
+        },
+        "signature": {
+          "hash": 2569591154,
+          "colors": 1197,
+          "error": 0
+        }
+      },
+      "contextLossFallback": true,
+      "verifiedPortraits": 9,
+      "externalRequests": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "browserVersion": "158.0.8127.0",
+      "initial": {
+        "backend": "webgl2",
+        "isSoftware": true,
+        "startMs": 17.699999999953434,
+        "ids": [
+          "alex",
+          "marcus",
+          "priya",
+          "elena",
+          "nadia",
+          "adrian",
+          "morgan",
+          "daniel",
+          "samira"
+        ],
+        "canvas": [
+          358,
+          222
+        ],
+        "selected": "alex",
+        "speaker": null,
+        "lost": false,
+        "signature": {
+          "hash": 618623460,
+          "colors": 559,
+          "error": 0
+        },
+        "renderer": "WebKit WebGL"
+      },
+      "afterSelection": {
+        "backend": "webgl2",
+        "isSoftware": true,
+        "startMs": 17.699999999953434,
+        "ids": [
+          "alex",
+          "marcus",
+          "priya",
+          "elena",
+          "nadia",
+          "adrian",
+          "morgan",
+          "daniel",
+          "samira"
+        ],
+        "canvas": [
+          358,
+          222
+        ],
+        "selected": "samira",
+        "speaker": "alex",
+        "lost": false,
+        "signature": {
+          "hash": 681320337,
+          "colors": 565,
+          "error": 0
+        },
+        "renderer": "WebKit WebGL"
+      },
+      "metrics": {
+        "scale": 1000,
+        "still": false,
+        "frameIntervalMs": {
+          "n": 29,
+          "p50": 16.699999999999932,
+          "p95": 16.799999999999955
+        },
+        "drawMs": {
+          "n": 30,
+          "p50": 0.19999999995343387,
+          "p95": 0.30000000004656613
+        },
+        "memory": {
+          "usedJSHeapSize": 10000000
+        },
+        "signature": {
+          "hash": 681320337,
+          "colors": 565,
+          "error": 0
+        }
+      },
+      "reducedScaleMetrics": {
+        "scale": 650,
+        "still": false,
+        "frameIntervalMs": {
+          "n": 29,
+          "p50": 16.700000000000045,
+          "p95": 16.799999999999955
+        },
+        "drawMs": {
+          "n": 30,
+          "p50": 0.19999999995343387,
+          "p95": 0.5999999998603016
+        },
+        "memory": {
+          "usedJSHeapSize": 10000000
+        },
+        "signature": {
+          "hash": 2908222779,
+          "colors": 637,
+          "error": 0
+        }
+      },
+      "idleMetrics": {
+        "scale": 1000,
+        "still": true,
+        "frameIntervalMs": {
+          "n": 29,
+          "p50": 16.600000000000136,
+          "p95": 16.800000000000182
+        },
+        "drawMs": {
+          "n": 30,
+          "p50": 0,
+          "p95": 0.09999999986030161
+        },
+        "memory": {
+          "usedJSHeapSize": 10000000
+        },
+        "signature": {
+          "hash": 2908222779,
+          "colors": 637,
+          "error": 0
+        }
+      },
+      "contextLossFallback": true,
+      "verifiedPortraits": 9,
+      "externalRequests": 0
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Renderer candidate admission review (#14)
 
-Status: PINNED / NOT ADOPTED. No renderer code or binary imported. No benchmark run.
+Status: PINNED / ISOLATED SOFTWARE PROBE / NOT ADOPTED. No renderer code or binary added to the application. An isolated exact-source probe is recorded below.
 
 Authoritative upstream: [afflom/verdant-engine v2.22.4](https://github.com/afflom/verdant-engine/releases/tag/v2.22.4), published 2026-11-25. Git tag directly resolves to [9d22f5ac364db8352d12434e1c9c3dbed65ac6c9](https://github.com/afflom/verdant-engine/tree/9d22f5ac364db8352d12434e1c9c3dbed65ac6c9). Root LICENSE explicitly MIT OR Apache-2.0, blob 06daab1434a2b27becb232da5272efc4e93de299. MIT and Apache texts present. This is repository-level evidence, not blanket rights for every asset or bundled dependency.
 
@@ -17,3 +17,19 @@ Inspect the standalone site/scene-renderer.mjs at blob 869440d39f5f98f00f35ddc56
 ## Benchmark protocol proposal (not owner-approved)
 
 Use an actual declared Windows desktop browser with hardware/GPU/driver/browser version recorded and a lower-capability baseline separately declared before measuring. Use identical nine-seat synthetic scene, assets, viewport and interaction script; compare cold startup, first usable transcript, frame intervals p50/p95, peak JS/Wasm/GPU memory where observable, selection/speaker accuracy, context-loss recovery and still portrait fallback. Keep the transcript and controls usable during loading/failure. Proposed p95 frame budget remains 33.3 ms per ADR-011; do not invent startup/memory budgets or treat unavailable counters as zero. Owner approval of devices and limits required before acceptance. No W3 acceptance until W2 acceptance. No live inference, Actions, new dependency, download or deployment. #14 remains open.
+
+
+## Isolated nine-seat probe, 2026-12-17
+
+[Probe implementation](https://github.com/Knapp-Kevin/c-suite/commit/a4569ec101c53bb531e99ec7f08e08ccccd8f7ab) exact Git tree `b14a4a2bca8fe936d67184eb4000c93a8efb54eb`. Retrieved the entire standalone source at the previously pinned blob and verified its Git identity before execution; reviewed the 19,073-byte module (no import, network or inference API). The probe accepts only that blob as a local input; it does not vendor the candidate. It serves only its isolated fixture, pinned source, manifest and verified existing portraits on loopback, blocks external browser requests and has no workspace, credentials or provider connection. Nine synthetic geometric seats were generated without third-party assets. The standalone source exports WebGL2 and tensor-2D constructors, but the latter does not render the same 3D geometry; the application must preserve independent DOM fallback.
+
+`C_SUITE_CHROMIUM=/path/to/chromium python -B tools/qualify-renderer.py --candidate /path/to/scene-renderer.mjs --out local/renderer-probe`
+
+Actual Linux headless Chromium 158.0.8127.0, candidate reports software WebGL2. 30-frame samples, forced draw completion call, p95 requestAnimationFrame interval; the sample is exploratory and the renderer's reported scale is not proof of actual pixel resolution. Idle control submits no draws. Nine exact portrait blobs validated and loaded from existing rights-limited assets, keyboard selection across all nine seats, visible selected/speaker colors, changed pixel signatures, zero GL errors, zero external requests. Deliberate WEBGL_lose_context produced an independent still-portrait fallback retaining selection and active speaker. No texture, rig, GLB, lip-sync, actual GPU/driver benchmark or integrated transcript proof.
+
+| Viewport | Renderer startup (ms) | p95 default scale (ms) | p95 reduced scale (ms) | p95 idle (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 1280×900 | 32.7 | 50.0 | 33.4 | 16.8 |
+| 390×844 | 17.7 | 16.8 | 16.8 | 16.8 |
+
+Desktop software continuous-render sample exceeded proposed 33.3 ms target at both scales; previous reduced-scale run measured 50 ms. No target-device acceptance. Memory signal limited to browser-reported JS heap snapshot; GPU/Wasm/peak memory unavailable. Candidate exposes no explicit renderer disposal, and restoring GL would require application re-upload/revalidation; the probe intentionally falls back on loss without auto-restoration. No production adoption. Preserve still portraits and investigate event-driven redraw and target-device/rights qualification before integrating. [Raw receipt](evidence/renderer-probe/renderer-receipt.json), [desktop scene](evidence/renderer-probe/1280x900-renderer.png), [mobile scene](evidence/renderer-probe/390x844-renderer.png), [desktop fallback](evidence/renderer-probe/1280x900-fallback.png), [mobile fallback](evidence/renderer-probe/390x844-fallback.png). #14 and #15 remain open.
