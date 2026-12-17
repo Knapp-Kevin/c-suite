@@ -190,3 +190,16 @@ Node 24.24.0, six targeted suites including the five executive scenarios, 67 pas
 All five executive scenarios reproduced reuse of approved decisions after their evidence requirement was reopened at c69a57c436e30820de93c4723d4472153a4eeae6. Retrieval and dependent decision checks now compare the original evidence disposition revisions across all turns through the decision. Continuing a meeting checks the same condition. Audit history remains intact. No schema or provider changes.
 
 Node 24.24.0, six targeted suites, 67 passed with zero skips. Scripted meetings verified the approved principal revision in a fresh specialist prompt with empty conversation history. Reopening evidence excluded direct and indirect decisions, prevented stale same-meeting and dependent draft approval, and stopped stale continuation. Reacceptance did not revive the old revision. Unaffected decisions remained eligible. Supersession, tenant separation and archive reads passed across database reopenings. No full-suite, browser, assistive technology or live inference claim. Ceiling 10.
+
+## W1 principal follow-through, 2026-12-16
+
+Implementation f0b4c160a8f1c6d2e6445ef0a5e6cbc687ade6bb. The reconstructed baseline tree matched GitHub 361a2cb. Tested local commit c21fbf30bf30e7689d319e6bac278240fcf075bb and the implementation on main share tree b78c320a2c07dba938cbd5c01af427765531975e. [Integrated receipt](evidence/w1-follow-ups/receipt.json) and [browser journey](evidence/w1-follow-ups/capture.json).
+
+The principal can schedule a draft review or an approved commitment, reschedule, cancel or report completion. Follow-ups are bound to one organization and decision revision. The agenda surfaces overdue items and unresolved evidence requests in Consult and Artifacts. Earlier schedules remain in audit history. Neither approval nor an officer response marks work complete. No autonomous reminders, provider disclosure of follow-up notes or live inference added. Back up a closed database before the automatic v8 migration.
+
+Linux x64, Node 24.24.0, TypeScript 5.8.3, Playwright 1.62, Chromium 158. Native 220/220, types, syntax, local README navigation, both browser gates and local source integrity passed. All 14 log digests matched. Tests include v7 migration and v8 restore, stale writes, deletion preview invalidation, invalid dates and scope. Browser regression caught a disabled approval button after recording a follow-up. Corrected control refresh and reran both viewports. Browser runs include keyboard opening, focus return, overdue review, approval, separate commitment, reopen, completion, audit and isolated exports. Local axe-core 4.14.1 reported no violations across list and editor for both draft and approved states at both widths. These are automated checks. Actual screen-reader acceptance and README Gold remain outstanding. Overall BLOCKED. Ceiling 10.
+
+| Entry point | Desktop | Mobile |
+| --- | --- | --- |
+| Draft review | [1280×900](evidence/w1-follow-ups/1280x900-registerFollow.png) | [390×844](evidence/w1-follow-ups/390x844-registerFollow.png) |
+| Approved commitment | [1280×900](evidence/w1-follow-ups/1280x900-consultFollow.png) | [390×844](evidence/w1-follow-ups/390x844-consultFollow.png) |
