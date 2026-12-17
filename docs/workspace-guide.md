@@ -4,7 +4,20 @@ This guide describes the current source candidate, not a qualified production re
 
 ## Inference connections
 
-Configure API keys only in the ignored local `.env` file. Stop the server before editing it, then restart with `npm start`. Never put credentials in prompts or commit them.
+### Local Claude and OpenRouter setup
+
+**Option A — Interactive zero-disk-credential startup (recommended for local use):**
+
+1. On Windows, double-click `Start-C-Suite.cmd` (or run `node tools/start-api.mjs` from any terminal).
+2. Enter your OpenRouter key, your Anthropic Claude key, or both (press Enter to skip a provider). Keys are held in memory only and never written to disk.
+3. For OpenRouter, press Enter for free-only models or enter explicit input/output USD per million token caps (for example `2 10`).
+4. For Claude (Anthropic), press Enter to use the built-in Haiku/Sonnet/Opus 5.5 defaults (`claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`), or enter comma-separated extra exact model IDs.
+5. Open `http://127.0.0.1:4173` and go to **Runtime settings**. Check the provider status readout (`Not configured`, `Configured · unverified`, `Verified`, or `Verification failed`).
+6. For Claude: enable **Allow paid inference**, select **Claude (Anthropic)**, click **Load provider models**, select Haiku, Sonnet, or Opus, and click **Assign to executive** or **Assign to all executives**. Before sending a consultation, confirm provider context-sharing consent in **Consult**.
+
+**Option B — `.env` + `npm start`:**
+
+Copy `.env.example` to `.env`, set `OPENROUTER_API_KEY` and/or `ANTHROPIC_API_KEY` (with `ALLOW_PAID_MODELS=1` and either `ANTHROPIC_MODEL_IDS` or `ANTHROPIC_MODELS_JSON` for Claude), then run `npm start`. Stop the server before editing `.env`, then restart with `npm start`. Never put credentials in prompts or commit them.
 
 | Provider | Local key | Model selection |
 | --- | --- | --- |

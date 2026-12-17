@@ -3,12 +3,33 @@ import {isFree,knownPrice,parsePrice} from './pricing.mjs';
 import {openRouter} from './openrouter.mjs';
 import {directProvider} from './direct-provider.mjs';
 export const PROVIDERS=['openrouter','openai','anthropic'];
+export const DEFAULT_ANTHROPIC_MODELS=[
+ {id:'claude-sonnet-5-5',context_length:1000000,pricing:{prompt:'0.000002',completion:'0.000010'}},
+ {id:'claude-haiku-5-5',context_length:1000000,pricing:{prompt:'0.0000005',completion:'0.0000025'}},
+ {id:'claude-opus-5-5',context_length:1000000,pricing:{prompt:'0.000004',completion:'0.000020'}}
+];
+export function anthropicCatalogJson(extraIds=''){
+ const list=DEFAULT_ANTHROPIC_MODELS.map(m=>({...m,pricing:{...m.pricing}}));
+ const seen=new Set(list.map(m=>m.id));
+ for(const raw of String(extraIds??'').split(',')){
+  const id=raw.trim();
+  if(!id)continue;
+  if(!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,199}$/.test(id)||id.endsWith(':free'))throw new BoardError('Invalid Anthropic model ID: '+id);
+  if(seen.has(id))continue;
+  seen.add(id);
+  list.push({id,context_length:200000,pricing:{prompt:'0.000005',completion:'0.000025'}});
+ }
+ return JSON.stringify(list);
+}
 const definitions={openrouter:['OpenRouter','OPENROUTER_API_KEY'],openai:['OpenAI','OPENAI_API_KEY','OPENAI_MODELS_JSON'],anthropic:['Claude (Anthropic)','ANTHROPIC_API_KEY','ANTHROPIC_MODELS_JSON']};
-export function providerInfo(env){return PROVIDERS.map(id=>({id,label:definitions[id][0],hasKey:!!env[definitions[id][1]],paidOnly:id!=='openrouter',catalogConfigured:id==='openrouter'||!!env[definitions[id][2]]}))}
+export function providerInfo(env){return PROVIDERS.map(id=>({id,label:definitions[id][0],hasKey:!!env[definitions[id][1]],paidOnly:id!=='openrouter',catalogConfigured:id==='openrouter'||!!env[definitions[id][2]]||(id==='anthropic'&&!!env.ANTHROPIC_MODEL_IDS)}))}
 export function selectProvider(id,env,fetcher=fetch){
  if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');
  const [,key,catalog]=definitions[id];
- if(id!=='openrouter')return directProvider(id,env[key],env[catalog],fetcher);
+ if(id!=='openrouter'){
+  const rawCatalog=id==='anthropic'&&!env[catalog]&&env.ANTHROPIC_MODEL_IDS?anthropicCatalogJson(env.ANTHROPIC_MODEL_IDS):env[catalog];
+  return directProvider(id,env[key],rawCatalog,fetcher);
+ }
  const router=openRouter(env[key],fetcher);
  if(env.C_SUITE_OPENROUTER_FREE_ONLY!=='1'&&env.C_SUITE_OPENROUTER_MAX_USD_PER_M!==undefined){
   let caps;try{caps=JSON.parse(env.C_SUITE_OPENROUTER_MAX_USD_PER_M)}catch{throw new BoardError('Invalid OpenRouter rate ceilings')}
