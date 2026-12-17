@@ -743,8 +743,8 @@ $('validateInferenceProfile').onclick=()=>workspaceOperation(async()=>{
  for(const route of Object.values(state.officerInference))route.verified=false;
  renderRouteAssignments();const failures=[];
  for(const provider of new Set(Object.values(state.officerInference).map(r=>r.provider))){
-  try{const d=await api('/api/models?provider='+encodeURIComponent(provider));if(d.provider!==provider||!Array.isArray(d.models))throw Error('Provider catalog mismatch');recheckAssignments(provider,d.models)}
-  catch{failures.push(provider)}
+  try{const d=await api('/api/models?provider='+encodeURIComponent(provider));if(d.provider!==provider||!Array.isArray(d.models))throw Error('Provider catalog mismatch');state.providerState[provider]={status:'verified',count:d.models.length,detail:''};renderProviderStatus();recheckAssignments(provider,d.models)}
+  catch(e){state.providerState[provider]={status:'error',count:0,detail:e.message};renderProviderStatus();failures.push(provider)}
  }
  const unresolved=Object.values(state.officerInference).filter(r=>!r.verified).length;
  $('inferenceProfileStatus').textContent=unresolved?unresolved+' assignments unavailable or unverified. No fallback.':'All explicit assignments checked against current catalogs.';
