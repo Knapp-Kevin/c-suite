@@ -178,3 +178,9 @@ Base f6786ca4bd4782e38f2aa0baa1f69535bc41a4a0. [Five scripted journeys](../../te
 A replacement could supersede an approved decision after its evidence requirement was reopened. All five final tests failed against the original store at the expected rejection. The store now checks current reassessment status inside the replacement transaction. Across two database reopenings per case, stale replacement returns 409 without a history change, a separate current replacement succeeds, and rejection, audit and organization isolation checks pass.
 
 Node 24.24.0, local SQLite, six targeted suites (artifacts, boardroom, knowledge, skill-evidence, w1-executive-journeys, workspace-store). 65 passed, zero skipped. No live calls, browser rerun, full-suite or release claim. Ceiling 10.
+
+## W1 incomplete consultation regression, 2026-12-16
+
+At a0001061414f0466089e95f37eee28e8f019cda4 a missing specialist allowed CEO decision drafts when structured evidence requests were off. A failed evidence follow-up also appeared as a second, missing answer alongside the same officer's provisional response. Both regressions reproduced with scripted provider calls. Chair and council synthesis now withhold CEO decision drafts on incomplete responses regardless of the evidence setting. Provisional responses retain their follow-up limitation in one entry. Documents remain available. No specialist assignment or provider call was added.
+
+Node 24.24.0, six targeted suites including the five executive scenarios, 67 passed with zero skips. Tested complete and missing response paths, retained documents, and failed follow-up attribution. Planning and synthesis instructions now ask for counterarguments, attributed disagreement, assumptions and evidence that would change the recommendation. Prompt presence is tested. Actual advice quality remains unmeasured. No live provider, browser or production run. Ceiling 10.

@@ -35,6 +35,7 @@ test('executive mandates route work products and retain missing assignments in s
   if(calls.length===1){
    assert.match(x.messages[0].content,/marcus: Revenue strategy/);
    assert.match(x.messages[0].content,/daniel: Financial strategy/);
+   assert.match(x.messages[0].content,/strongest relevant counterargument/);
    assert.match(x.messages[0].content,/concrete decision input or work product/);
    return {text:JSON.stringify({delegates:[{id:'elena',question:'Draft positioning'},{id:'daniel',question:'Estimate runway'}]})};
   }
@@ -50,6 +51,7 @@ test('executive mandates route work products and retain missing assignments in s
    throw Error('fixture unavailable');
   }
   assert.deepEqual(task.peerReturns,[{id:'elena',question:'Draft positioning',text:'Proposed positioning'},{id:'daniel',question:'Estimate runway',error:'Officer inference failed'}]);
+  assert.match(x.messages[0].content,/what evidence would change the recommendation/);
   assert.match(x.messages[0].content,/Do not count missing or partial answers as consensus/);
   return {text:'Decision brief with missing runway evidence'};
  });
@@ -272,4 +274,47 @@ test('cancelled turn cannot begin another specialist or accept a late response',
  await assert.rejects(invoke({...input,mode:'chair'},async x=>{calls.push(x);if(calls.length===1)return {text:'{"delegates":[{"id":"daniel","question":"Assess cash"},{"id":"elena","question":"Assess positioning"}]}'};controller.abort();return {text:'Late result'}},{signal:controller.signal,onProgress:(type,payload)=>progress.push({type,payload})}),/cancelled/);
  assert.equal(calls.length,2);assert.equal(progress.filter(e=>e.type==='officer.returned').length,1);assert.equal(calls[1].signal.aborted,true);
  await assert.rejects(invoke(input,async()=>{throw Error('must not dispatch')},{signal:controller.signal}),/cancelled/);
+});
+
+test('missing specialists withhold CEO decisions even without structured evidence requests',async()=>{
+ for(const mode of ['chair','council']){
+  for(const missing of [true,false]){
+   const document={schemaVersion:1,type:'document',title:'Alternatives',body:'Delay hiring',sources:[],evidenceStatus:'hypothetical'};
+   const decision={...document,type:'decision',title:'Hire now'};
+   let phase=mode==='chair'?0:1;
+   const r=await invoke({...input,mode,participants:mode==='chair'?[]:['daniel'],artifactMode:true,evidenceMode:false},async()=>{
+    switch(phase++){
+     case 0:return {text:'{"delegates":[{"id":"daniel","question":"Estimate burn"}]}'};
+     case 1:if(missing)throw Error('Unavailable');return {text:JSON.stringify({answer:'Estimate supplied',artifacts:[]})};
+     default:return {text:JSON.stringify({answer:'Recommendation',artifacts:[document,decision]})};
+    }
+   });
+   assert.equal(r.errors.length,missing?1:0);
+   const ceo=r.results.at(-1);
+   assert.equal(ceo.id,'alex');
+   assert.deepEqual(ceo.artifacts.map(a=>a.type),missing?['document']:['document','decision']);
+   if(missing){
+    assert.match(ceo.text,/Missing specialist responses: daniel/);
+    assert.equal(ceo.receipt.withheldDecisionDrafts,1);
+   }
+  }
+ }
+});
+
+test('failed evidence follow-up retains one provisional specialist return with an explicit limitation',async()=>{
+ const knowledge={algorithm:'lexical-v1',records:[],matched:0,omitted:0};
+ const need={skillId:null,need:'Supplier invoices',reason:'Estimate burn',priority:'required',source:'workspace'};
+ const broker={task:()=>knowledge,record(){},receipt:()=>({refs:[]}),expand(){throw Error('Fixture unavailable')}};
+ let peers;
+ const r=await invoke({...input,mode:'council',participants:['daniel'],evidenceMode:true},async x=>{
+  peers=JSON.parse(x.messages[1].content).peerReturns;
+  return {text:JSON.stringify({answer:peers.length?'Review invoices':'Preliminary burn estimate',evidenceRequests:peers.length?[]:[need]})};
+ },{knowledge,broker});
+ assert.equal(r.errors[0].phase,'evidence-expansion');
+ assert.equal(peers.length,1);
+ assert.match(peers[0].text,/Preliminary burn estimate/);
+ assert.equal(peers[0].followUpError,'Officer inference failed');
+ const ceo=r.results.at(-1);
+ assert.match(ceo.text,/Incomplete evidence follow-ups: daniel/);
+ assert.doesNotMatch(ceo.text,/Missing specialist responses/);
 });
