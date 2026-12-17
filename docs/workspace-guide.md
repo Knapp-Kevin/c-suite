@@ -167,7 +167,7 @@ The v7 local schema adds separate hypothetical cash-flow and retrospective recor
 
 In Runtime settings, choose the executive and provider, then select **Load provider models**.
 Filter by name or model ID, check **Exact model** and select **Assign to executive**.
-The Windows launcher checks Claude Haiku, Sonnet and Opus availability and restricts OpenRouter to free models.
+The Windows launcher checks Claude Haiku, Sonnet and Opus availability and defaults OpenRouter to free models. Enter two positive USD-per-million-token rate ceilings at the launcher prompt to permit paid models, then explicitly enable paid inference in Runtime settings. The model catalog is filtered and the provider request carries matching rate ceilings. These are token rate limits, not a total dollar budget; configure an OpenRouter key credit cap separately.
 Choose a specific OpenRouter ID to avoid automatic selection by `openrouter/free`.
 Use **Allow paid inference** for Claude and confirm sharing for each assigned turn.
 Haiku estimates use the higher long-context rates. Actual charges can vary.

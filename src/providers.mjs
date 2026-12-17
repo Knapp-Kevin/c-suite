@@ -1,5 +1,5 @@
 import {BoardError} from './errors.mjs';
-import {isFree} from './pricing.mjs';
+import {isFree,knownPrice,parsePrice} from './pricing.mjs';
 import {openRouter} from './openrouter.mjs';
 import {directProvider} from './direct-provider.mjs';
 export const PROVIDERS=['openrouter','openai','anthropic'];
@@ -10,6 +10,15 @@ export function selectProvider(id,env,fetcher=fetch){
  const [,key,catalog]=definitions[id];
  if(id!=='openrouter')return directProvider(id,env[key],env[catalog],fetcher);
  const router=openRouter(env[key],fetcher);
+ if(env.C_SUITE_OPENROUTER_FREE_ONLY!=='1'&&env.C_SUITE_OPENROUTER_MAX_USD_PER_M!==undefined){
+  let caps;try{caps=JSON.parse(env.C_SUITE_OPENROUTER_MAX_USD_PER_M)}catch{throw new BoardError('Invalid OpenRouter rate ceilings')}
+  if(!caps||typeof caps!=='object'||Object.keys(caps).length!==2||!['prompt','completion'].every(k=>typeof caps[k]==='number'&&caps[k]>0&&caps[k]<=1000))throw new BoardError('Invalid OpenRouter rate ceilings');
+  const eligible=m=>isFree(m)||knownPrice(m)&&parsePrice(m.pricing.prompt)<=caps.prompt/1e6&&parsePrice(m.pricing.completion)<=caps.completion/1e6&&['request','image','web_search'].every(k=>!Object.hasOwn(m.pricing,k)||parsePrice(m.pricing[k])===0);
+  return {
+   models:async options=>(await router.models(options)).filter(eligible),
+   complete:args=>router.complete({...args,maxPrice:caps})
+  };
+ }
  if(env.C_SUITE_OPENROUTER_FREE_ONLY!=='1')return router;
  return {
   models:async options=>(await router.models(options)).filter(isFree),

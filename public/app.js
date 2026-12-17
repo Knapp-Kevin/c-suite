@@ -229,7 +229,7 @@ function controls(){
  const eligible=state.models.some(m=>m.id===$('model').value&&(m.free||(state.allowPaid&&$('paid').checked)));
  const enabled=!!state.org&&!state.persistenceFailed&&!state.busy&&routeReadiness()&&(!needsConsent()||$('providerConsent').checked)&&state.org.name===$('org').value.trim()&&state.org.context===$('context').value.trim();
  $('send').disabled=!enabled;
- for(const id of ['apply','reset','refresh','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace','routeOfficer','routeProvider','routeModel','loadRouteModels','saveRoute','clearRoute','saveInferenceProfile','validateInferenceProfile','forgetInferenceProfile','providerConsent','evidenceMode','primerMode','brokerMode','refreshEvidence','clearReassessment','artifactType','artifactStatus','artifactSearch','clearArtifactFilters'])$(id).disabled=state.busy;
+ for(const id of ['apply','reset','refresh','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace','routeOfficer','routeProvider','routeModel','routeSearch','loadRouteModels','saveRoute','clearRoute','saveInferenceProfile','validateInferenceProfile','forgetInferenceProfile','providerConsent','evidenceMode','primerMode','brokerMode','refreshEvidence','clearReassessment','artifactType','artifactStatus','artifactSearch','clearArtifactFilters'])$(id).disabled=state.busy;
  $('paid').disabled=state.busy||!state.allowPaid;
  $('model').disabled=state.busy||!state.models.length;
  document.querySelectorAll('.officer,#inviteList input,#preferences select,#skillChoice').forEach(e=>e.disabled=state.busy);
@@ -341,7 +341,7 @@ function filterRoutes(){
  const matches=state.routeModels.filter(m=>modelLabel(m.id).toLowerCase().includes(query));
  select.replaceChildren();
  for(const m of matches){
-  const o=el('option',modelLabel(m.id)+(m.free?' · free':' · paid / configured rate'));
+  const o=el('option',modelLabel(m.id)+(m.free?' · free':' · USD '+(Number(m.pricing.prompt)*1e6).toPrecision(4)+' / '+(Number(m.pricing.completion)*1e6).toPrecision(4)+' per M input/output tokens'));
   o.value=m.id;select.append(o);
  }
  if(matches.some(m=>m.id===old))select.value=old;

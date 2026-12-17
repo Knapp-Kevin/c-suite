@@ -12,10 +12,11 @@ export function openRouter(key,fetcher=fetch){
  }
  return {
   async models({signal}={}){const r=await req('/models',{},signal);if(!Array.isArray(r?.data))throw new BoardError('Model catalog unavailable',502);return r.data},
-  async complete({model,messages,maxTokens,freeOnly,signal}){
+  async complete({model,messages,maxTokens,freeOnly,signal,maxPrice}){
    if(typeof freeOnly!=='boolean'||typeof model!=='string'||!model.trim()||!Number.isSafeInteger(maxTokens)||maxTokens<1||!Array.isArray(messages)||messages.some(m=>!m||!['system','user','assistant'].includes(m.role)||typeof m.content!=='string'))throw new BoardError('Invalid inference request',400);
    if(freeOnly&&model!=='openrouter/free'&&!model.endsWith(':free'))throw new BoardError('Free-only inference requires a free model ID',403);
    const provider={data_collection:'deny',allow_fallbacks:false,require_parameters:true};if(freeOnly)provider.max_price={prompt:0,completion:0,request:0,image:0};
+   else if(maxPrice!==undefined)provider.max_price={prompt:maxPrice.prompt,completion:maxPrice.completion,request:0,image:0};
    const r=await req('/chat/completions',{method:'POST',body:JSON.stringify({model,messages,max_completion_tokens:maxTokens,stream:false,provider,plugins:[{id:'web',enabled:false},{id:'response-healing',enabled:false}],transforms:[]})},signal);
    const c=r?.choices?.[0];
    if(r?.error||!Array.isArray(r?.choices)||r.choices.length!==1||!c||(c.message?.role!==undefined&&c.message.role!=='assistant')||(c.message?.tool_calls!=null&&(!Array.isArray(c.message.tool_calls)||c.message.tool_calls.length!==0))||c.message?.function_call!=null||c.message?.refusal||typeof c.message?.content!=='string'||!c.message.content.trim())throw new BoardError('No usable advisory response',502);

@@ -46,11 +46,29 @@ def journey(browser, origin, log, width, height):
         q('#send').click()
 
     before = log.read_text()
+    # W2 projection shares the same roster, draft, and meeting state.
+    expect(q('.officer')).to_have_count(9)
+    q('#prompt').fill('Retain this fictional draft')
+    q('#presentationConference').focus()
+    page.keyboard.press('Enter')
+    expect(q('#presentationConference')).to_be_focused()
+    expect(q('#view-consult')).to_have_attribute('data-presentation', 'conference')
+    expect(q('#prompt')).to_have_value('Retain this fictional draft')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert q('.officer img').evaluate_all('(images) => images.length === 9 && images.every(i => i.complete && i.naturalWidth > 0)')
+    q('#presentationWorkspace').click()
+    assert log.read_text() == before
     submit('HOLD_FOR_CANCEL')
     expect(q('#stopMeeting')).to_be_enabled()
     deadline = time.monotonic() + 5
     while log.read_text() == before and time.monotonic() < deadline:
         page.wait_for_timeout(25)
+    expect(q('.officer[data-active-speaker="true"]')).to_have_count(1)
+    expect(q('.officer[data-active-speaker="true"]')).to_contain_text('Alex')
+    q('#presentationConference').click()
+    expect(q('.officer[data-active-speaker="true"]')).to_contain_text('Alex')
+    expect(q('#stopMeeting')).to_be_enabled()
+    assert log.read_text() == before + 'call\n'
     q('#stopMeeting').click()
     expect(q('#status')).to_have_text('Meeting cancelled')
     assert log.read_text() == before + 'call\nabort\n'
@@ -61,6 +79,9 @@ def journey(browser, origin, log, width, height):
     q('#nav-artifacts').click()
     expect(q('#artifactList')).to_contain_text('Review the harbor forecast.')
     q('#nav-consult').click()
+    expect(q('#view-consult')).to_have_attribute('data-presentation', 'conference')
+    expect(q('#messages')).to_contain_text('Synthetic executive answer')
+    q('#presentationWorkspace').click()
     q("#includeKnowledge").check()
     q('#artifactMode').uncheck()
 

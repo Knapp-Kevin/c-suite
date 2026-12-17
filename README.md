@@ -40,8 +40,8 @@ With Node.js 22.13 or newer installed, extract the whole repository ZIP and doub
 
 Open [the local boardroom](http://127.0.0.1:4173). In Organization, enter a fictional name and choose **Start unsaved session**. Begin with **Direct conversation**.
 
-- **OpenRouter** — In Runtime settings, choose an eligible free model with sufficient context. This launcher restricts OpenRouter to free routes even when Claude is enabled.
-- **Model selection** · For a specific OpenRouter model, select the executive and OpenRouter, load models, filter by ID and assign the exact result. `openrouter/free` routes automatically. The Windows launcher limits OpenRouter to free options.
+- **OpenRouter** — In Runtime settings, choose an eligible free model with sufficient context. Press Enter at the launcher rate prompt for free-only use, including when Claude is enabled. To enable paid OpenRouter models, explicitly enter the maximum input and output USD per million tokens (for example, `2 10`), then enable paid inference in Runtime settings. Use a credit-limited OpenRouter key to cap overall spending.
+- **Model selection** · For a specific OpenRouter model, select the executive and OpenRouter, load models, filter by ID and assign the exact result. `openrouter/free` routes automatically. The Windows launcher lists only free models and paid models within your explicitly configured rate ceilings.
 - **Claude** — In Runtime settings, enable **Allow paid inference**, select Alex and **Claude (Anthropic)**, load the models, choose an available **Haiku**, **Sonnet** or **Opus** model, then choose **Assign to executive**. Return to Consult, select Alex and explicitly permit sharing for this turn before sending. Anthropic API usage can incur charges. Existing saved assignments may need revalidation. Without an OpenRouter default, assign every potential participant before a group consultation.
 
 Check the selected provider before sending. The question, organization context, persona and selected methods go to that provider. No consultation starts automatically. Keep the extracted directory if you save workspaces. Back up the database before switching versions.
