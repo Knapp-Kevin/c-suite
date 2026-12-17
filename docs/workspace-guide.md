@@ -172,3 +172,8 @@ Choose a specific OpenRouter ID to avoid automatic selection by `openrouter/free
 Use **Allow paid inference** for Claude and confirm sharing for each assigned turn.
 Haiku estimates use the higher long-context rates. Actual charges can vary.
 Save assignments explicitly to retain them in this browser and validate them after restarting.
+
+
+## Hypothetical cash-flow scenarios
+
+Open Artifacts in a saved organization. Expand Create a hypothetical scenario, enter a start month, horizon, dollar amounts, explicit assumption basis, and optional adverse receipt/payment changes. Save a primary run and an alternative. Choose both saved records and View selected scenarios. Comparable calendar horizons show the difference in closing cash and a monthly table; negative cash and first negative month are explicit. Export displayed scenarios to JSON. These are deterministic hypothetical records, not approved decisions or actual business results. Existing retrospective records are displayed with source and context validity; entry of actual outcomes is separately qualified. Scenario creation and display make no inference calls.
