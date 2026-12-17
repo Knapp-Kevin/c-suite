@@ -238,3 +238,11 @@ Actual Chromium at 1280×900 and 390×844: prepared a challenge containing the t
 - [Renderer and identity probe](renderer-admission.md): exact pinned standalone Verdant WebGL2 source, nine original verified portrait identities, synthetic geometry and context-loss portrait fallback. Desktop software p95 50.0 ms default, 33.4 ms reduced; target 33.3 ms remains unqualified. Mobile software p95 16.8 ms. No dependency adoption, rig production, or hardware guarantee.
 
 Verified ten open issues (#1, #2, #7, #12–#18), no PRs; ratchet 10. No issue closure, live inference, audio provider spend, Actions, or release. Overall qualification still blocked by retained reader/editorial/asset, actual assistive technology and operational obligations.
+
+## Renderer idle lifecycle and portable desktop source, 2026-12-17
+
+- [Implementation 8902522](https://github.com/Knapp-Kevin/c-suite/commit/8902522b71e293326645abebed778a20083f28e4), exact tree `a5e1f02b5700a96659f7522a60440f7b35ed42c2`; every changed remote blob and every retained blob matched expected Git identities (362 blobs).
+- Native Node 24.24.0: 9/9 focused tests PASS (4 renderer scheduler, 4 launcher profile, 1 Git archive fixture); Python renderer harness compilation and changed JavaScript syntax PASS. The tested sources were an exact scoped materialization rather than a whole executable checkout; integrated qualification was not rerun.
+- [Renderer](renderer-admission.md): event-driven invalidation, no idle draw loop, loss/failure cancellation. Expanded browser assertions not run because Chromium executable is missing. No new p95, viewport or GPU disposition.
+- [Portable source](desktop-portable.md): explicit persistent profile with actual SQLite fixture; committed-source ZIP/checksum receipt fixture; Windows launcher exit-code propagation. No full repository package, actual Windows or signed installer/update qualification.
+- Ten open issues (#1, #2, #7, #12–#18), zero open PRs at pre-change inventory; no closure or opening in this increment. Ratchet ceiling 10. No live provider calls, charges, Actions or release. Actual assistive technology, reader/editorial/asset Gold, sequential acceptance and operational obligations remain unchanged.

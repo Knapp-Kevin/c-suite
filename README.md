@@ -36,7 +36,7 @@ Good business decisions need more than one opinion. A founder deciding where to 
 
 ### Windows quick start with API keys
 
-With Node.js 22.13 or newer installed, extract the whole repository ZIP and double-click [Start-C-Suite.cmd](Start-C-Suite.cmd). From a terminal on other systems run `node tools/start-api.mjs`. Enter an OpenRouter key, an Anthropic key, or both. Press Enter to skip either prompt. Input is hidden. This launcher ignores .env, uses the default local workspace database, and keeps keys in process memory. Close the terminal to stop the server.
+With Node.js 22.13 or newer installed, extract the whole repository ZIP and double-click [Start-C-Suite.cmd](Start-C-Suite.cmd). From a terminal on other systems run `node tools/start-api.mjs`. Enter an OpenRouter key, an Anthropic key, or both. Press Enter to skip either prompt. Input is hidden. This launcher ignores .env, uses the source-local workspace database by default, and keeps keys in process memory. An explicit existing local profile directory can preserve records between extracted releases; see the [portable source and profile guide](docs/qualification/desktop-portable.md). Close the terminal to stop the server.
 
 Open [the local boardroom](http://127.0.0.1:4173). In Organization, enter a fictional name and choose **Start unsaved session**. Begin with **Direct conversation**.
 
