@@ -294,7 +294,7 @@ for(const id of ['artifactType','artifactStatus'])$(id).onchange=readArtifactFil
 $('artifactSearch').oninput=readArtifactFilters;
 $('clearArtifactFilters').onclick=()=>{resetArtifactFilters();renderArtifacts()};
 function controls(){
- voiceControls();conferenceStopControls();scenarioControls();peoplePlanControls();
+ voiceControls();conferenceStopControls();scenarioControls();capacityControls();peoplePlanControls();
  updateEditSummary();
  $('recoverMeeting').hidden=!state.recovery;$('recoverMeeting').disabled=state.busy||!state.recovery;
  $('stopMeeting').disabled=!meetingInFlight||stopRequested||(!activeAbort&&!activeTurnId);
@@ -314,12 +314,73 @@ function controls(){
  $('openWorkspace').disabled=state.busy||!$('savedWorkspaces').value;
  document.querySelectorAll('.decision-action').forEach(e=>e.disabled=state.busy);
 }
+// Temporary role-level capacity estimates. Integer hundredths of hours; missing != zero.
+const capacityFields=['capacityRole','capacityDemand','capacityCurrent','capacityProposed','capacityBasis'];
+let capacityRows=[];
+function parseCapacityHours(value){
+ if(typeof value!=='string')throw Error('Hours must be text.');
+ const raw=value.trim();if(!raw)return null;
+ if(!/^\d{1,6}(?:\.\d{1,2})?$/.test(raw))throw Error('Enter nonnegative weekly hours with at most two decimal places, or leave empty.');
+ const [whole,fraction='']=raw.split('.'),n=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+ if(n>10000000)throw Error('Weekly hours must not exceed 100,000 per role.');
+ return n;
+}
+function roleCapacityEstimate(input){
+ const role=input.role.trim(),basis=input.basis.trim();
+ if(!role||role.length>80||!basis||basis.length>120)throw Error('Enter a role and a non-private estimate basis.');
+ const demand=parseCapacityHours(input.demand),current=parseCapacityHours(input.current),proposed=parseCapacityHours(input.proposed);
+ const gap=available=>demand===null||available===null?null:Math.max(0,demand-available);
+ return {role,basis,demand,current,proposed,currentShortfall:gap(current),proposedShortfall:gap(proposed)};
+}
+function capacitySummary(rows){
+ const sum=key=>({known:rows.filter(r=>r[key]!==null).length,hundredths:rows.reduce((n,r)=>n+(r[key]??0),0)});
+ return {roles:rows.length,currentShortfall:sum('currentShortfall'),proposedShortfall:sum('proposedShortfall')};
+}
+const capacityHours=n=>n===null?'Unknown':(n/100).toFixed(2)+' h/week';
+function capacityContextCurrent(){return !!state.org&&state.org.name===$('org').value.trim()&&state.org.context===$('context').value.trim()}
+function capacityInputDraft(){return capacityFields.some(id=>$(id).value.trim())}
+function capacityDraft(){return capacityRows.length>0||capacityInputDraft()}
+function capacityControls(){
+ const unavailable=state.busy||meetingInFlight||!capacityContextCurrent();
+ for(const id of capacityFields)$(id).disabled=unavailable;
+ $('capacityAdd').disabled=unavailable||capacityRows.length>=8;
+ $('capacityClear').disabled=unavailable||!capacityDraft();
+ $('capacityInclude').disabled=unavailable||!capacityRows.length||capacityInputDraft()||$('peoplePlanType').value!=='capacity';
+ if($('capacityInclude').disabled)$('capacityInclude').checked=false;
+ if(!capacityContextCurrent())$('capacityStatus').textContent='Apply or save the organization context before using the worksheet.';
+ else if(!capacityRows.length)$('capacityStatus').textContent='No role estimates added.';
+ else{
+  const s=capacitySummary(capacityRows),label=x=>capacityHours(x.known?x.hundredths:null)+' ('+x.known+'/'+s.roles+' roles known; '+(x.known===s.roles?'complete':'partial')+')';
+  $('capacityStatus').textContent='Known current shortfall: '+label(s.currentShortfall)+'. Alternative: '+label(s.proposedShortfall)+'. Surplus in one role is not assumed transferable.';
+ }
+}
+function renderCapacity(){
+ const list=$('capacityResults');list.replaceChildren();
+ for(const [index,r] of capacityRows.entries()){
+  const section=el('div');section.append(el('strong',r.role),el('p','Assumption: '+r.basis),el('p','Required: '+capacityHours(r.demand)+' · Current: '+capacityHours(r.current)+' · Alternative: '+capacityHours(r.proposed)),el('p','Current shortfall: '+capacityHours(r.currentShortfall)+' · Alternative shortfall: '+capacityHours(r.proposedShortfall)));
+  const remove=el('button','Remove '+r.role,'secondary decision-action');remove.type='button';remove.onclick=()=>{if(state.busy||!capacityContextCurrent()||capacityRows[index]!==r)return;capacityRows.splice(index,1);$('capacityInclude').checked=false;renderCapacity();controls();$('capacityRole').focus?.()};section.append(remove);list.append(section);
+ }
+ capacityControls();
+}
+function clearCapacity(){
+ capacityRows=[];for(const id of capacityFields)$(id).value='';$('capacityInclude').checked=false;renderCapacity();
+}
+for(const id of capacityFields)$(id).oninput=()=>{$('capacityInclude').checked=false;capacityControls();peoplePlanControls()};
+$('capacityAdd').onclick=()=>{
+ if(state.busy||!capacityContextCurrent()||capacityRows.length>=8)return;
+ try{
+  const r=roleCapacityEstimate({role:$('capacityRole').value,basis:$('capacityBasis').value,demand:$('capacityDemand').value,current:$('capacityCurrent').value,proposed:$('capacityProposed').value});
+  if(capacityRows.some(x=>x.role.toLowerCase()===r.role.toLowerCase()))throw Error('Role already listed. Remove it before replacing the estimate.');
+  capacityRows.push(r);for(const id of capacityFields)$(id).value='';$('capacityInclude').checked=false;renderCapacity();controls();$('capacityRole').focus?.();
+ }catch(e){$('capacityStatus').textContent=e.message}
+};
+$('capacityClear').onclick=()=>{if(state.busy||!capacityContextCurrent()||!capacityDraft()||!confirm('Clear the temporary role capacity worksheet?'))return;clearCapacity();controls();$('capacityRole').focus?.()};
 // Organization-level planning only. Fixed templates never solicit private profiles.
 const peoplePlanTemplates=Object.freeze({
  role:'Create a proposed role charter for the organization. Establish the recurring work and required outcomes first, distinguish unclear ownership from actual capacity gaps, define responsibility, essential job-related skills, evidence requirements, dependencies and success measures.',
  interview:'Prepare a structured job-related interview guide for a role the principal defines. Ask for missing role requirements if necessary. Provide consistent questions and accessible work examples, observable evidence expectations and clarifying follow-ups for human review. Do not evaluate or score a person.',
  capacity:'Map the organization-level work and capability gaps against the stated mission. Distinguish workload, unclear ownership, process bottlenecks, actual capability requirements and unknown evidence. Compare process redesign, learning and additional capacity as role-level options.',
- development:'Propose a team-level development plan tied to organization outcomes and role requirements. Identify learning objectives, practice opportunities, resources, sequencing, and evidence of development. Do not infer individual preferences, rank people or identify individuals for succession.'
+ development:'Propose a team-level development plan tied to organization outcomes and role requirements. Use the Learning Evidence Progression method: identify prerequisite-aware learning objectives, workload assumptions, verifiable resources, independent work-sample checkpoints with explicit pass criteria, and compress/shift/rescope recovery rules. Mark missing or unverified inputs; do not infer individual readiness. Do not infer individual preferences, rank people or identify individuals for succession.'
 });
 function peoplePlanBlock(){
  if(state.busy||meetingInFlight)return 'Wait until the active operation finishes.';
@@ -329,6 +390,7 @@ function peoplePlanBlock(){
  if(!agent('morgan'))return 'Morgan is not available in this runtime.';
  if(state.history.length||state.meetingId||state.reassessment||$('prompt').value.trim())return 'Export any needed work and start a new meeting before preparing this consultation.';
  if(!Object.hasOwn(peoplePlanTemplates,$('peoplePlanType').value))return 'Select a work product.';
+ if($('peoplePlanType').value==='development'&&!agent('morgan').crossoverSkills?.some(s=>s.id==='learning-evidence-progression'))return 'The pinned learning method is unavailable.';
  return '';
 }
 function peoplePlanControls(){
@@ -337,12 +399,16 @@ function peoplePlanControls(){
  $('preparePeoplePlan').disabled=!!reason;
  $('peoplePlanStatus').textContent=reason||'Ready to prepare an unsent consultation.';
 }
-$('peoplePlanType').onchange=peoplePlanControls;
+$('peoplePlanType').onchange=()=>{$('capacityInclude').checked=false;capacityControls();peoplePlanControls()};
 $('preparePeoplePlan').onclick=()=>{
  const reason=peoplePlanBlock();if(reason){peoplePlanControls();return;}
- const draft=peoplePlanTemplates[$('peoplePlanType').value]+' Use only organization-level facts and role requirements; do not assess, rank, or make employment recommendations about individuals. Do not request personal profiles, raw assessment answers, scores or private records. Distinguish known facts, unknowns and proposed options. Return an advisory document draft, not a decision or approval, and identify any missing role-level evidence.';
+ let draft=peoplePlanTemplates[$('peoplePlanType').value]+' Use only organization-level facts and role requirements; do not assess, rank, or make employment recommendations about individuals. Do not request personal profiles, raw assessment answers, scores or private records. Distinguish known facts, unknowns and proposed options. Return an advisory document draft, not a decision or approval, and identify any missing role-level evidence.';
+ if($('peoplePlanType').value==='capacity'&&$('capacityInclude').checked&&!$('capacityInclude').disabled&&capacityRows.length&&!capacityInputDraft()){
+  draft+='\nHypothetical role-level estimates, hours represented as integer hundredths; null means unknown. Do not treat as measured staffing data or offset distinct roles automatically.\n'+JSON.stringify({rows:capacityRows,summary:capacitySummary(capacityRows)});
+  $('capacityInclude').checked=false;
+ }
  // Never clear a conversation, switch organization, persist data or call inference.
- $('mode').value='direct';delete state.skillChoice.morgan;selectOfficer('morgan');
+ $('mode').value='direct';delete state.skillChoice.morgan;if($('peoplePlanType').value==='development')state.skillChoice.morgan='learning-evidence-progression';selectOfficer('morgan');
  $('artifactMode').checked=true;$('includeKnowledge').checked=false;$('brokerMode').checked=false;$('providerConsent').checked=false;
  $('prompt').value=draft;showView('consult');$('prompt').focus?.();controls();
 };
@@ -477,7 +543,7 @@ $('clearRoute').onclick=()=>{if(state.busy)return;delete state.officerInference[
 $('providerConsent').onchange=controls;$('includeKnowledge').onchange=controls;$('evidenceMode').onchange=controls;
 function renderModels(){const old=$('model').value;$('model').replaceChildren();const filtered=state.models.filter(m=>m.free||(state.allowPaid&&$('paid').checked));for(const m of filtered){const price=m.free?' · free':' · USD '+(Number(m.pricing.prompt)*1e6).toFixed(2)+' / '+(Number(m.pricing.completion)*1e6).toFixed(2)+' per M input/output tokens';const o=el('option',modelLabel(m.id)+' · '+Math.round(m.context_length/1000)+'k context'+price);o.value=m.id;$('model').append(o)}if(filtered.some(m=>m.id===old))$('model').value=old;controls()}
 async function refresh(){if(state.busy)return;state.busy=true;controls();try{const d=await api('/api/models');state.models=d.models;renderModels();if(!state.models.length)error('No eligible models returned.')}catch(e){error(e.message);state.models=[];renderModels()}finally{state.busy=false;controls()}}
-function clear(){disableVoice();clearScenario();state.followUps=[];followTarget=null;
+function clear(){disableVoice();clearScenario();clearCapacity();state.followUps=[];followTarget=null;
  for(const id of ['followDecision','followBody','followList','followHistory','followSummary','followError'])$(id).replaceChildren();
  $('followNote').value='';$('followDue').value='';state.artifactEdits.clear();clearRecovery();clearReassessment();resetArtifactFilters();$('artifactCount').textContent='0 of 0 artifacts · no artifacts yet';$('providerConsent').checked=false;state.deletionPreview=null;$('deletionPreview').replaceChildren();$('deletionConfirmation').value='';state.meetingId=null;state.turn=0;state.persistenceFailed=false;state.history=[];state.receipts=[];state.artifacts=[];state.decisionEvents=[];state.supersessions=[];state.knowledge=[];state.evidenceRequirements=[];$('evidenceList').replaceChildren();$('prompt').value='';$('includeKnowledge').checked=false;$('brokerMode').checked=false;$('knowledgeTitle').value='';$('knowledgeBody').value='';$('knowledgeList').replaceChildren();$('meetingArchive').replaceChildren();$('archiveView').replaceChildren();$('artifactList').replaceChildren();$('messages').replaceChildren();error()}
 // Fixed chart geometry and text-only DOM construction. Never interpret model HTML or code.
@@ -605,7 +671,7 @@ function renderArtifacts(){
  if(!filtered.length)$('artifactCount').textContent+=state.artifacts.length?' · no matching records':' · no artifacts yet';
  controls();
 }
-function resetAfterSourceChange(){disableVoice();scenarioInvalidate();clearRecovery();state.meetingId=null;state.turn=0;state.persistenceFailed=false;state.history=[];state.receipts=[];clearReassessment();$('messages').replaceChildren();$('prompt').value='';$('providerConsent').checked=false}
+function resetAfterSourceChange(){disableVoice();scenarioInvalidate();$('capacityInclude').checked=false;clearRecovery();state.meetingId=null;state.turn=0;state.persistenceFailed=false;state.history=[];state.receipts=[];clearReassessment();$('messages').replaceChildren();$('prompt').value='';$('providerConsent').checked=false}
 function renderKnowledge(){
  const list=$('knowledgeList');list.replaceChildren();const orgId=state.workspace?.id,contextRevision=state.workspace?.revision;
  for(const k of state.knowledge){
@@ -747,7 +813,7 @@ function workspaceFocus(){
 }
 async function workspaceOperation(fn){if(state.busy)return;const restoreFocus=workspaceFocus();state.busy=true;error();controls();try{await fn()}catch(e){error(e.message)}finally{state.busy=false;controls();restoreFocus()}}
 function enterWorkspace(result){clear();state.followUps=result.followUps??[];state.preferences={};state.skillChoice={};const o=result.organization;state.workspace={id:o.id,revision:o.revision};state.org={name:o.name,context:o.context};$('org').value=o.name;$('context').value=o.context;$('roomName').textContent=o.name+' workspace';$('workspaceStatus').textContent='Saved workspace · meeting turns and artifacts are stored locally';state.artifacts=result.artifacts;state.decisionEvents=result.decisions;state.supersessions=result.supersessions??[];state.knowledge=result.knowledge??[];state.evidenceRequirements=result.evidenceRequirements??[];renderArtifacts();renderKnowledge();renderEvidence();updateMode();showView('consult')}
-function canSwitch(){return !state.history.length&&!state.artifacts.length&&!$('prompt').value.trim()&&!$('knowledgeTitle').value.trim()&&!$('knowledgeBody').value.trim()&&!scenarioDraft()||confirm('Clear the current conversation, unsent question, unfinished source and scenario input, unsaved artifact revisions and session drafts? Export or copy anything needed first.')}
+function canSwitch(){return !state.history.length&&!state.artifacts.length&&!$('prompt').value.trim()&&!$('knowledgeTitle').value.trim()&&!$('knowledgeBody').value.trim()&&!scenarioDraft()&&!capacityDraft()||confirm('Clear the current conversation, unsent question, unfinished source, scenario and role capacity input, unsaved artifact revisions and session drafts? Export or copy anything needed first.')}
 async function listWorkspaces(){const r=await workspaceCommand({action:'list'}),s=$('savedWorkspaces');s.replaceChildren();const empty=el('option','Select saved workspace');empty.value='';s.append(empty);for(const o of r.organizations){const opt=el('option',o.name+' · '+o.id.slice(0,8));opt.value=o.id;s.append(opt)}s.value=state.workspace?.id??''}
 $('previewDeletion').onclick=()=>{if(!state.workspace)return;return workspaceOperation(async()=>{state.deletionPreview=null;$('deletionConfirmation').value='';const r=await workspaceCommand({action:'deletionPreview',organizationId:state.workspace.id});state.deletionPreview=r;const view=$('deletionPreview');view.replaceChildren();view.append(el('strong',r.organization.name+' · '+r.organization.id),el('p',Object.entries(r.counts).map(([k,v])=>k.replaceAll('_',' ')+': '+v).join('; ')));view.append(el('p','Type the exact organization ID to confirm. This removes saved data from the active database, not existing backups or exports.'))})};
 $('deletionConfirmation').onchange=controls;$('deletionConfirmation').oninput=controls;

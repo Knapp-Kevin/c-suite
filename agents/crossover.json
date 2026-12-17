@@ -187,6 +187,12 @@
         "version": "1.2.0",
         "sourceTree": "28dfce26c49fb81cdae743f1abb6513ec419a6a1",
         "reason": "Understand operational technology boundaries"
+      },
+      {
+        "id": "learning-evidence-progression",
+        "version": "1.1.0",
+        "sourceTree": "d9d9e22a4f363f833ef841d1789fb72871c347da",
+        "reason": "Plan evidence-backed role-level learning and voluntary development without individual staffing assessment"
       }
     ],
     "daniel": [

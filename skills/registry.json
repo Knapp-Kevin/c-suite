@@ -491,6 +491,38 @@
           "gitBlobSha1": "eb04bdb468ca597ae5f987424fb01629a737fc73"
         }
       ]
+    },
+    {
+      "id": "learning-evidence-progression",
+      "version": "1.1.0",
+      "sourceRepository": "Knapp-Kevin/skillz",
+      "sourceTree": "d9d9e22a4f363f833ef841d1789fb72871c347da",
+      "sourceRef": "https://api.github.com/repos/Knapp-Kevin/skillz/git/trees/d9d9e22a4f363f833ef841d1789fb72871c347da",
+      "license": "MIT",
+      "path": "skills/packages/learning-evidence-progression/1.1.0",
+      "entrypoints": [
+        "SKILL.md",
+        "examples/acceptance.md"
+      ],
+      "capabilities": [
+        "Voluntary learning and role-level team development planning; prerequisite-aware work samples, bounded scheduling, observable checkpoints, explicit rescope; supplied-evidence advisory only"
+      ],
+      "executable": false,
+      "qualification": "Exact three-file package source reviewed and retained; C-Suite loader and synthetic transport qualification, upstream current verification needs-re-review, live behavior NOT_RUN; no tools or persistence",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "023abdb34298b27580d1d303084aca942050585e"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "9cae0b2c8f71c4a604428addeef39307c0f5e9f8"
+        },
+        {
+          "path": "examples/acceptance.md",
+          "gitBlobSha1": "15b116ec558d7044e459a7dc172f86a62a592e0a"
+        }
+      ]
     }
   ]
 }
