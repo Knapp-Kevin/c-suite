@@ -81,6 +81,28 @@ for(const [title,context,lead,peer,left,right,need,fact,proposal] of cases){
   db.decide(org.id,proposed.artifactId,2,'principal-approved');
   assert.equal(db.decisionHistory(org.id,proposed.artifactId).versions[0].document.body,proposal);
   const independent=body=>({...draft,body,artifactId:randomUUID(),revision:1,status:'draft',officerId:peer});
+  // A separate meeting can use the approved principal revision with explicit knowledge sharing.
+  const packet=db.retrieve(org.id,1,title);
+  const carried=packet.records.find(x=>x.sourceId===proposed.artifactId);
+  assert.equal(carried.body,proposal+' with review');
+  assert.equal(carried.revision,3);
+  assert.equal(carried.evidenceStatus,'historical-principal-decision-not-verified-fact');
+  assert.deepEqual(db.retrieve(other.id,1,title).records,[]);
+  const follow=db.meetingContext(org.id,1,null,0);
+  assert.deepEqual(follow.history,[]);
+  let followPrompt;
+  const review=await runMeeting({...input,mode:'direct',agentId:peer},{library,models:[model],knowledge:packet,
+   complete:async ({messages})=>{followPrompt=JSON.parse(messages[1].content);return reply('Review the approved alternative')}});
+  assert.deepEqual(review.errors,[]);
+  assert.deepEqual(followPrompt.history,[]);
+  assert.ok(followPrompt.retrievedKnowledge.some(x=>x.sourceId===proposed.artifactId&&x.body===carried.body));
+  const later=db.meetingContext(org.id,1,proposed.meetingId,1);
+  const [inherited]=db.save(org.id,1,[independent('Same meeting follow-up')],officers,[],
+   {context:later,message:title,result:review});
+  const [dependent,pending]=db.save(org.id,1,[independent('Dependent plan'),independent('Await review')],
+   officers,packet.records,{context:follow,message:title,result:review});
+  db.decide(org.id,dependent.artifactId,1,'principal-approved');
+  assert.ok(db.retrieve(org.id,1,title).records.some(x=>x.sourceId===dependent.artifactId));
   const [prior,declined]=db.save(org.id,1,[independent(right),independent(left)],officers);
   db.decide(org.id,declined.artifactId,1,'rejected');
   assert.throws(()=>db.decide(org.id,declined.artifactId,2,'principal-approved'),/eligible/);
@@ -89,6 +111,15 @@ for(const [title,context,lead,peer,left,right,need,fact,proposal] of cases){
   db.disposeEvidence(org.id,request.id,2,1,'reopened','Source needs another review',[]);
   db.close();
   db=new WorkspaceStore(path);
+  const available=db.retrieve(org.id,1,title).records.map(x=>x.sourceId);
+  assert.ok(available.includes(prior.artifactId));
+  assert.ok(!available.includes(proposed.artifactId),'reopened evidence returned to new meeting');
+  assert.ok(!available.includes(dependent.artifactId),'indirect dependency returned to new meeting');
+  assert.throws(()=>db.meetingContext(org.id,1,follow.meetingId,1),/changed/);
+  assert.throws(()=>db.meetingContext(org.id,1,proposed.meetingId,2),/evidence changed/);
+  assert.throws(()=>db.decide(org.id,inherited.artifactId,1,'principal-approved'),/stale/);
+  assert.throws(()=>db.decide(org.id,pending.artifactId,1,'principal-approved'),/stale/);
+  assert.equal(db.meetingHistory(org.id,follow.meetingId).turns.length,1);
   assert.throws(replace,e=>e.status===409&&/stale/.test(e.message));
   const unchanged=db.open(org.id);
   assert.equal(unchanged.supersessions.length,0);
@@ -103,6 +134,11 @@ for(const [title,context,lead,peer,left,right,need,fact,proposal] of cases){
   assert.equal(restored.supersessions.length,1);
   assert.equal(restored.supersessions[0].replacementId,fresh.artifactId);
   assert.equal(restored.artifacts.find(x=>x.artifactId===prior.artifactId).status,'superseded');
+  const next=db.retrieve(org.id,1,title).records.filter(x=>x.kind==='decision');
+  assert.deepEqual(next.map(x=>x.sourceId),[fresh.artifactId]);
+  db.disposeEvidence(org.id,request.id,3,1,'accepted','Second review',[{kind:'document',sourceId:source.id,revision:1}]);
+  assert.ok(!db.retrieve(org.id,1,title).records.some(x=>x.sourceId===proposed.artifactId));
+  assert.equal(db.meetingHistory(org.id,proposed.meetingId).turns.length,2);
   assert.deepEqual(db.open(other.id).artifacts,[]);
  });
 }

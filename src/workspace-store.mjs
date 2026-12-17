@@ -104,14 +104,14 @@ export class WorkspaceStore{
    if(--budget.remaining<0||!ref||!uuid.test(ref.sourceId??'')||!Number.isSafeInteger(ref.revision))return false;
    if(ref.kind==='document')return this.db.prepare('SELECT revision FROM knowledge_documents WHERE org_id=? AND id=? AND active=1').get(orgId,ref.sourceId)?.revision===ref.revision;
    if(ref.kind!=='decision'||ancestors.has(ref.sourceId))return false;
-   const row=this.db.prepare("SELECT revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id)").get(orgId,ref.sourceId);
-   return !!row&&row.revision===ref.revision&&row.context_revision!==null&&this.refsCurrent(orgId,JSON.parse(row.source_refs),new Set([...ancestors,ref.sourceId]),depth+1,budget);
+   const row=this.db.prepare("SELECT revision,context_revision,source_refs,meeting_id,turn_ordinal FROM artifacts WHERE org_id=? AND id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id)").get(orgId,ref.sourceId);
+   return !!row&&row.revision===ref.revision&&row.context_revision!==null&&this.turnEvidenceCurrent(orgId,row.meeting_id,row.turn_ordinal)&&this.refsCurrent(orgId,JSON.parse(row.source_refs),new Set([...ancestors,ref.sourceId]),depth+1,budget);
   });
  }
  retrieve(orgId,revision,query,options){
   const o=this.assertRevision(orgId,revision);query=str(query,8000);
   const docs=this.db.prepare('SELECT id,title,body,revision FROM knowledge_documents WHERE org_id=? AND active=1 ORDER BY id').all(o.id).map(r=>({kind:'document',sourceId:r.id,title:r.title,body:r.body,revision:r.revision,evidenceStatus:'principal-supplied-unverified'}));
-  const decisions=this.db.prepare("SELECT id,payload,revision,context_revision,source_refs FROM artifacts WHERE org_id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id) ORDER BY id").all(o.id).filter(r=>r.context_revision!==null&&this.refsCurrent(o.id,JSON.parse(r.source_refs),new Set([r.id]))).map(r=>{const p=JSON.parse(r.payload);return {kind:'decision',sourceId:r.id,title:p.title,body:p.body,revision:r.revision,contextRevision:r.context_revision,historicalContext:r.context_revision!==o.revision,evidenceStatus:'historical-principal-decision-not-verified-fact'}});
+  const decisions=this.db.prepare("SELECT id,payload,revision,context_revision,source_refs,meeting_id,turn_ordinal FROM artifacts WHERE org_id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id) ORDER BY id").all(o.id).filter(r=>r.context_revision!==null&&this.turnEvidenceCurrent(o.id,r.meeting_id,r.turn_ordinal)&&this.refsCurrent(o.id,JSON.parse(r.source_refs),new Set([r.id]))).map(r=>{const p=JSON.parse(r.payload);return {kind:'decision',sourceId:r.id,title:p.title,body:p.body,revision:r.revision,contextRevision:r.context_revision,historicalContext:r.context_revision!==o.revision,evidenceStatus:'historical-principal-decision-not-verified-fact'}});
   return selectKnowledge([...docs,...decisions],query,options);
  }
  // The browser supplies a cursor, never authoritative prior messages.
@@ -123,6 +123,7 @@ export class WorkspaceStore{
   const row=this.db.prepare('SELECT * FROM meeting_sessions WHERE org_id=? AND id=?').get(o.id,meetingId);
   if(!row||row.turn_count!==expectedTurn||row.context_revision!==o.revision)bad('Meeting changed or missing; start a new meeting',409);
   const refs=JSON.parse(row.source_refs),history=JSON.parse(row.history);
+  if(!this.turnEvidenceCurrent(o.id,meetingId,expectedTurn))bad('Meeting evidence changed; start a new meeting',409);
   if(!this.refsCurrent(o.id,refs))bad('Meeting knowledge changed; start a new meeting',409);
   if(history.length>16)bad('Meeting context limit reached; start a new meeting',409);
   return {meetingId,expectedTurn,history,refs};
@@ -280,7 +281,22 @@ export class WorkspaceStore{
   const requirement={id:r.id,revision:r.revision,officerId:r.officerId,meetingId:r.meetingId,turnOrdinal:r.turnOrdinal,request:r.request,skillPin:r.skillPin,status:r.status,originContextRevision:r.contextRevision,contextRevision:o.revision,disposition:accepted?last.note:null,sourceRefs:refs};
   return {requirement,records};
  }
+ // Every later turn inherits prior advice. Compare disposition revisions directly
+ // so checking a decision never recursively rebuilds the evidence register.
+ turnEvidenceCurrent(orgId,meetingId,ordinal){
+  if(meetingId==null&&ordinal==null)return true;
+  if(!meetingId||!Number.isSafeInteger(ordinal)||ordinal<1)return false;
+  const check=this.db.prepare(`
+   SELECT count(*) AS turns, count(CASE WHEN json_type(t.payload,'$.reassessment')='object'
+     AND r.id IS NULL THEN 1 END) AS stale
+   FROM meeting_turns t LEFT JOIN evidence_requirements r
+     ON r.org_id=t.org_id AND r.id=json_extract(t.payload,'$.reassessment.id')
+     AND r.revision=json_extract(t.payload,'$.reassessment.revision')
+   WHERE t.org_id=? AND t.meeting_id=? AND t.ordinal<=?`).get(orgId,meetingId,ordinal);
+  return check.turns===ordinal&&check.stale===0;
+ }
  reassessmentCurrent(orgId,meetingId,ordinal){
+  if(!this.turnEvidenceCurrent(orgId,meetingId,ordinal))return false;
   if(!meetingId||!ordinal)return true;
   const row=this.db.prepare('SELECT payload FROM meeting_turns WHERE org_id=? AND meeting_id=? AND ordinal=?').get(orgId,meetingId,ordinal);
   if(!row)return false;const previous=JSON.parse(row.payload).reassessment;if(!previous)return true;
