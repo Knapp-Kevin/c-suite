@@ -210,6 +210,7 @@ export class WorkspaceStore{
   return this.tx(()=>{const o=this.org(orgId),get=this.db.prepare("SELECT * FROM artifacts WHERE org_id=? AND id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id)");
    const prior=get.get(o.id,priorId),replacement=get.get(o.id,replacementId);
    if(!prior||!replacement||prior.revision!==priorRevision||replacement.revision!==replacementRevision)bad('Decision missing, superseded or changed',409);
+   if(!this.reassessmentCurrent(o.id,replacement.meeting_id,replacement.turn_ordinal))bad('Replacement evidence requirement is stale; reassess before replacing',409);
    if(replacement.context_revision!==o.revision||!this.refsCurrent(o.id,JSON.parse(replacement.source_refs)))bad('Replacement context or knowledge is stale',409);
    this.db.prepare('INSERT INTO decision_supersessions VALUES(?,?,?,?,?,?)').run(o.id,priorId,replacementId,priorRevision,replacementRevision,new Date().toISOString());
    // A replacement cannot depend on the decision it has just invalidated.
