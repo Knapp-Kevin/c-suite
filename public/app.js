@@ -14,6 +14,7 @@ function voiceControls(){
  $('voiceEnable').disabled=!available||!state.org||!configured||!$('voiceConsent').checked||!!status?.enabled||!!status?.active||!!status?.fault||state.busy;
  $('voiceRate').disabled=!available||!configured;
  for(const p of voiceProfiles)p.select.disabled=!!status?.enabled||!!status?.active||state.busy;
+ $('voicePlayback').hidden=!status?.enabled&&!status?.active;
  $('voiceMute').disabled=!status?.enabled;$('voiceMute').setAttribute('aria-pressed',String(!!status?.muted));
  $('voiceMute').textContent=status?.muted?'Unmute':'Mute';
  $('voiceStop').disabled=!status?.active&&!status?.queued;
@@ -55,7 +56,7 @@ $('voiceEnable').onclick=()=>{
  const adapter=voiceModules.local.createLocalVoiceAdapter({synth:globalThis.speechSynthesis,Utterance:globalThis.SpeechSynthesisUtterance});
  // Server preview flag is the operator admission; consent is session-specific.
  voiceQueue=voiceModules.queue.createVoiceQueue({adapter,admission:{providerId:adapter.id,approved:true,dataHandling:'local-only',cost:'zero',remoteFallback:false},profiles,onStatus:voiceControls});
- voiceNotice='';voiceQueue.setRate(Number($('voiceRate').value)||1);voiceQueue.enable($('voiceConsent').checked===true);voiceControls();
+ voiceNotice='';voiceQueue.setRate(Number($('voiceRate').value)||1);if(voiceQueue.enable($('voiceConsent').checked===true)){$('voiceSetup').open=false;$('voiceSetup').querySelector?.('summary')?.focus()}voiceControls();
 };
 $('voiceRate').onchange=()=>voiceQueue?.setRate(Number($('voiceRate').value));
 $('voiceStop').onclick=()=>voiceQueue?.stop();

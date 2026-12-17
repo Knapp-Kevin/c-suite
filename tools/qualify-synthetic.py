@@ -299,6 +299,7 @@ def voice_journey(browser, origin, log, width, height):
     expect(q('#voiceStatus')).to_contain_text('Local voice failed')
     assert len(page.evaluate('fixtureSpeech.calls'))==2
     expect(q('#messages')).to_contain_text('Synthetic executive answer')
+    q('#voicePanel summary').click()
     q('#voiceLoad').click()
     expect(q('#voiceProfiles select')).to_have_count(9)
     q('#voiceConsent').check()
@@ -319,6 +320,7 @@ def voice_journey(browser, origin, log, width, height):
     expect(q('#send')).to_be_enabled()
     assert len(page.evaluate('fixtureSpeech.calls'))==4
     assert log.read_text()==before+'call\n'*6
+    q('#voicePanel summary').click()
     captures=os.getenv('C_SUITE_SYNTHETIC_CAPTURE_DIR')
     if captures:
         Path(captures).mkdir(parents=True,exist_ok=True)
