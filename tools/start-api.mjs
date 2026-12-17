@@ -1,0 +1,41 @@
+// Interactive source launcher. Never load .env or persist a provider credential.
+import {createInterface} from 'node:readline/promises';
+import {Writable} from 'node:stream';
+import {createServer} from 'node:net';
+
+const [major,minor]=process.versions.node.split('.').map(Number);
+if(major<22||(major===22&&minor<13))throw Error('Install Node.js 22.13 or newer.');
+if(!process.stdin.isTTY)throw Error('Start from an interactive terminal.');
+const url='http://127.0.0.1:4173';
+const probe=createServer();
+await new Promise((resolve,reject)=>{
+ probe.once('error',()=>reject(Error('Port 4173 unavailable. Close any earlier boardroom first.')));
+ probe.listen(4173,'127.0.0.1',()=>probe.close(resolve));
+});
+console.log('C-Suite | Choose one provider or both. Press Enter to skip a key.');
+console.log('Keys are hidden and held in memory. Close this window to stop the server.');
+console.log('OpenRouter is free-only. Claude is billable and requires paid opt-in and sharing consent in the UI.');
+for(const name of ['OPENROUTER_API_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','OPENAI_MODELS_JSON','ANTHROPIC_MODELS_JSON','C_SUITE_DB_PATH'])delete process.env[name];
+const reader=createInterface({input:process.stdin,output:new Writable({write(_c,_e,done){done()}}),terminal:true,historySize:0});
+reader.on('SIGINT',()=>process.exit(130));
+try{
+ for(const [name,label] of [['OPENROUTER_API_KEY','OpenRouter'],['ANTHROPIC_API_KEY','Claude (Anthropic)']]){
+  process.stdout.write(label+' API key: ');
+  const key=(await reader.question('')).trim();
+  process.stdout.write('\n');
+  if(!key)continue;
+  if(/\s/.test(key))throw Error('Invalid key format. Restart this launcher.');
+  process.env[name]=key;
+ }
+}finally{reader.close()}
+if(!process.env.OPENROUTER_API_KEY&&!process.env.ANTHROPIC_API_KEY)throw Error('At least one API key is required.');
+process.env.ALLOW_PAID_MODELS=process.env.ANTHROPIC_API_KEY?'1':'0';
+process.env.C_SUITE_OPENROUTER_FREE_ONLY='1';
+process.env.PORT='4173';
+if(process.env.ANTHROPIC_API_KEY){
+ // Standard USD per token, https://platform.claude.com/docs/en/models/sonnet-5-5/overview
+ process.env.ANTHROPIC_MODELS_JSON=JSON.stringify([{id:'claude-sonnet-5-5',context_length:1000000,pricing:{prompt:'0.000002',completion:'0.000010'}}]);
+ console.log('Claude: Runtime settings > Allow paid inference > select Alex and Claude > load models > Assign to executive.');
+}
+await import('../src/server.mjs');
+console.log('Open '+url+' and start with a direct conversation. No consultation runs automatically.');

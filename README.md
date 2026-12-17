@@ -34,6 +34,17 @@ Good business decisions need more than one opinion. A founder deciding where to 
 - Git access to this private repository.
 - An API key for a supported provider for live consultations. No key is needed to inspect the local interface or run offline tests.
 
+### Windows quick start with API keys
+
+With Node.js 22.13 or newer installed, extract the whole repository ZIP and double-click [Start-C-Suite.cmd](Start-C-Suite.cmd). From a terminal on other systems run `node tools/start-api.mjs`. Enter an OpenRouter key, an Anthropic key, or both. Press Enter to skip either prompt. Input is hidden. This launcher ignores .env, uses the default local workspace database, and keeps keys in process memory. Close the terminal to stop the server.
+
+Open [the local boardroom](http://127.0.0.1:4173). In Organization, enter a fictional name and choose **Start unsaved session**. Begin with **Direct conversation**.
+
+- **OpenRouter** — In Runtime settings, choose an eligible free model with sufficient context. This launcher restricts OpenRouter to free routes even when Claude is enabled.
+- **Claude** — In Runtime settings, enable **Allow paid inference**, select Alex and **Claude (Anthropic)**, load the models, then choose **Assign to executive**. The launcher checks availability of [Claude Sonnet 5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/overview). Return to Consult, select Alex and explicitly permit sharing for this turn before sending. Anthropic API usage can incur charges. Existing saved assignments may need revalidation. Without an OpenRouter default, assign every potential participant before a group consultation.
+
+Check the selected provider before sending. The question, organization context, persona and selected methods go to that provider. No consultation starts automatically. Keep the extracted directory if you save workspaces. Back up the database before switching versions.
+
 ### Run the source checkout
 
 From a terminal:

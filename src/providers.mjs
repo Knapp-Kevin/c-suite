@@ -1,4 +1,5 @@
 import {BoardError} from './errors.mjs';
+import {isFree} from './pricing.mjs';
 import {openRouter} from './openrouter.mjs';
 import {directProvider} from './direct-provider.mjs';
 export const PROVIDERS=['openrouter','openai','anthropic'];
@@ -7,7 +8,13 @@ export function providerInfo(env){return PROVIDERS.map(id=>({id,label:definition
 export function selectProvider(id,env,fetcher=fetch){
  if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');
  const [,key,catalog]=definitions[id];
- return id==='openrouter'?openRouter(env[key],fetcher):directProvider(id,env[key],env[catalog],fetcher);
+ if(id!=='openrouter')return directProvider(id,env[key],env[catalog],fetcher);
+ const router=openRouter(env[key],fetcher);
+ if(env.C_SUITE_OPENROUTER_FREE_ONLY!=='1')return router;
+ return {
+  models:async options=>(await router.models(options)).filter(isFree),
+  complete:args=>router.complete({...args,freeOnly:true})
+ };
 }
 export function inferencePlan(input,agentIds,allowPaid){
  const fail=message=>{throw new BoardError(message)};
