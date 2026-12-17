@@ -54,3 +54,8 @@ main.workspace-shell{display:grid;grid-template-columns:230px minmax(0,1fr);alig
 #followSummary{color:var(--gold)}
 #followList button small{display:block;margin-top:.4rem;color:var(--text)}
 #followBody{white-space:pre-wrap}
+
+#scenarioResult table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}#scenarioResult caption{text-align:left;padding:8px 0}#scenarioResult th,#scenarioResult td{text-align:left;overflow-wrap:anywhere;padding:6px;border-bottom:1px solid var(--border)}#scenarioResult section{margin:12px 0}#scenarioResult small{overflow-wrap:anywhere}
+
+/* The active speaker is status information even while officer selection is disabled. */
+.consultation-view[data-presentation="conference"] .officer:disabled[data-active-speaker="true"]{opacity:1}

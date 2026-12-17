@@ -27,6 +27,11 @@ def journey(browser, origin, log, width, height):
     page.route('**/*', local_only)
     page.goto(origin)
     q = page.locator
+    captures = os.getenv('C_SUITE_SYNTHETIC_CAPTURE_DIR')
+    def capture(name, target):
+        if captures:
+            Path(captures).mkdir(parents=True, exist_ok=True)
+            q(target).screenshot(path=str(Path(captures) / f'{width}x{height}-{name}.png'))
     expect(q('#model')).to_have_value('fixture:free')
     q('#org').fill(f'Harbor {width}')
     q('#context').fill('Fictional shipping cooperative')
@@ -69,8 +74,11 @@ def journey(browser, origin, log, width, height):
     expect(q('.officer[data-active-speaker="true"]')).to_contain_text('Alex')
     expect(q('#stopMeeting')).to_be_enabled()
     assert log.read_text() == before + 'call\n'
-    q('#stopMeeting').click()
+    expect(q('#conferenceStop')).to_be_enabled()
+    capture('conference', '#view-consult')
+    q('#conferenceStop').click()
     expect(q('#status')).to_have_text('Meeting cancelled')
+    expect(q('#conferenceStop')).to_be_hidden()
     assert log.read_text() == before + 'call\nabort\n'
     q("#includeKnowledge").check()
     q('#artifactMode').check()
@@ -115,6 +123,61 @@ def journey(browser, origin, log, width, height):
     recovered = json.loads(records[0])
     assert recovered['errors'] == [] and recovered['results'][0]['id'] == 'alex'
     assert recovered['persistence']['organizationId'] == data['workspace']['id']
+    assert log.read_text() == before + 'call\nabort\ncall\ncall\n'
+    # Deterministic scenario workflow stays isolated from saved advice and inference.
+    q('#nav-artifacts').click()
+    q('summary', has_text='Create a hypothetical scenario').click()
+    q('#scenarioStart').fill('2027-01')
+    q('#scenarioMonths').fill('3')
+    q('#scenarioOpening').fill('100')
+    q('#scenarioReceipts').fill('50')
+    q('#scenarioPayments').fill('60')
+    q('#scenarioBasis').fill('Fictional principal assumptions')
+    q('#scenarioCreate').click()
+    expect(q('#scenarioResult')).to_contain_text('closing cash $70.00')
+    primary = q('#scenarioPrimary').input_value()
+    q('#scenarioDecline').fill('100')
+    q('#scenarioCreate').click()
+    expect(q('#scenarioResult')).to_contain_text('closing cash -$80.00')
+    adverse = q('#scenarioPrimary').input_value()
+    assert primary != adverse
+    q('#scenarioPrimary').select_option(primary)
+    q('#scenarioCompare').select_option(adverse)
+    q('#scenarioView').click()
+    expect(q('#scenarioResult')).to_contain_text('Comparison closing cash difference: -$150.00')
+    expect(q('#scenarioResult')).to_contain_text('First negative closing cash in month 2')
+    expect(q('#scenarioResult')).to_contain_text('Fictional principal assumptions')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    capture('comparison', '#scenarioResult')
+    with page.expect_download() as scenario_download:
+        q('#scenarioExport').click()
+    scenario_data = json.loads(scenario_download.value.path().read_text())
+    assert scenario_data['hypothetical'] is True
+    assert scenario_data['organizationId'] == data['workspace']['id']
+    assert [r['result']['closingCash'] for r in scenario_data['scenarios']] == [7000, -8000]
+    assert log.read_text() == before + 'call\nabort\ncall\ncall\n'
+    q('#nav-organization').click()
+    q('#org').fill(f'Isolated {width}')
+    page.once('dialog', lambda dialog: dialog.accept())
+    q('#createWorkspace').click()
+    expect(q('#roomName')).to_have_text(f'Isolated {width} workspace')
+    q('#nav-artifacts').click()
+    expect(q('#scenarioResult')).to_be_empty()
+    q('#scenarioList').click()
+    expect(q('#scenarioPrimary option')).to_have_count(1)
+    expect(q('#scenarioExport')).to_be_disabled()
+    q('#nav-organization').click()
+    q('#listWorkspaces').click()
+    q('#savedWorkspaces').select_option(data['workspace']['id'])
+    q('#openWorkspace').click()
+    expect(q('#roomName')).to_have_text(f'Harbor {width} workspace')
+    q('#nav-artifacts').click()
+    q('#scenarioList').click()
+    expect(q('#scenarioPrimary option')).to_have_count(3)
+    q('#scenarioPrimary').select_option(primary)
+    q('#scenarioCompare').select_option(adverse)
+    q('#scenarioView').click()
+    expect(q('#scenarioResult')).to_contain_text('Comparison closing cash difference: -$150.00')
     assert log.read_text() == before + 'call\nabort\ncall\ncall\n'
     assert not errors, errors
     page.close()

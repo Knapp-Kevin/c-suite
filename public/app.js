@@ -48,6 +48,12 @@ $('stopMeeting').onclick=async()=>{
  const target=activeTurnId;
  try{const ack=await api('/api/meeting/cancel',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({turnId:target})});if(ack.requested!==true||ack.turnId!==target)throw Error('Cancellation acknowledgement mismatch');if(meetingInFlight&&activeTurnId===target)$('meetingProgress').textContent='Stop requested; awaiting terminal result'}catch(e){if(meetingInFlight&&activeTurnId===target){stopRequested=false;error(e.message);controls()}}
 };
+$('conferenceStop').onclick=()=>$('stopMeeting').onclick();
+function conferenceStopControls(){
+ const button=$('conferenceStop'),visible=state.presentation==='conference'&&meetingInFlight;
+ if(!visible&&document.activeElement===button)$('presentationConference').focus?.();
+ button.hidden=!visible;button.disabled=!visible||stopRequested||(!activeAbort&&!activeTurnId);
+}
 function clearRecovery(){state.recovery=null;$('recoveryView').replaceChildren();$('recoverMeeting').hidden=true}
 function inspectReplay(events,target){
  if(!Array.isArray(events)||!events.length||events.length>32)throw Error('Invalid recovery events');
@@ -86,7 +92,7 @@ function showView(view){
 for(const id of VIEWS)$('nav-'+id).onclick=()=>showView(id);
 function setPresentation(mode){
  if(!['workspace','conference'].includes(mode))return;
- state.presentation=mode;$('view-consult').setAttribute('data-presentation',mode);
+ state.presentation=mode;conferenceStopControls();$('view-consult').setAttribute('data-presentation',mode);
  $('presentationWorkspace').setAttribute('aria-pressed',String(mode==='workspace'));
  $('presentationConference').setAttribute('aria-pressed',String(mode==='conference'));
  $('presentationDescription').textContent=mode==='conference'?'Conference view · fictional AI executives · still portraits · shared meeting and artifacts':'Workspace view · shared meeting and artifacts';
@@ -221,6 +227,7 @@ for(const id of ['artifactType','artifactStatus'])$(id).onchange=readArtifactFil
 $('artifactSearch').oninput=readArtifactFilters;
 $('clearArtifactFilters').onclick=()=>{resetArtifactFilters();renderArtifacts()};
 function controls(){
+ conferenceStopControls();scenarioControls();
  updateEditSummary();
  $('recoverMeeting').hidden=!state.recovery;$('recoverMeeting').disabled=state.busy||!state.recovery;
  $('stopMeeting').disabled=!meetingInFlight||stopRequested||(!activeAbort&&!activeTurnId);
@@ -370,7 +377,7 @@ $('clearRoute').onclick=()=>{if(state.busy)return;delete state.officerInference[
 $('providerConsent').onchange=controls;$('includeKnowledge').onchange=controls;$('evidenceMode').onchange=controls;
 function renderModels(){const old=$('model').value;$('model').replaceChildren();const filtered=state.models.filter(m=>m.free||(state.allowPaid&&$('paid').checked));for(const m of filtered){const price=m.free?' · free':' · USD '+(Number(m.pricing.prompt)*1e6).toFixed(2)+' / '+(Number(m.pricing.completion)*1e6).toFixed(2)+' per M input/output tokens';const o=el('option',modelLabel(m.id)+' · '+Math.round(m.context_length/1000)+'k context'+price);o.value=m.id;$('model').append(o)}if(filtered.some(m=>m.id===old))$('model').value=old;controls()}
 async function refresh(){if(state.busy)return;state.busy=true;controls();try{const d=await api('/api/models');state.models=d.models;renderModels();if(!state.models.length)error('No eligible models returned.')}catch(e){error(e.message);state.models=[];renderModels()}finally{state.busy=false;controls()}}
-function clear(){state.followUps=[];followTarget=null;
+function clear(){clearScenario();state.followUps=[];followTarget=null;
  for(const id of ['followDecision','followBody','followList','followHistory','followSummary','followError'])$(id).replaceChildren();
  $('followNote').value='';$('followDue').value='';state.artifactEdits.clear();clearRecovery();clearReassessment();resetArtifactFilters();$('artifactCount').textContent='0 of 0 artifacts · no artifacts yet';$('providerConsent').checked=false;state.deletionPreview=null;$('deletionPreview').replaceChildren();$('deletionConfirmation').value='';state.meetingId=null;state.turn=0;state.persistenceFailed=false;state.history=[];state.receipts=[];state.artifacts=[];state.decisionEvents=[];state.supersessions=[];state.knowledge=[];state.evidenceRequirements=[];$('evidenceList').replaceChildren();$('prompt').value='';$('includeKnowledge').checked=false;$('brokerMode').checked=false;$('knowledgeTitle').value='';$('knowledgeBody').value='';$('knowledgeList').replaceChildren();$('meetingArchive').replaceChildren();$('archiveView').replaceChildren();$('artifactList').replaceChildren();$('messages').replaceChildren();error()}
 // Fixed chart geometry and text-only DOM construction. Never interpret model HTML or code.
@@ -498,7 +505,7 @@ function renderArtifacts(){
  if(!filtered.length)$('artifactCount').textContent+=state.artifacts.length?' · no matching records':' · no artifacts yet';
  controls();
 }
-function resetAfterSourceChange(){clearRecovery();state.meetingId=null;state.turn=0;state.persistenceFailed=false;state.history=[];state.receipts=[];clearReassessment();$('messages').replaceChildren();$('prompt').value='';$('providerConsent').checked=false}
+function resetAfterSourceChange(){scenarioInvalidate();clearRecovery();state.meetingId=null;state.turn=0;state.persistenceFailed=false;state.history=[];state.receipts=[];clearReassessment();$('messages').replaceChildren();$('prompt').value='';$('providerConsent').checked=false}
 function renderKnowledge(){
  const list=$('knowledgeList');list.replaceChildren();const orgId=state.workspace?.id,contextRevision=state.workspace?.revision;
  for(const k of state.knowledge){
@@ -525,6 +532,73 @@ $('addKnowledge').onclick=()=>{if(!state.workspace||state.busy)return;const titl
 $('meetingArchive').onchange=controls;
 $('listMeetings').onclick=()=>{if(!state.workspace)return;return workspaceOperation(async()=>{const r=await workspaceCommand({action:'listMeetings',organizationId:state.workspace.id});const list=$('meetingArchive');list.replaceChildren();$('archiveView').replaceChildren();const none=el('option','Select archived meeting');none.value='';list.append(none);for(const x of r.meetings){const option=el('option',x.updatedAt+' · '+x.turns+' turns · '+x.id.slice(0,8));option.value=x.id;list.append(option)}list.value=''})};
 $('openMeetingArchive').onclick=()=>{if(!state.workspace||!$('meetingArchive').value)return;return workspaceOperation(async()=>{const r=await workspaceCommand({action:'meetingHistory',organizationId:state.workspace.id,meetingId:$('meetingArchive').value});const view=$('archiveView');view.replaceChildren();view.append(el('p','Historical record only. Not added to active inference context.'));for(const t of r.turns){const article=el('article',null,'artifact');article.append(el('h3','Turn '+t.ordinal),el('small',t.at+' · context revision '+t.contextRevision),el('pre',t.message));for(const x of t.results)article.append(el('strong',agent(x.id)?.name??x.id),el('pre',x.text));for(const e of t.errors??[])article.append(el('p','Error: '+e.message));view.append(article)}})};
+// Hypothetical scenario records stay outside advice, approvals and real evidence.
+const scenarioFields=['scenarioStart','scenarioMonths','scenarioOpening','scenarioReceipts','scenarioPayments','scenarioDecline','scenarioIncrease','scenarioBasis'];
+let displayedScenarios=[];
+function scenarioDraft(){return ['scenarioStart','scenarioOpening','scenarioReceipts','scenarioPayments','scenarioBasis'].some(id=>$(id).value.trim())||$('scenarioMonths').value!=='12'||$('scenarioDecline').value!=='0'||$('scenarioIncrease').value!=='0'}
+function clearScenario(){
+ displayedScenarios=[];
+ for(const id of scenarioFields)$(id).value=id==='scenarioMonths'?'12':['scenarioDecline','scenarioIncrease'].includes(id)?'0':'';
+ for(const id of ['scenarioPrimary','scenarioCompare','scenarioResult'])$(id).replaceChildren();
+ $('scenarioStatus').textContent='';
+}
+function scenarioControls(){
+ for(const id of [...scenarioFields,'scenarioCreate','scenarioList','scenarioPrimary','scenarioCompare','scenarioView'])$(id).disabled=state.busy||!state.workspace;
+ $('scenarioExport').disabled=state.busy||!state.workspace||!displayedScenarios.length;
+}
+function scenarioDecimal(id,max){
+ const raw=$(id).value.trim();if(!/^\d+(?:\.\d{1,2})?$/.test(raw))throw Error('Enter a nonnegative amount with no more than two decimal places.');
+ const [whole,fraction='']=raw.split('.'),n=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+ if(!Number.isSafeInteger(n)||n>max)throw Error('Scenario amount exceeds supported range.');
+ return n;
+}
+const scenarioMoney=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
+function scenarioInvalidate(){displayedScenarios=[];$('scenarioResult').replaceChildren();$('scenarioStatus').textContent='Select View to load current records.';scenarioControls()}
+for(const id of ['scenarioPrimary','scenarioCompare'])$(id).onchange=scenarioInvalidate;
+async function scenarioList(selected=$('scenarioPrimary').value){
+ const {scenarios}=await workspaceCommand({action:'listScenarios',organizationId:state.workspace.id});
+ for(const id of ['scenarioPrimary','scenarioCompare']){
+  const select=$(id),previous=id==='scenarioPrimary'?selected:select.value;select.replaceChildren();
+  const empty=el('option',id==='scenarioPrimary'?'Select scenario':'No comparison');empty.value='';select.append(empty);
+  for(const r of scenarios){const o=el('option',r.startMonth+' · '+r.months+' months · closing '+scenarioMoney(r.closingCash)+(r.contextCurrent?'':' · older context')+' · '+r.scenarioId.slice(-8));o.value=r.scenarioId;select.append(o)}
+  if(scenarios.some(r=>r.scenarioId===previous))select.value=previous;
+ }
+}
+function renderScenario(records){
+ displayedScenarios=records;const target=$('scenarioResult');target.replaceChildren();
+ const [a,b]=records,matching=b&&a.startMonth===b.startMonth&&a.result.months===b.result.months;
+ for(const [index,r] of records.entries()){
+  const x=r.result,section=el('section');
+  section.append(el('h3',index?'Comparison scenario':'Primary scenario'),el('p','Hypothetical · '+r.startMonth+' · '+x.months+' months · '+(r.contextCurrent?'current context':'older context revision')+' · closing cash '+scenarioMoney(x.closingCash)),el('p',x.firstNegativeMonth===null?'No negative closing cash in the modeled period.':'First negative closing cash in month '+x.firstNegativeMonth+'.'),el('p','Receipt decline '+(x.receiptDeclineBps/100)+'%; payment increase '+(x.paymentIncreaseBps/100)+'%.'));
+  for(const [k,label] of [['openingCash','Opening cash'],['monthlyReceipts','Monthly receipts'],['monthlyPayments','Monthly payments']])section.append(el('p',label+' '+scenarioMoney(x.assumptions[k].value)+' · basis: '+x.assumptions[k].provenance));
+  section.append(el('small','Record '+r.scenarioId+' · saved '+r.createdAt));
+  target.append(section);
+ }
+ if(b)target.append(el('p',matching?'Comparison closing cash difference: '+scenarioMoney(b.result.closingCash-a.result.closingCash):'Different start months or horizons. Direct cash difference is unavailable.'));
+ const table=el('table'),caption=el('caption','Hypothetical closing cash by month (USD)'),head=el('thead'),header=el('tr'),body=el('tbody');
+ for(const label of ['Month','Primary',...(b?['Compare']:[]),...(matching?['Difference']:[])]){const cell=el('th',label);cell.scope='col';header.append(cell)}head.append(header);table.append(caption,head,body);
+ for(let i=0;i<Math.max(...records.map(r=>r.result.months));i++){const row=el('tr'),month=el('th',String(i+1));month.scope='row';row.append(month);for(const r of records){const value=r.result.timeline[i]?.closingCash;row.append(el('td',value===undefined?'Not modeled':scenarioMoney(value)))}if(matching)row.append(el('td',scenarioMoney(b.result.timeline[i].closingCash-a.result.timeline[i].closingCash)));body.append(row)}
+ target.append(table);
+ for(const r of records)for(const actual of r.retrospectives??[])target.append(el('p','Retrospective '+actual.period+' · '+actual.evidenceStatus+' · actual '+scenarioMoney(actual.actualClosingCash)+' · variance '+scenarioMoney(actual.variance)+' · '+(actual.sourceCurrent&&actual.contextCurrent?'current source and context':'source or context requires review')+' · '+actual.note));
+ $('scenarioStatus').textContent=records.length+' hypothetical record(s) displayed. Values are conditional on supplied assumptions.';
+}
+$('scenarioList').onclick=()=>workspaceOperation(async()=>{if(!state.workspace)return;scenarioInvalidate();await scenarioList();});
+$('scenarioCreate').onclick=()=>workspaceOperation(async()=>{
+ if(!state.workspace)return;
+ const monthsRaw=$('scenarioMonths').value,months=Number(monthsRaw),startMonth=$('scenarioStart').value,basis=$('scenarioBasis').value.trim();
+ if(!/^\d+$/.test(monthsRaw)||months<1||months>60||!/^\d{4}-(0[1-9]|1[0-2])$/.test(startMonth)||!basis)throw Error('Enter start month, 1–60 months and an assumption basis.');
+ const assumption=id=>({value:scenarioDecimal(id,1e12),unit:'USD-cent',provenance:basis});
+ const scenario={kind:'hypothetical-cashflow-v1',months,assumptions:{openingCash:assumption('scenarioOpening'),monthlyReceipts:assumption('scenarioReceipts'),monthlyPayments:assumption('scenarioPayments')},receiptDeclineBps:scenarioDecimal('scenarioDecline',10000),paymentIncreaseBps:scenarioDecimal('scenarioIncrease',10000)};
+ const r=await workspaceCommand({action:'createScenario',organizationId:state.workspace.id,contextRevision:state.workspace.revision,startMonth,scenario});
+ scenarioInvalidate();await scenarioList(r.scenarioId);$('scenarioCompare').value='';renderScenario([r]);
+});
+$('scenarioView').onclick=()=>workspaceOperation(async()=>{
+ if(!state.workspace)return;const ids=[$('scenarioPrimary').value,$('scenarioCompare').value].filter(Boolean);
+ scenarioInvalidate();if(!ids.length||!$('scenarioPrimary').value||new Set(ids).size!==ids.length)throw Error('Choose a primary scenario and a distinct optional comparison.');
+ const records=[];for(const scenarioId of ids)records.push(await workspaceCommand({action:'getScenario',organizationId:state.workspace.id,scenarioId}));
+ renderScenario(records);
+});
+$('scenarioExport').onclick=()=>{if(state.busy||!state.workspace||!displayedScenarios.length)return;const data=JSON.stringify({organizationId:state.workspace.id,hypothetical:true,scenarios:displayedScenarios},null,2),url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=el('a');a.href=url;a.download='hypothetical-cashflow.json';a.click();URL.revokeObjectURL(url)};
 function workspaceCommand(command){return api('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(command)})}
 function workspaceFocus(){
  const view=state.view,active=document.activeElement,key=active?.closest?.('#artifactList > article')?.dataset.artifactKey;
@@ -540,7 +614,7 @@ function workspaceFocus(){
 }
 async function workspaceOperation(fn){if(state.busy)return;const restoreFocus=workspaceFocus();state.busy=true;error();controls();try{await fn()}catch(e){error(e.message)}finally{state.busy=false;controls();restoreFocus()}}
 function enterWorkspace(result){clear();state.followUps=result.followUps??[];state.preferences={};state.skillChoice={};const o=result.organization;state.workspace={id:o.id,revision:o.revision};state.org={name:o.name,context:o.context};$('org').value=o.name;$('context').value=o.context;$('roomName').textContent=o.name+' workspace';$('workspaceStatus').textContent='Saved workspace · meeting turns and artifacts are stored locally';state.artifacts=result.artifacts;state.decisionEvents=result.decisions;state.supersessions=result.supersessions??[];state.knowledge=result.knowledge??[];state.evidenceRequirements=result.evidenceRequirements??[];renderArtifacts();renderKnowledge();renderEvidence();updateMode();showView('consult')}
-function canSwitch(){return !state.history.length&&!state.artifacts.length&&!$('prompt').value.trim()&&!$('knowledgeTitle').value.trim()&&!$('knowledgeBody').value.trim()||confirm('Clear the current conversation, unsent question, unfinished source input, unsaved artifact revisions and session drafts? Export or copy anything needed first.')}
+function canSwitch(){return !state.history.length&&!state.artifacts.length&&!$('prompt').value.trim()&&!$('knowledgeTitle').value.trim()&&!$('knowledgeBody').value.trim()&&!scenarioDraft()||confirm('Clear the current conversation, unsent question, unfinished source and scenario input, unsaved artifact revisions and session drafts? Export or copy anything needed first.')}
 async function listWorkspaces(){const r=await workspaceCommand({action:'list'}),s=$('savedWorkspaces');s.replaceChildren();const empty=el('option','Select saved workspace');empty.value='';s.append(empty);for(const o of r.organizations){const opt=el('option',o.name+' · '+o.id.slice(0,8));opt.value=o.id;s.append(opt)}s.value=state.workspace?.id??''}
 $('previewDeletion').onclick=()=>{if(!state.workspace)return;return workspaceOperation(async()=>{state.deletionPreview=null;$('deletionConfirmation').value='';const r=await workspaceCommand({action:'deletionPreview',organizationId:state.workspace.id});state.deletionPreview=r;const view=$('deletionPreview');view.replaceChildren();view.append(el('strong',r.organization.name+' · '+r.organization.id),el('p',Object.entries(r.counts).map(([k,v])=>k.replaceAll('_',' ')+': '+v).join('; ')));view.append(el('p','Type the exact organization ID to confirm. This removes saved data from the active database, not existing backups or exports.'))})};
 $('deletionConfirmation').onchange=controls;$('deletionConfirmation').oninput=controls;
