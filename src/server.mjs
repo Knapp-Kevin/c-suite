@@ -16,7 +16,7 @@ const root=fileURLToPath(new URL('../',import.meta.url)),port=Number(process.env
 if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Invalid port');
 const host='127.0.0.1:'+port,origin='http://'+host,allowPaid=process.env.ALLOW_PAID_MODELS==='1';
 const library=await loadLibrary(root),router=id=>selectProvider(id,process.env);
-const assets=new Map([['/',['public/index.html','text/html']],['/app.js',['public/app.js','text/javascript']],['/style.css',['public/style.css','text/css']]]);
+const assets=new Map([['/',['public/index.html','text/html']],['/app.js',['public/app.js','text/javascript']],['/voice-queue.mjs',['public/voice-queue.mjs','text/javascript']],['/local-voice.mjs',['public/local-voice.mjs','text/javascript']],['/style.css',['public/style.css','text/css']]]);
 for(const id of library.agents.keys())assets.set('/portraits/'+id+'.png',['public/portraits/'+id+'.png','image/png']);
 const json=(r,s,b)=>{r.writeHead(s,{'Content-Type':'application/json; charset=utf-8'});r.end(JSON.stringify(b))};
 let busy=false,workspaceStore,activeMeeting=null;
@@ -29,7 +29,7 @@ const server=createServer(async(req,res)=>{
  const path=(req.url??'').split('?')[0];let emit=null,cancellation=null;
  try{
   if(req.method==='GET'&&assets.has(path)){const [p,m]=assets.get(path);let b;try{b=await readFile(resolve(root,p))}catch{return json(res,404,{error:'Not found'})}res.writeHead(200,{'Content-Type':m});return res.end(b)}
-  if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,meetingEvents:true,hasKey:!!process.env.OPENROUTER_API_KEY,providers:providerInfo(process.env),agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
+  if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,localVoiceEnabled:process.env.C_SUITE_LOCAL_VOICE==='1',meetingEvents:true,hasKey:!!process.env.OPENROUTER_API_KEY,providers:providerInfo(process.env),agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
   if(req.method==='GET'&&path==='/api/models'){const id=new URL(req.url,origin).searchParams.get('provider')??'openrouter';if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');if(id!=='openrouter'&&!allowPaid)throw new BoardError('Paid models disabled',403);const models=await router(id).models();return json(res,200,{provider:id,models:models.filter(m=>textModel(m)&&knownPrice(m)&&(allowPaid||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:id==='openrouter'&&isFree(m),priceSource:m.priceSource??'provider-catalog'}))})}
   if(req.method==='POST'&&path==='/api/workspace'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});

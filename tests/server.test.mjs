@@ -11,12 +11,13 @@ import {gitBlob} from '../src/library.mjs';
 test('clean local startup, configuration, static board and nine verified portraits without provider credentials',async()=>{
  const n=createServer();n.listen(0,'127.0.0.1');await once(n,'listening');const port=n.address().port;await new Promise(r=>n.close(r));
  const dir=await mkdtemp(join(tmpdir(),'c-suite-http-'));
- const child=spawn(process.execPath,['src/server.mjs'],{env:{...process.env,PORT:String(port),OPENROUTER_API_KEY:'',ALLOW_PAID_MODELS:'0',C_SUITE_DB_PATH:join(dir,'workspace.sqlite')},stdio:['ignore','pipe','pipe']});
+ const child=spawn(process.execPath,['src/server.mjs'],{env:{...process.env,PORT:String(port),OPENROUTER_API_KEY:'',ALLOW_PAID_MODELS:'0',C_SUITE_LOCAL_VOICE:'0',C_SUITE_DB_PATH:join(dir,'workspace.sqlite')},stdio:['ignore','pipe','pipe']});
  let stderr='';child.stderr.on('data',b=>{stderr+=b.toString()});const base='http://127.0.0.1:'+port;
  try{
   let response;for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error('Server exited: '+stderr);try{response=await fetch(base+'/api/config');if(response.ok)break}catch{}await sleep(100)}
   assert.ok(response?.ok,'Local config endpoint did not respond: '+stderr);
-  const c=await response.json();assert.equal(c.agents.length,9);assert.equal(c.hasKey,false);assert.equal(c.allowPaid,false);assert.ok(c.agents.every(a=>a.skills.length));
+  const c=await response.json();assert.equal(c.agents.length,9);assert.equal(c.hasKey,false);assert.equal(c.allowPaid,false);assert.equal(c.localVoiceEnabled,false);assert.ok(c.agents.every(a=>a.skills.length));
+  for(const resource of ['/local-voice.mjs','/voice-queue.mjs']){const r=await fetch(base+resource);assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'text/javascript')}
   const page=await fetch(base+'/');assert.equal(page.status,200);assert.match(await page.text(),/Executive boardroom/);
   const integrity=JSON.parse(await readFile(new URL('../agents/integrity.json',import.meta.url),'utf8'));
   for(const a of c.agents){const r=await fetch(base+'/portraits/'+a.id+'.png');assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/png');const b=Buffer.from(await r.arrayBuffer());assert.equal(gitBlob(b),integrity.agents[a.id].portraitGitBlobSha1)}

@@ -2,6 +2,72 @@ const $=id=>document.getElementById(id);
 const state={followUps:[],artifactEdits:new Map(),recovery:null,profileBlocked:false,officerInference:{},providers:[],routeModels:[],view:'consult',presentation:'workspace',artifactFilter:{type:'',status:'',search:''},agents:[],models:[],selected:'alex',org:null,workspace:null,meetingId:null,turn:0,persistenceFailed:false,knowledge:[],evidenceRequirements:[],reassessment:null,decisionEvents:[],supersessions:[],history:[],receipts:[],artifacts:[],preferences:{},skillChoice:{},busy:false,allowPaid:false,hasKey:false};
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const agent=id=>state.agents.find(a=>a.id===id);
+// Voice is optional and scoped to this browser session/organization. The
+// local preview must be explicitly enabled by the operator and the principal.
+let voiceQueue=null,voiceModules=null,voiceProfiles=[],voiceLoadEpoch=0,voiceLoading=false,voiceNotice='';
+function voiceControls(){
+ const status=voiceQueue?.status(),available=state.localVoiceEnabled===true;
+ if(status?.fault)$('voiceConsent').checked=false;
+ const configured=!voiceLoading&&voiceProfiles.length===state.agents.length&&voiceProfiles.length===9&&voiceProfiles.every(p=>p.select.value);
+ $('voiceLoad').disabled=!available||voiceLoading||state.busy||!!status?.enabled||!!status?.active;
+ $('voiceConsent').disabled=!available||!configured||!!status?.enabled||!!status?.active||!!status?.fault||state.busy;
+ $('voiceEnable').disabled=!available||!state.org||!configured||!$('voiceConsent').checked||!!status?.enabled||!!status?.active||!!status?.fault||state.busy;
+ $('voiceRate').disabled=!available||!configured;
+ for(const p of voiceProfiles)p.select.disabled=!!status?.enabled||!!status?.active||state.busy;
+ $('voiceMute').disabled=!status?.enabled;$('voiceMute').setAttribute('aria-pressed',String(!!status?.muted));
+ $('voiceMute').textContent=status?.muted?'Unmute':'Mute';
+ $('voiceStop').disabled=!status?.active&&!status?.queued;
+ $('voiceDisable').disabled=!status?.enabled&&!status?.active;
+ $('voiceStatus').textContent=voiceNotice||(!available?'Voice preview disabled by operator. Text remains available.':status?.fault?'Local voice failed. Text remains available. Reload voices before retrying.':status?.active?(agent(status.activeOfficer)?.name??status.activeOfficer)+' · '+(status.enabled?'reading reply':'stopping')+' · '+status.queued+' queued':status?.enabled?(status.muted?'Voice muted':'Voice enabled for new completed replies'):'Voice off. Load local voices and consent to enable.');
+}
+function disableVoice(){
+ voiceLoadEpoch++;voiceLoading=false;voiceNotice='';
+ voiceQueue?.disable();$('voiceConsent').checked=false;voiceControls();
+}
+$('voiceLoad').onclick=async()=>{
+ if($('voiceLoad').disabled||state.localVoiceEnabled!==true)return;
+ const epoch=++voiceLoadEpoch;voiceLoading=true;voiceProfiles=[];$('voiceProfiles').replaceChildren();$('voiceConsent').checked=false;voiceNotice='Loading local device voices…';voiceControls();
+ try{
+  const [local,queue]=await Promise.all([import('/local-voice.mjs'),import('/voice-queue.mjs')]);
+  if(epoch!==voiceLoadEpoch)return;
+  voiceModules={local,queue};
+  const voices=local.localVoices(globalThis.speechSynthesis);
+  if(!voices.length||typeof globalThis.SpeechSynthesisUtterance!=='function')throw Error('No local speech voice available. Text remains available.');
+  voiceProfiles=[];$('voiceProfiles').replaceChildren();voiceQueue=null;$('voiceConsent').checked=false;
+  for(const [i,a] of state.agents.entries()){
+   const label=el('label',a.name+' voice'),select=el('select');
+   select.id='voice-'+a.id;select.setAttribute('aria-label',a.name+' voice');
+   for(const v of voices){const option=el('option',v.name+' ('+v.lang+')');option.value=v.voiceURI;select.append(option)}
+   select.value=voices[i%voices.length].voiceURI;select.onchange=()=>{$('voiceConsent').checked=false;voiceControls()};
+   label.append(select);$('voiceProfiles').append(label);voiceProfiles.push({id:a.id,select});
+  }
+  voiceNotice=voices.length<9?'Local voices loaded. Some executives share a device voice; review assignments before consenting.':'Review the nine voice assignments, then consent.';
+ }catch(e){
+  if(epoch===voiceLoadEpoch){voiceProfiles=[];$('voiceProfiles').replaceChildren();voiceNotice=e.message||'Local voice unavailable. Text remains available.'}
+ }finally{if(epoch===voiceLoadEpoch){voiceLoading=false;voiceControls()}}
+};
+$('voiceConsent').onchange=()=>{voiceNotice='';voiceControls()};
+$('voiceEnable').onclick=()=>{
+ if($('voiceEnable').disabled||!voiceModules||state.localVoiceEnabled!==true||voiceQueue?.status().active)return;
+ const profiles=Object.fromEntries(voiceProfiles.map(p=>[p.id,p.select.value]));
+ const voices=voiceModules.local.localVoices(globalThis.speechSynthesis);
+ if(Object.values(profiles).some(id=>!voices.some(v=>v.voiceURI===id))){voiceNotice='A selected local voice disappeared. Reload voices.';voiceControls();return}
+ const adapter=voiceModules.local.createLocalVoiceAdapter({synth:globalThis.speechSynthesis,Utterance:globalThis.SpeechSynthesisUtterance});
+ // Server preview flag is the operator admission; consent is session-specific.
+ voiceQueue=voiceModules.queue.createVoiceQueue({adapter,admission:{providerId:adapter.id,approved:true,dataHandling:'local-only',cost:'zero',remoteFallback:false},profiles,onStatus:voiceControls});
+ voiceNotice='';voiceQueue.setRate(Number($('voiceRate').value)||1);voiceQueue.enable($('voiceConsent').checked===true);voiceControls();
+};
+$('voiceRate').onchange=()=>voiceQueue?.setRate(Number($('voiceRate').value));
+$('voiceStop').onclick=()=>voiceQueue?.stop();
+$('voiceDisable').onclick=disableVoice;
+globalThis.addEventListener?.('pagehide',disableVoice);
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden)disableVoice()});
+$('voiceMute').onclick=()=>voiceQueue?.setMuted(!voiceQueue.status().muted);
+function speakCompleted(result){
+ if(!voiceQueue?.status().enabled||state.view!=='consult'||state.persistenceFailed)return;
+ if(state.workspace&&result.persistence?.status!=='saved')return;
+ for(const x of result.results)voiceQueue.enqueue({officerId:x.id,text:x.text});
+}
 let activeAbort=null,activeTurnId=null,stopRequested=false,meetingInFlight=false;
 function cancelledError(message){return Object.assign(Error(message),{meetingCancelled:true})}
 function error(msg=''){$('error').textContent=msg;$('error').hidden=!msg}
@@ -85,7 +151,7 @@ function showView(view){
  if(!VIEWS.includes(view))return;
  const previous=state.view,active=document.activeElement;
  const moveFocus=previous!==view&&active&&$('view-'+previous).contains?.(active);
- state.view=view;followSummary();
+ if(previous==='consult'&&view!=='consult')disableVoice();state.view=view;followSummary();
  for(const id of VIEWS){$('view-'+id).hidden=id!==view;$('nav-'+id).setAttribute('aria-pressed',String(id===view))}
  if(moveFocus)focusViewHeading(view);
 }
@@ -227,7 +293,7 @@ for(const id of ['artifactType','artifactStatus'])$(id).onchange=readArtifactFil
 $('artifactSearch').oninput=readArtifactFilters;
 $('clearArtifactFilters').onclick=()=>{resetArtifactFilters();renderArtifacts()};
 function controls(){
- conferenceStopControls();scenarioControls();
+ voiceControls();conferenceStopControls();scenarioControls();
  updateEditSummary();
  $('recoverMeeting').hidden=!state.recovery;$('recoverMeeting').disabled=state.busy||!state.recovery;
  $('stopMeeting').disabled=!meetingInFlight||stopRequested||(!activeAbort&&!activeTurnId);
@@ -377,7 +443,7 @@ $('clearRoute').onclick=()=>{if(state.busy)return;delete state.officerInference[
 $('providerConsent').onchange=controls;$('includeKnowledge').onchange=controls;$('evidenceMode').onchange=controls;
 function renderModels(){const old=$('model').value;$('model').replaceChildren();const filtered=state.models.filter(m=>m.free||(state.allowPaid&&$('paid').checked));for(const m of filtered){const price=m.free?' · free':' · USD '+(Number(m.pricing.prompt)*1e6).toFixed(2)+' / '+(Number(m.pricing.completion)*1e6).toFixed(2)+' per M input/output tokens';const o=el('option',modelLabel(m.id)+' · '+Math.round(m.context_length/1000)+'k context'+price);o.value=m.id;$('model').append(o)}if(filtered.some(m=>m.id===old))$('model').value=old;controls()}
 async function refresh(){if(state.busy)return;state.busy=true;controls();try{const d=await api('/api/models');state.models=d.models;renderModels();if(!state.models.length)error('No eligible models returned.')}catch(e){error(e.message);state.models=[];renderModels()}finally{state.busy=false;controls()}}
-function clear(){clearScenario();state.followUps=[];followTarget=null;
+function clear(){disableVoice();clearScenario();state.followUps=[];followTarget=null;
  for(const id of ['followDecision','followBody','followList','followHistory','followSummary','followError'])$(id).replaceChildren();
  $('followNote').value='';$('followDue').value='';state.artifactEdits.clear();clearRecovery();clearReassessment();resetArtifactFilters();$('artifactCount').textContent='0 of 0 artifacts · no artifacts yet';$('providerConsent').checked=false;state.deletionPreview=null;$('deletionPreview').replaceChildren();$('deletionConfirmation').value='';state.meetingId=null;state.turn=0;state.persistenceFailed=false;state.history=[];state.receipts=[];state.artifacts=[];state.decisionEvents=[];state.supersessions=[];state.knowledge=[];state.evidenceRequirements=[];$('evidenceList').replaceChildren();$('prompt').value='';$('includeKnowledge').checked=false;$('brokerMode').checked=false;$('knowledgeTitle').value='';$('knowledgeBody').value='';$('knowledgeList').replaceChildren();$('meetingArchive').replaceChildren();$('archiveView').replaceChildren();$('artifactList').replaceChildren();$('messages').replaceChildren();error()}
 // Fixed chart geometry and text-only DOM construction. Never interpret model HTML or code.
@@ -505,7 +571,7 @@ function renderArtifacts(){
  if(!filtered.length)$('artifactCount').textContent+=state.artifacts.length?' · no matching records':' · no artifacts yet';
  controls();
 }
-function resetAfterSourceChange(){scenarioInvalidate();clearRecovery();state.meetingId=null;state.turn=0;state.persistenceFailed=false;state.history=[];state.receipts=[];clearReassessment();$('messages').replaceChildren();$('prompt').value='';$('providerConsent').checked=false}
+function resetAfterSourceChange(){disableVoice();scenarioInvalidate();clearRecovery();state.meetingId=null;state.turn=0;state.persistenceFailed=false;state.history=[];state.receipts=[];clearReassessment();$('messages').replaceChildren();$('prompt').value='';$('providerConsent').checked=false}
 function renderKnowledge(){
  const list=$('knowledgeList');list.replaceChildren();const orgId=state.workspace?.id,contextRevision=state.workspace?.revision;
  for(const k of state.knowledge){
@@ -664,9 +730,9 @@ $('mode').onchange=()=>{clearReassessment();$('providerConsent').checked=false;u
 function exportTranscript(){return JSON.stringify({followUps:state.followUps,unsavedArtifactEdits:[...state.artifactEdits.values()],organization:state.org,history:state.history,receipts:state.receipts,artifacts:state.artifacts,workspace:state.workspace,meetingId:state.meetingId,turn:state.turn,decisionEvents:state.decisionEvents,supersessions:state.supersessions,knowledge:state.knowledge,evidenceRequirements:state.evidenceRequirements},null,2)}
 $('export').onclick=()=>{const data=exportTranscript(),url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=el('a');a.href=url;a.download='boardroom-transcript.json';a.click();URL.revokeObjectURL(url)};
 $('form').onsubmit=async e=>{e.preventDefault();if(state.busy||!state.org||state.persistenceFailed)return;error();const text=$('prompt').value.trim();if(!text)return;const mode=$('mode').value,participants=[...document.querySelectorAll('#inviteList input:checked')].map(x=>x.value);if(mode==='council'&&!participants.length)return error('Invite at least one specialist.');if(state.history.length>16)return error('Meeting context limit reached. Export and start a new meeting.');if(state.org.name!==$('org').value.trim()||state.org.context!==$('context').value.trim())return error(state.workspace?'Save edited organization context before submitting.':'Apply the edited organization context before submitting.');if(!routeReadiness()||needsConsent()&&!$('providerConsent').checked)return error('Configure eligible officer routes and confirm provider sharing');if(state.reassessment&&(!state.workspace||mode!=='direct'||!$('includeKnowledge').checked||!$('evidenceMode').checked))return error('Reassessment requires saved direct consultation and evidence/knowledge sharing, or clear the selection');const request={...(state.reassessment?{reassessment:state.reassessment}:{}),officerInference:Object.fromEntries(Object.entries(state.officerInference).map(([id,{provider,model}])=>[id,{provider,model}])),allowProviderSharing:$('providerConsent').checked,mode,agentId:state.selected,model:$('model').value,paid:$('paid').checked,organization:state.org,message:text,history:state.workspace?[]:state.history,participants:mode==='council'?participants:[],preferences:state.preferences,artifactMode:$('artifactMode').checked,evidenceMode:$('evidenceMode').checked,primerMode:$('primerMode').checked,brokerMode:!!state.workspace&&$('includeKnowledge').checked&&$('evidenceMode').checked&&$('brokerMode').checked,includeKnowledge:!!state.workspace&&$('includeKnowledge').checked,...(state.workspace?{organizationId:state.workspace.id,organizationRevision:state.workspace.revision,meetingId:state.meetingId,expectedTurn:state.turn}:{}),...(mode==='direct'&&state.skillChoice[state.selected]?state.skillChoice[state.selected]==='@adaptive'?{skillMode:'adaptive'}:state.skillChoice[state.selected]==='@indexed'?{skillMode:'indexed'}:{skillIds:[state.skillChoice[state.selected]]}:{})};
- clearRecovery();const submission=state.workspace&&state.meetingEvents&&typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():null;
+ voiceQueue?.stop();clearRecovery();const submission=state.workspace&&state.meetingEvents&&typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():null;
  activeAbort=typeof AbortController==='function'?new AbortController():null;activeTurnId=null;stopRequested=false;meetingInFlight=true;state.busy=true;controls();$('status').textContent='Meeting in progress';
- try{const r=await meetingRequest(request,submission);if(state.workspace){if(r.persistence?.status==='saved'){state.meetingId=r.persistence.meetingId;state.turn=r.persistence.turn;if(Array.isArray(r.evidenceRequirements)){state.evidenceRequirements=r.evidenceRequirements;renderEvidence()}}else state.persistenceFailed=true}state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment);for(const a of x.artifacts??[]){state.artifacts.push(a)}}renderArtifacts();state.receipts.push({reassessment:r.reassessment,officerInference:r.officerInference,inferenceDestinations:r.inferenceDestinations,persistence:r.persistence,calls:r.calls,plan:r.plan,routing:r.routing,knowledge:r.knowledge,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';clearReassessment();$('providerConsent').checked=false;if(r.errors.length||r.persistence?.status==='failed')error([...r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message),...(r.persistence?.status==='failed'?[r.persistence.error]:[])].join('\n'));$('status').textContent=r.calls+' inference calls attempted'+(r.knowledge?.algorithm==='lexical-v1'?' · '+r.knowledge.refs.length+' source revisions in turn lineage; '+r.knowledge.omitted+' initial matches omitted'+(r.knowledge.broker?' · '+r.knowledge.broker.lookups+' broker lookups':''):'');}catch(e){if(state.workspace&&!e.meetingCancelled&&(state.meetingEvents||stopRequested)){state.persistenceFailed=true;if(submission)state.recovery={organizationId:request.organizationId,organizationRevision:request.organizationRevision,submissionId:submission,turnId:activeTurnId};}$('providerConsent').checked=false;error(e.meetingCancelled?e.message:stopRequested?'Connection stopped; saved result may exist. Check archive before retrying. Provider charges may still occur.':e.message);$('status').textContent=e.meetingCancelled?'Meeting cancelled':stopRequested?'Connection stopped; outcome uncertain':'Request failed'}finally{meetingInFlight=false;activeTurnId=null;activeAbort=null;stopRequested=false;$('meetingProgress').textContent=$('status').textContent;for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker','false');state.busy=false;controls()}
+ try{const r=await meetingRequest(request,submission);if(state.workspace){if(r.persistence?.status==='saved'){state.meetingId=r.persistence.meetingId;state.turn=r.persistence.turn;if(Array.isArray(r.evidenceRequirements)){state.evidenceRequirements=r.evidenceRequirements;renderEvidence()}}else state.persistenceFailed=true}state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment);for(const a of x.artifacts??[]){state.artifacts.push(a)}}renderArtifacts();speakCompleted(r);state.receipts.push({reassessment:r.reassessment,officerInference:r.officerInference,inferenceDestinations:r.inferenceDestinations,persistence:r.persistence,calls:r.calls,plan:r.plan,routing:r.routing,knowledge:r.knowledge,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';clearReassessment();$('providerConsent').checked=false;if(r.errors.length||r.persistence?.status==='failed')error([...r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message),...(r.persistence?.status==='failed'?[r.persistence.error]:[])].join('\n'));$('status').textContent=r.calls+' inference calls attempted'+(r.knowledge?.algorithm==='lexical-v1'?' · '+r.knowledge.refs.length+' source revisions in turn lineage; '+r.knowledge.omitted+' initial matches omitted'+(r.knowledge.broker?' · '+r.knowledge.broker.lookups+' broker lookups':''):'');}catch(e){if(state.workspace&&!e.meetingCancelled&&(state.meetingEvents||stopRequested)){state.persistenceFailed=true;if(submission)state.recovery={organizationId:request.organizationId,organizationRevision:request.organizationRevision,submissionId:submission,turnId:activeTurnId};}$('providerConsent').checked=false;error(e.meetingCancelled?e.message:stopRequested?'Connection stopped; saved result may exist. Check archive before retrying. Provider charges may still occur.':e.message);$('status').textContent=e.meetingCancelled?'Meeting cancelled':stopRequested?'Connection stopped; outcome uncertain':'Request failed'}finally{meetingInFlight=false;activeTurnId=null;activeAbort=null;stopRequested=false;$('meetingProgress').textContent=$('status').textContent;for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker','false');state.busy=false;controls()}
 };
 showView('organization');renderArtifacts();
 try{const c=await api('/api/config');Object.assign(state,c);if(!state.providers.length)state.providers=[{id:'openrouter',label:'OpenRouter',hasKey:c.hasKey,paidOnly:false}];buildBoard();routeSelectors();restoreInferenceProfile();$('status').textContent=state.providers.some(p=>p.hasKey)?'Local runtime ready':'Local workspace ready · inference not configured';if(c.hasKey)await refresh();else $('model').replaceChildren(el('option','OpenRouter key not configured'));controls()}catch(e){error(e.message);$('status').textContent='Runtime unavailable';controls()}
