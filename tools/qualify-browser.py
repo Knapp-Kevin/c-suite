@@ -141,6 +141,38 @@ def main(capture=False):
                             }"""),f'Long organization name overflows at {width}px'
                             expect(page.locator('#reset')).to_be_visible()
                             open_workspace(a); expect(page.locator('#send')).to_be_disabled()
+                            # People planning uses the existing organization and consultation views.
+                            # Preparing a work product must not submit an inference or workspace write.
+                            people_requests=[]
+                            page.on('request',lambda request: people_requests.append(request.url) if request.url.startswith(origin+'/api/') else None)
+                            for kind, phrase in [('role','proposed role charter'),('interview','structured job-related interview guide'),('capacity','work and capability gaps'),('development','team-level development plan')]:
+                                page.locator('#nav-organization').click()
+                                page.locator('#peoplePlanType').select_option(kind)
+                                expect(page.locator('#preparePeoplePlan')).to_be_enabled()
+                                if evidence is not None and kind=='role':
+                                    page.locator('#peopleHeading').scroll_into_view_if_needed()
+                                    page.screenshot(path=str(evidence / f'{width}x{height}-people-organization.png'), animations='disabled')
+                                page.locator('#preparePeoplePlan').focus()
+                                page.keyboard.press('Enter')
+                                expect(page.locator('#view-consult')).to_be_visible()
+                                expect(page.locator('#chatTitle')).to_have_text('Morgan Ellis')
+                                expect(page.locator('#prompt')).to_be_focused()
+                                assert phrase in page.locator('#prompt').input_value()
+                                expect(page.locator('#artifactMode')).to_be_checked()
+                                expect(page.locator('#includeKnowledge')).not_to_be_checked()
+                                expect(page.locator('#providerConsent')).not_to_be_checked()
+                                expect(page.locator('#send')).to_be_disabled()
+                                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2')
+                                if evidence is not None and kind=='role':
+                                    page.screenshot(path=str(evidence / f'{width}x{height}-people-draft.png'), animations='disabled')
+                                page.locator('#nav-organization').click()
+                                expect(page.locator('#preparePeoplePlan')).to_be_disabled()
+                                expect(page.locator('#peoplePlanStatus')).to_contain_text('new meeting')
+                                page.locator('#nav-consult').click()
+                                page.locator('#prompt').fill('')
+                            assert not people_requests, f'People preparation triggered API requests: {people_requests}'
+                            page.locator('#board button[data-id="alex"]').click()
+                            page.locator('#artifactMode').uncheck()
                             for action,target in [('consultSettings','settings'),('consultArtifacts','artifacts')]:
                                 page.locator('#nav-consult').click()
                                 page.locator('#'+action).focus()

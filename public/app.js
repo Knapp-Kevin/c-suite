@@ -294,7 +294,7 @@ for(const id of ['artifactType','artifactStatus'])$(id).onchange=readArtifactFil
 $('artifactSearch').oninput=readArtifactFilters;
 $('clearArtifactFilters').onclick=()=>{resetArtifactFilters();renderArtifacts()};
 function controls(){
- voiceControls();conferenceStopControls();scenarioControls();
+ voiceControls();conferenceStopControls();scenarioControls();peoplePlanControls();
  updateEditSummary();
  $('recoverMeeting').hidden=!state.recovery;$('recoverMeeting').disabled=state.busy||!state.recovery;
  $('stopMeeting').disabled=!meetingInFlight||stopRequested||(!activeAbort&&!activeTurnId);
@@ -314,6 +314,39 @@ function controls(){
  $('openWorkspace').disabled=state.busy||!$('savedWorkspaces').value;
  document.querySelectorAll('.decision-action').forEach(e=>e.disabled=state.busy);
 }
+// Organization-level planning only. Fixed templates never solicit private profiles.
+const peoplePlanTemplates=Object.freeze({
+ role:'Create a proposed role charter for the organization. Establish the recurring work and required outcomes first, distinguish unclear ownership from actual capacity gaps, define responsibility, essential job-related skills, evidence requirements, dependencies and success measures.',
+ interview:'Prepare a structured job-related interview guide for a role the principal defines. Ask for missing role requirements if necessary. Provide consistent questions and accessible work examples, observable evidence expectations and clarifying follow-ups for human review. Do not evaluate or score a person.',
+ capacity:'Map the organization-level work and capability gaps against the stated mission. Distinguish workload, unclear ownership, process bottlenecks, actual capability requirements and unknown evidence. Compare process redesign, learning and additional capacity as role-level options.',
+ development:'Propose a team-level development plan tied to organization outcomes and role requirements. Identify learning objectives, practice opportunities, resources, sequencing, and evidence of development. Do not infer individual preferences, rank people or identify individuals for succession.'
+});
+function peoplePlanBlock(){
+ if(state.busy||meetingInFlight)return 'Wait until the active operation finishes.';
+ if(!state.org)return 'Select or create an active organization.';
+ if(state.persistenceFailed||state.recovery)return 'Resolve meeting recovery before preparing a new consultation.';
+ if(state.org.name!==$('org').value.trim()||state.org.context!==$('context').value.trim())return 'Apply or save edited organization context first.';
+ if(!agent('morgan'))return 'Morgan is not available in this runtime.';
+ if(state.history.length||state.meetingId||state.reassessment||$('prompt').value.trim())return 'Export any needed work and start a new meeting before preparing this consultation.';
+ if(!Object.hasOwn(peoplePlanTemplates,$('peoplePlanType').value))return 'Select a work product.';
+ return '';
+}
+function peoplePlanControls(){
+ const reason=peoplePlanBlock();
+ $('peoplePlanType').disabled=state.busy;
+ $('preparePeoplePlan').disabled=!!reason;
+ $('peoplePlanStatus').textContent=reason||'Ready to prepare an unsent consultation.';
+}
+$('peoplePlanType').onchange=peoplePlanControls;
+$('preparePeoplePlan').onclick=()=>{
+ const reason=peoplePlanBlock();if(reason){peoplePlanControls();return;}
+ const draft=peoplePlanTemplates[$('peoplePlanType').value]+' Use only organization-level facts and role requirements; do not assess, rank, or make employment recommendations about individuals. Do not request personal profiles, raw assessment answers, scores or private records. Distinguish known facts, unknowns and proposed options. Return an advisory document draft, not a decision or approval, and identify any missing role-level evidence.';
+ // Never clear a conversation, switch organization, persist data or call inference.
+ $('mode').value='direct';delete state.skillChoice.morgan;selectOfficer('morgan');
+ $('artifactMode').checked=true;$('includeKnowledge').checked=false;$('brokerMode').checked=false;$('providerConsent').checked=false;
+ $('prompt').value=draft;showView('consult');$('prompt').focus?.();controls();
+};
+$('prompt').oninput=peoplePlanControls;
 function selectOfficer(id){clearReassessment();state.selected=id;$('providerConsent').checked=false;document.querySelectorAll('.officer').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id)));updateMode();controls()}
 function updateMode(){
  const mode=$('mode').value,a=agent(mode==='direct'?state.selected:'alex');
