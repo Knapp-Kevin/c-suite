@@ -5,8 +5,6 @@
   "tagline": "The Strategist",
   "version": "v0.10.1",
   "sourceRevision": "AHj4eMTZ0aD7_If7tvkBS9yhVSM1ERV4zk1ySJDATMrRmYBXuKKr_gPtZFH2uIisdzPs6oY1Wm7r7dYfba4LFaH-xHS0COhn03qFEO4qv5g",
-  "sourceFormat": "Portable core BEGIN–END; connector paragraphs joined by LF",
-  "coreChars": 66679,
-  "skills": [],
-  "preferences": []
+  "sourceFormat": "Portable core BEGIN–END; formatted Markdown (LF)",
+  "coreChars": 67292
 }

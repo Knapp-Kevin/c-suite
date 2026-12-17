@@ -5,8 +5,6 @@
   "tagline": "The Constructive Challenger",
   "version": "v0.10.0",
   "sourceRevision": "AHj4eMRzQUMo4akOHXasvm9120SLvzvsLrmHbnG1y3hef2xhF6vj_FgqgIwaOQ_CCbNIks8nnFf4EVedNo4P5RpAJ9g_WEw7-TShBgoF7bs",
-  "sourceFormat": "Portable core BEGIN–END; connector paragraphs joined by LF",
-  "coreChars": 29174,
-  "skills": [],
-  "preferences": []
+  "sourceFormat": "Portable core BEGIN–END; formatted Markdown (LF)",
+  "coreChars": 29591
 }

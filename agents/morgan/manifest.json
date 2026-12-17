@@ -5,8 +5,6 @@
   "tagline": "The Operating Integrator",
   "version": "v0.11.0",
   "sourceRevision": "AHj4eMSWEObf6UedAe1Sxngx4WazH2OkhNDnvvuOaTIekqEHvNm6lKayrpucGfs7i8UUnF_3QrH1tgqK6auX6tzez9Wc7fH5z7jAXk3ZP8U",
-  "sourceFormat": "Portable core BEGIN–END; connector paragraphs joined by LF; local ME-07 extension",
-  "coreChars": 34427,
-  "skills": [],
-  "preferences": []
+  "sourceFormat": "Portable core BEGIN–END; formatted Markdown (LF)",
+  "coreChars": 34864
 }

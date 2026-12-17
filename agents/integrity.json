@@ -2,47 +2,47 @@
   "schemaVersion": 1,
   "agents": {
     "alex": {
-      "coreGitBlobSha1": "5d03a920df45f00046b59fb862842b5665a29543",
+      "coreGitBlobSha1": "ba7bcddfe49c74b3b3cff1597879854696311be9",
       "portraitGitBlobSha1": "a8f34d7e59593132d7e40499c1a0bb45dea8ac14",
       "portraitBytes": 2283108
     },
     "marcus": {
-      "coreGitBlobSha1": "b377b0a7f7e07f63e0100036ad74372c3ff9fc9d",
+      "coreGitBlobSha1": "f4878ee8d2a80682d8a35f0ce09bd9fdb5fec020",
       "portraitGitBlobSha1": "fa6447a34dc818ede0da57937d9f7265b1d7c535",
       "portraitBytes": 2162136
     },
     "priya": {
-      "coreGitBlobSha1": "aac3e2050a44c3017b3dc99991e869ba08ffd10f",
+      "coreGitBlobSha1": "3544e2a8bf6c58740838998cf444dbc4499d8825",
       "portraitGitBlobSha1": "54c62d6321d26e677b8efeaa2298dc2d61a04054",
       "portraitBytes": 2266040
     },
     "elena": {
-      "coreGitBlobSha1": "1ba60c0125876630ed8254cfd3941447a4c2c58e",
+      "coreGitBlobSha1": "8aa2cdfcd78fe05fd7b51ce78814d9f2e6acb727",
       "portraitGitBlobSha1": "c79ada1f4cf43f8fa71c8904c09a1b58bbf6ea74",
       "portraitBytes": 2143438
     },
     "nadia": {
-      "coreGitBlobSha1": "a6b83db22833762e73bb41bde37e9fac9d40d450",
+      "coreGitBlobSha1": "6ad25993b388acacc1eafb7e06cbd445afe2fc61",
       "portraitGitBlobSha1": "1806d1fb1a1f1e4795e818a11e7176beff85f2de",
       "portraitBytes": 2134234
     },
     "adrian": {
-      "coreGitBlobSha1": "04fb2cb20540504ddc97e01013095dc52a4d297c",
+      "coreGitBlobSha1": "b91b41bfee4e8f86f04938648dcfa7f1b7f71432",
       "portraitGitBlobSha1": "9a813cb9d26ed11bf60fe6b5d82a022c6c0c11a2",
       "portraitBytes": 2556973
     },
     "morgan": {
-      "coreGitBlobSha1": "7d82e6ddf670870623b6b96f2d461e3264046d8c",
+      "coreGitBlobSha1": "98d595da2aa32bc84c50078e3ce2a1ab0b12d5f7",
       "portraitGitBlobSha1": "3752a53928786a6b143f817e713238319658a397",
       "portraitBytes": 2190629
     },
     "daniel": {
-      "coreGitBlobSha1": "5af5a6c7aa83e45f6594c00579dd0f92a9381238",
+      "coreGitBlobSha1": "edd7df91d2603b2b500c77dff00c5c7b8a173faa",
       "portraitGitBlobSha1": "8aed10aabc68b068ca7fa2f1e062322994dae919",
       "portraitBytes": 2134625
     },
     "samira": {
-      "coreGitBlobSha1": "789df837cc40a6f4981a7b54e1af3bb6d8dd1d4b",
+      "coreGitBlobSha1": "a3695b77df6088b3ecc7dec437b9b7fb05c92bec",
       "portraitGitBlobSha1": "61046fae50492c46a1a59bed34ac64ab5e4b05cf",
       "portraitBytes": 2212517
     }
