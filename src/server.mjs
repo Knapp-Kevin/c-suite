@@ -68,7 +68,10 @@ const server=createServer(async(req,res)=>{
      input.history=meetingContext.history;
     }
     if(!saved&&(Object.hasOwn(input??{},'meetingId')||Object.hasOwn(input??{},'expectedTurn')))throw new StoreError('Meeting cursor requires saved workspace');
-    if(input?.includeKnowledge){if(!saved)throw new StoreError('Select a saved workspace before including knowledge');knowledge=db.retrieve(saved.id,saved.revision,input.message)}
+    if(Object.hasOwn(input??{},'selectedKnowledge')){
+     if(!saved||input.includeKnowledge!==true||input.brokerMode||input.reassessment!==undefined)throw new StoreError('Pinned knowledge requires explicit saved knowledge without broker or reassessment');
+     knowledge=db.retrievePinned(saved.id,saved.revision,input.selectedKnowledge);
+    }else if(input?.includeKnowledge){if(!saved)throw new StoreError('Select a saved workspace before including knowledge');knowledge=db.retrieve(saved.id,saved.revision,input.message)}
     if(input.reassessment!==undefined){
      if(!saved||input.mode!=='direct'||input.evidenceMode!==true||input.includeKnowledge!==true)throw new StoreError('Reassessment requires saved direct consultation and explicit evidence/knowledge sharing');
      const selected=db.reassessment(saved.id,saved.revision,input.reassessment,input.agentId);reassessment=selected.requirement;

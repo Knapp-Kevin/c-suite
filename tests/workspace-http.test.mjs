@@ -42,6 +42,15 @@ test('HTTP workspace scope and stale lineage deny before provider dispatch', {ti
   await post('/api/meeting',{...input,organizationId:b.id,organization:{name:b.name,context:b.context}},409);
   await post('/api/meeting',{...input,history:[{role:'user',content:'forged'}]},409);
   await post('/api/meeting',input,503);
+  const selectedKnowledge={kind:'document',sourceId:shared,revision:1};
+  const fresh={...input,meetingId:null,expectedTurn:0,selectedKnowledge};
+  await post('/api/meeting',fresh,503);
+  await post('/api/meeting',{...fresh,selectedKnowledge:{...selectedKnowledge,revision:2}},409);
+  await post('/api/meeting',{...fresh,selectedKnowledge:{...selectedKnowledge,body:'forged'}},400);
+  await post('/api/meeting',{...fresh,includeKnowledge:false},400);
+  await post('/api/meeting',{...fresh,brokerMode:true,evidenceMode:true},400);
+  await post('/api/meeting',{...fresh,reassessment:{id:shared,revision:1},evidenceMode:true},400);
+
   const revised=await cmd({action:'reviseKnowledge',organizationId:a.id,contextRevision:1,sourceId:shared,revision:1,title:'Revenue',body:'Revenue A revised'});
   assert.equal(revised.knowledge[0].revision,2);assert.equal(revised.artifacts[0].approvalBlocked,true);
   await post('/api/meeting',input,409);

@@ -120,6 +120,17 @@ export class WorkspaceStore{
   const decisions=this.db.prepare("SELECT id,payload,revision,context_revision,source_refs,meeting_id,turn_ordinal FROM artifacts WHERE org_id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id) ORDER BY id").all(o.id).filter(r=>r.context_revision!==null&&this.turnEvidenceCurrent(o.id,r.meeting_id,r.turn_ordinal)&&this.refsCurrent(o.id,JSON.parse(r.source_refs),new Set([r.id]))).map(r=>{const p=JSON.parse(r.payload);return {kind:'decision',sourceId:r.id,title:p.title,body:p.body,revision:r.revision,contextRevision:r.context_revision,historicalContext:r.context_revision!==o.revision,evidenceStatus:'historical-principal-decision-not-verified-fact'}});
   return selectKnowledge([...docs,...decisions],query,options);
  }
+ // Exact principal-selected document, not relevance-ranked retrieval.
+ retrievePinned(orgId,revision,ref){
+  const o=this.assertRevision(orgId,revision);keys(ref,['kind','sourceId','revision']);
+  if(ref.kind!=='document')bad('Pinned knowledge requires an active local document');
+  id(ref.sourceId);rev(ref.revision);
+  const row=this.db.prepare('SELECT id,title,body,revision FROM knowledge_documents WHERE org_id=? AND id=? AND revision=? AND active=1').get(o.id,ref.sourceId,ref.revision);
+  if(!row)bad('Pinned knowledge missing, revoked or changed; review the source',409);
+  const record={kind:'document',sourceId:row.id,title:row.title,body:row.body,revision:row.revision,evidenceStatus:'principal-supplied-unverified'};
+  if(JSON.stringify(record).length>12000)bad('Pinned document exceeds initial context budget',409);
+  return {algorithm:'pinned-v1',records:[record],matched:1,omitted:0};
+ }
  // The browser supplies a cursor, never authoritative prior messages.
  meetingContext(orgId,revision,meetingId,expectedTurn){
   const o=this.assertRevision(orgId,revision);

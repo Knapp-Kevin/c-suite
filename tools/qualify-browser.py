@@ -93,7 +93,7 @@ def main(capture=False):
                             def handle_dialog(dialog):
                                 nonlocal deny_approval
                                 message=dialog.message
-                                if dialog.type!='confirm' or not message.startswith(('Clear the current conversation,','Clear the temporary commercial review?','Clear the temporary financial reconciliation?','Save a new principal-authored revision?','Approve this decision as principal?','Record this commitment as completed by principal report?')):
+                                if dialog.type!='confirm' or not message.startswith(('Clear the current conversation,','Clear the temporary commercial review?','Clear the temporary financial reconciliation?','Clear the temporary advisory brief?','Remove the selected source from this consultation?','Save a new principal-authored revision?','Approve this decision as principal?','Record this commitment as completed by principal report?')):
                                     errors.append('Unexpected dialog: '+dialog.type+' '+message); dialog.dismiss(); return
                                 if message.startswith('Approve this decision as principal?') and deny_approval:
                                     deny_approval=False; dialogs.append('approval-dismissed'); dialog.dismiss(); return
@@ -240,6 +240,35 @@ def main(capture=False):
                             page.locator('#nav-organization').click()
                             page.locator('#clearFinance').click()
                             expect(page.locator('#financePeriod')).to_have_value('')
+                            page.get_by_text('Prepare a cross-functional decision brief',exact=True).click()
+                            page.locator('#reviewObjective').fill('Fictional improved first value')
+                            page.locator('#reviewSource').select_option(index=1)
+                            expect(page.locator('#reviewSummary')).to_contain_text('HOLD')
+                            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2')
+                            if evidence is not None:
+                                page.locator('#reviewHeading').scroll_into_view_if_needed()
+                                page.screenshot(path=str(evidence / f'{width}x{height}-strategic-review.png'),animations='disabled')
+                            page.locator('#prepareReview').focus()
+                            page.keyboard.press('Enter')
+                            expect(page.locator('#prompt')).to_be_focused()
+                            assert set(page.locator('#inviteList input:checked').evaluate_all('(items)=>items.map(x=>x.value)'))=={'nadia'}
+                            expect(page.locator('#includeKnowledge')).to_be_checked()
+                            expect(page.locator('#includeKnowledge')).to_be_disabled()
+                            expect(page.locator('#pinnedKnowledgeNotice')).to_contain_text('only this document')
+                            expect(page.locator('#send')).to_be_disabled()
+                            page.locator('#clearPinnedKnowledge').click()
+                            page.locator('#prompt').fill('')
+                            page.locator('#nav-organization').click()
+                            page.locator('#clearReview').click()
+                            page.locator('#reviewKind').select_option('supplier')
+                            page.locator('#reviewObjective').fill('Fictional supplier continuity')
+                            page.locator('#prepareReview').click()
+                            assert set(page.locator('#inviteList input:checked').evaluate_all('(items)=>items.map(x=>x.value)'))=={'adrian','samira','morgan'}
+                            assert 'HOLD_INCOMPLETE' in page.locator('#prompt').input_value()
+                            expect(page.locator('#includeKnowledge')).not_to_be_checked()
+                            page.locator('#prompt').fill('')
+                            page.locator('#nav-organization').click()
+                            page.locator('#clearReview').click()
                             page.locator('#nav-consult').click()
                             assert not people_requests, f'Planning preparation triggered API requests: {people_requests}'
                             page.locator('#board button[data-id="alex"]').click()

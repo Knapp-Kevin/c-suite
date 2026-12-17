@@ -20,14 +20,14 @@ async function setup(){
  $('mode').value='direct';$('peoplePlanType').value='role';
  const document={getElementById:$,createElement:t=>new Element(t),createTextNode:t=>t,querySelectorAll:q=>q==='.officer'?$('board').children:q.startsWith('#inviteList input')?$('inviteList').children.map(l=>l.children[0]).filter(e=>!q.endsWith(':checked')||e.checked):[]};
  const calls=[];
- const agents=['alex','morgan','elena','priya','marcus','daniel'].map(id=>({id,name:id,role:'fixture',version:'1',skills:id==='daniel'?[{id:'statement-variance-reviewer',version:'1.1.0',preferenceOptions:{}}]:[],crossoverSkills:id==='morgan'?[{id:'learning-evidence-progression',version:'1.1.0',preferenceOptions:{}}]:[]}));
+ const agents=['alex','morgan','elena','priya','marcus','daniel','nadia','adrian','samira'].map(id=>({id,name:id,role:'fixture',version:'1',skills:id==='daniel'?[{id:'statement-variance-reviewer',version:'1.1.0',preferenceOptions:{}}]:[],crossoverSkills:id==='morgan'?[{id:'learning-evidence-progression',version:'1.1.0',preferenceOptions:{}}]:[]}));
  const fetch=async(path,options)=>{calls.push({path,options});if(path!=='/api/config')throw Error('Unexpected request '+path);return {ok:true,json:async()=>({agents,hasKey:false})}};
  const AF=Object.getPrototypeOf(async function(){}).constructor;
- const {state,controls,showView,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch,financeRecord,financeDraft,parseFinanceAmount}=await new AF('document','fetch','confirm',source+'\nreturn {state,controls,showView,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch,financeRecord,financeDraft,parseFinanceAmount};')(document,fetch,()=>{throw Error('Preparation must not prompt or clear records')});
+ const {state,controls,showView,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch,financeRecord,financeDraft,parseFinanceAmount,reviewRecord,reviewDraft,guidedPinCurrent}=await new AF('document','fetch','confirm',source+'\nreturn {state,controls,showView,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch,financeRecord,financeDraft,parseFinanceAmount,reviewRecord,reviewDraft,guidedPinCurrent};')(document,fetch,()=>{throw Error('Preparation must not prompt or clear records')});
  state.org={name:'Fictional',context:'Role-level support bottleneck'};
  state.workspace={id:'org-A',revision:2};
  $('org').value=state.org.name;$('context').value=state.org.context;
- controls();return {$,state,controls,showView,calls,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch,financeRecord,financeDraft,parseFinanceAmount};
+ controls();return {$,state,controls,showView,calls,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch,financeRecord,financeDraft,parseFinanceAmount,reviewRecord,reviewDraft,guidedPinCurrent};
 }
 
 test('each guided work product prepares a distinct unsent Morgan draft, preserving the workspace',async()=>{
@@ -81,7 +81,7 @@ test('offline capacity estimates preserve zero, unknown and role-separated short
  assert.throws(()=>roleCapacityEstimate({role:'',basis:'Fictional',demand:'1',current:'1',proposed:'1'}));
 });
 test('worksheet is local, requires opt-in for draft inclusion, and clears at a workspace transition',async()=>{
- const {$,state,controls,calls,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch,financeRecord,financeDraft,parseFinanceAmount}=await setup();
+ const {$,state,controls,calls,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch,financeRecord,financeDraft,parseFinanceAmount,reviewRecord,reviewDraft,guidedPinCurrent}=await setup();
  $('peoplePlanType').value='capacity';$('peoplePlanType').onchange();
  const add=(role,demand,current,proposed,basis)=>{for(const [id,value] of Object.entries({capacityRole:role,capacityDemand:demand,capacityCurrent:current,capacityProposed:proposed,capacityBasis:basis}))$(id).value=value;$('capacityAdd').onclick()};
  add('Support','30','20','35','Fictional estimate A');add('Engineering','5','20','10','Fictional estimate B');
@@ -146,7 +146,7 @@ test('commercial review never approves all-supported claims, refuses missing bas
 
 
 test('statement tie-out uses exact signed decimals, unknown vs zero and independent cross-statement checks',async()=>{
- const {$,financeRecord,parseFinanceAmount}=await setup();
+ const {$,financeRecord,parseFinanceAmount,reviewRecord,reviewDraft,guidedPinCurrent}=await setup();
  $('financePeriod').value='Fictional quarter';$('financeUnit').value='USD unscaled';
  const values={revenue:'100.25',other:'-0.15',expense:'90.10',net:'10',assets:'120.25',liabilities:'140.25',equity:'-20',balanceCash:'25.25',openingCash:'20.10',operating:'10.15',investing:'-2.50',financing:'-2.50',otherCash:'0',closingCash:'25.25'};
  for(const [k,v] of Object.entries(values))$('finance-'+k).value=v;
@@ -180,4 +180,30 @@ test('finance preparation transports exact arithmetic through pinned Daniel meth
  assert.equal(r.calls,1);assert.deepEqual(r.errors,[]);assert.equal(r.results[0].receipt.skills[0].id,'statement-variance-reviewer');assert.ok(captured[0].content.includes('PINNED SKILL statement-variance-reviewer@1.1.0'));assert.ok(captured.some(m=>m.content.includes('HOLD_MISMATCH')));const transported=JSON.parse(JSON.parse(captured[1].content).principalQuestion.split('\n').at(-1));assert.equal(transported.checks[1].difference,1000);assert.equal(transported.disposition,'HOLD_MISMATCH');
  enterWorkspace({organization:{id:'org-B',revision:1,name:'Other',context:'Other'},artifacts:[],decisions:[],knowledge:[]});
  assert.equal(financeDraft(),false);assert.equal($('finance-assets').value,'');assert.equal($('financePeriod').value,'');
+});
+
+
+test('strategy brief pins the exact selected revision with no API call and refuses a stale revision',async()=>{
+ const {$,state,controls,calls,reviewRecord,reviewDraft,guidedPinCurrent,enterWorkspace}=await setup();
+ const old={id:'source-A',title:'Customer observation',body:'Fictional evidence A',active:1,revision:1};
+ state.knowledge=[old];$('reviewObjective').value='Improve first value';$('reviewSource').value='source-A@1';controls();
+ assert.equal(reviewRecord().disposition,'HOLD_INCOMPLETE');assert.equal(reviewDraft(),true);
+ state.knowledge=[{...old,revision:2,body:'Fictional evidence B'}];controls();
+ assert.equal($('reviewSource').value,'source-A@1');assert.equal($('prepareReview').disabled,true);assert.match($('reviewStatus').textContent,/revision changed/);
+ $('reviewSource').value='source-A@2';for(const k of ['Evidence','Options','Outcome','Guardrail','Dependencies'])$('review'+k).value='Fictional '+k;controls();assert.equal(reviewRecord().disposition,'REVIEW_REQUIRED');
+ const saved=[{artifactId:'existing'}];state.artifacts=saved;state.artifactEdits.set('existing',{body:'keep'});
+ $('prepareReview').onclick();assert.equal($('mode').value,'council');assert.equal(state.selected,'alex');assert.deepEqual($('inviteList').children.map(l=>l.children[0]).filter(e=>e.checked).map(e=>e.value),['nadia']);
+ assert.equal(state.guidedPin.organizationId,'org-A');assert.deepEqual(state.guidedPin.ref,{kind:'document',sourceId:'source-A',revision:2});assert.equal(guidedPinCurrent(),true);assert.equal($('includeKnowledge').checked,true);assert.equal($('includeKnowledge').disabled,true);assert.equal($('brokerMode').checked,false);assert.equal($('providerConsent').checked,false);
+ assert.match($('prompt').value,/roadmap change/);assert.doesNotMatch($('prompt').value,/Fictional evidence B/);assert.equal(calls.length,1);assert.equal(state.artifacts,saved);assert.equal(state.artifactEdits.get('existing').body,'keep');
+ state.knowledge[0].active=0;controls();assert.equal(guidedPinCurrent(),false);assert.equal($('send').disabled,true);assert.match($('pinnedKnowledgeNotice').textContent,/Sending is blocked/);
+ enterWorkspace({organization:{id:'org-B',revision:1,name:'Other',context:'Other'},artifacts:[],decisions:[],knowledge:[]});assert.equal(state.guidedPin,null);assert.equal(reviewDraft(),false);assert.equal($('includeKnowledge').checked,false);
+});
+test('supplier brief selects assurance, technology, and operating owners and preserves missing evidence as HOLD',async()=>{
+ const {$,state,controls,calls,reviewRecord}=await setup();
+ $('reviewKind').value='supplier';$('reviewObjective').value='Fictional replacement vendor';controls();
+ const r=reviewRecord();assert.equal(r.disposition,'HOLD_INCOMPLETE');assert.ok(r.unknown.includes('selected-source'));
+ state.agents=state.agents.filter(a=>a.id!=='samira');controls();assert.equal($('prepareReview').disabled,true);assert.match($('reviewStatus').textContent,/complete advisory council/);
+ state.agents.push({id:'samira',name:'Samira',skills:[],crossoverSkills:[]});controls();$('prepareReview').onclick();
+ assert.deepEqual($('inviteList').children.map(l=>l.children[0]).filter(e=>e.checked).map(e=>e.value),['morgan','adrian','samira']);
+ assert.match($('prompt').value,/continuity brief/);assert.match($('prompt').value,/HOLD_INCOMPLETE/);assert.equal(state.guidedPin,null);assert.equal($('includeKnowledge').checked,false);assert.equal(calls.length,1);
 });

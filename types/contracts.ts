@@ -9,7 +9,7 @@ export interface KnowledgeRecord extends SourceRef { title: string; body: string
 export interface KnowledgeOptions { exclude?: readonly SourceRef[]; maxRecords?: number; maxChars?: number }
 export interface BrokerCoverage { officerId: string; reason: 'assignment' | 'required-evidence'; matched: number; added: SourceRef[]; omitted: number }
 export interface KnowledgePacket<T extends KnowledgeRecord = KnowledgeRecord> {
-  algorithm: 'lexical-v1' | 'disabled'; records: T[]; matched: number; omitted: number; brokerCoverage?: BrokerCoverage[];
+  algorithm: 'lexical-v1' | 'pinned-v1' | 'disabled'; records: T[]; matched: number; omitted: number; brokerCoverage?: BrokerCoverage[];
 }
 export interface EvidenceRequest { skillId: string | null; need: string; reason: string; priority: 'required' | 'helpful'; source: 'principal' | 'workspace' }
 export type KnowledgeLookup<T extends KnowledgeRecord> = (query: string, options: KnowledgeOptions) => KnowledgePacket<T>;
