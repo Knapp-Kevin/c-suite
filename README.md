@@ -46,20 +46,22 @@ npm start
 
 No dependency installation step is required by the current standard-library implementation.
 
-**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Organization view should appear, with navigation to Consult, Artifacts, Knowledge, Meeting archive and Runtime settings. Without an API key, the local workspace is available and inference stays disabled. Offline desktop workflows have been observed with synthetic data; responsive acceptance and independent reader acceptance remain open.
+**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Organization view should appear, with navigation to Consult, Artifacts, Knowledge, Meeting archive and Runtime settings. Without an API key, the local workspace is available and inference stays disabled. The browser journeys passed at 1280×900 and 390×844 using fictional data. Screen-reader and independent reader acceptance remain open.
 
 ### Try the workspace without inference
 
 1. In Organization, enter `Example Company` and context `Fictional onboarding exercise`. Choose **Create saved workspace**.
-2. Open Knowledge. Add a source titled `Example operating constraint` with text `This fictional company has one engineer.`
-3. Return to Organization, list saved workspaces, select Example Company and reopen it. In Knowledge, confirm the source is still present.
+2. Open **Knowledge**. Enter `Example operating constraint` as the source title and `This fictional company has one engineer.` as the source text. Choose **Add knowledge source**.
+3. Return to **Organization**. Choose **List saved workspaces**, select Example Company and choose **Open selected workspace**. Reopen **Knowledge** and confirm the source is still present.
 
 **Expected result:** Your saved organization context and source survive reopening. Consult remains available for navigation, with **Send** disabled until inference is configured. This exercise uses local storage and makes no model calls. Documents and decisions appear after a consultation produces them; an empty Artifacts view is expected here.
+
+**Want to test a consultation without a provider account?** With Python 3.9+, Playwright and Chromium installed, run `python -B tools/qualify-synthetic.py` from the repository root. The test opens a disposable workspace in a headless browser and uses scripted replies. Expect `1280 900 PASS` and `390 844 PASS`. It checks cancellation, document creation and recovery without sending your workspace to a provider. See the [synthetic browser guide](docs/qualification/offline-runner.md#synthetic-consultation-browser-gate).
 
 ### Consult your first executive
 
 1. Stop the server. Copy `.env.example` to `.env` and configure your own `OPENROUTER_API_KEY` locally. Keep `ALLOW_PAID_MODELS=0` for free-only use. The file is ignored by Git.
-2. Restart with `npm start`. In Organization, enter a fictional business name and context and apply it, or explicitly create a saved workspace.
+2. Restart with `npm start`. In Organization, enter a fictional business name and context and choose **Start unsaved session** or **Create saved workspace**.
 3. In Runtime settings, select an eligible model with sufficient context. Open Consult and choose an executive.
 4. Submit a question, for example:
 
@@ -160,7 +162,7 @@ npm run check
 npm run eval:context -- plan
 ```
 
-The first command checks browser JavaScript syntax and runs the native Node test suite. The second lists the fictional evaluation cases without live inference. The [source-bound native receipt](docs/qualification/evidence/sequential-build/receipt.json) records 141 passing native tests and TypeScript 5.8.3 checks. [Desktop workspace evidence](docs/qualification/workspace-keyboard.md) records actual document/decision, chart, archive/export, isolation and keyboard checks at 1363×936. These use synthetic data and do not establish model quality. Required 1280×900 and 390×844 acceptance remains open. Live inference, actual provider cancellation/charges, model-quality trials and production approval remain deferred until separately authorized, as recorded in the [build-stage amendment](docs/qualification/w1-release.md#owner-approved-build-stage-acceptance-amendment-2026-12-06).
+The first command checks browser JavaScript syntax and runs the native Node test suite. The second lists the fictional evaluation cases without live inference. The [W1 qualification receipt](docs/qualification/evidence/w1-browser/synthetic-receipt.json) records passing native, type and browser gates. Both browser journeys ran at 1280×900 and 390×844. The offline journey covered document revisions, principal approval, charts, isolation and archive export. The synthetic journey checked recovery twice without repeating the provider call. The overall result remains **BLOCKED** pending additional acceptance. Earlier [native](docs/qualification/evidence/sequential-build/receipt.json) and [desktop](docs/qualification/workspace-keyboard.md) results remain available for comparison. Live inference, actual provider cancellation/charges, model-quality trials and production approval remain deferred until separately authorized, as recorded in the [build-stage amendment](docs/qualification/w1-release.md#owner-approved-build-stage-acceptance-amendment-2026-12-06).
 
 The application is intended for one principal on local loopback, not a publicly exposed multi-tenant service. Local databases and exports contain plaintext business information. Provider requests leave the machine; review terms and permissions before including confidential information. Provider retention, account billing and model availability require separate verification. Free-only restrictions are conservative, not a guarantee against every charge.
 

@@ -68,3 +68,7 @@ README source-candidate paragraph now distinguishes constructed still-portrait C
 ## Offline responsive reader-experience review
 
 Exact README and banner bytes rendered in actual Chromium at 1280x900 and 390x844 using a local Markdown preview, not GitHub's page. Product and principal authority now precede the generic problem statement; two first-use links are visible and keyboard-activated at both sizes. All prior content retained. [Evidence and limitations](qualification/readme-offline-render.md). Gold remains HOLD for actual GitHub rendering, independent reader, current-head pinned mechanical checks and remaining acceptance.
+
+## W1 reader journey update, 2026-12-16
+
+Baseline d3cf676323688c1d7d3993ce92282a0e4c6d28a6. Updated saved-workspace steps against actual button labels, distinguished optional scripted consultation from live use, and replaced stale viewport status with the integrated receipt. All 25 pinned maintenance files matched their registry blob identities. Banner SHA-256 matched the profile. Local navigation passed (17 anchors, 31 file references, six external targets unchecked). Gold profile returned HOLD with no FAIL. Local Marked preview with generated heading IDs, local styles and external assets blocked passed Enter navigation to both first-use sections and page-width checks in Chromium at 1280×900 and 390×844. Inspected both onboarding captures. No private GitHub render, independent reader, owner asset approval or live first response established. Prior app receipts reused. No product source changed.
