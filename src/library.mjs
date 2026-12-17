@@ -28,11 +28,22 @@ export async function loadLibrary(root){
   const preferenceOptions={};
   if(actual.includes('preferences/schema.json')){
    const schema=await json(inside(dir,'preferences/schema.json')),props=schema.properties;
-   if(schema.type!=='object'||schema.additionalProperties!==false||props?.skill_id?.const!==p.id||props?.base_skill_version?.const!==p.version||props?.schema_version?.const!==1||props?.preferences?.additionalProperties!==false||!props.scope?.enum?.includes('user-local'))throw Error('Unsupported preference schema: '+key);
-   for(const [name,spec] of Object.entries(props.preferences.properties??{})){
-    if(!slug.test(name)||!Array.isArray(spec.enum)||!spec.enum.length||spec.enum.some(x=>typeof x!=='string'||x.length>100)||new Set(spec.enum).size!==spec.enum.length)throw Error('Unsupported preference field: '+key);
-    preferenceOptions[name]=spec.enum;
-   }
+   if(schema.type!=='object'||schema.additionalProperties!==false||props?.skill_id?.const!==p.id)throw Error('Unsupported preference schema: '+key);
+   if(props?.schema_version?.const===1){
+    if(props?.base_skill_version?.const!==p.version||props?.preferences?.additionalProperties!==false||!props.scope?.enum?.includes('user-local'))throw Error('Unsupported preference schema: '+key);
+    for(const [name,spec] of Object.entries(props.preferences.properties??{})){
+     if(!slug.test(name)||!Array.isArray(spec.enum)||!spec.enum.length||spec.enum.some(x=>typeof x!=='string'||x.length>100)||new Set(spec.enum).size!==spec.enum.length)throw Error('Unsupported preference field: '+key);
+     preferenceOptions[name]=spec.enum;
+    }
+   }else if(props?.version?.const===2){
+    if(typeof props?.base_skill_version?.const!=='string'||!/^\d+\.\d+\.\d+$/.test(props.base_skill_version.const))throw Error('Unsupported preference schema: '+key);
+    const meta=new Set(['version','skill_id','base_skill_version','base_package_tree_sha1']);
+    for(const [name,spec] of Object.entries(props)){
+     if(meta.has(name))continue;
+     if(!/^[a-z0-9][a-z0-9_-]*$/.test(name)||!Array.isArray(spec?.enum)||!spec.enum.length||spec.enum.some(x=>typeof x!=='string'||x.length>100)||new Set(spec.enum).size!==spec.enum.length)throw Error('Unsupported preference field: '+key);
+     preferenceOptions[name]=spec.enum;
+    }
+   }else throw Error('Unsupported preference schema: '+key);
   }
   packages.set(key,{...p,content,digest:sha256(content),preferenceOptions});
  }

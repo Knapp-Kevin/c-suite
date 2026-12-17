@@ -294,7 +294,7 @@ for(const id of ['artifactType','artifactStatus'])$(id).onchange=readArtifactFil
 $('artifactSearch').oninput=readArtifactFilters;
 $('clearArtifactFilters').onclick=()=>{resetArtifactFilters();renderArtifacts()};
 function controls(){
- voiceControls();conferenceStopControls();scenarioControls();capacityControls();peoplePlanControls();commercialControls();financeControls();reviewControls();pinnedKnowledgeControls();
+ voiceControls();conferenceStopControls();scenarioControls();capacityControls();peoplePlanControls();updateTalentControls();commercialControls();financeControls();reviewControls();pinnedKnowledgeControls();
  updateEditSummary();
  $('recoverMeeting').hidden=!state.recovery;$('recoverMeeting').disabled=state.busy||!state.recovery;
  $('stopMeeting').disabled=!meetingInFlight||stopRequested||(!activeAbort&&!activeTurnId);
@@ -303,7 +303,7 @@ function controls(){
  const eligible=state.models.some(m=>m.id===$('model').value&&(m.free||(state.allowPaid&&$('paid').checked)));
  const enabled=!!state.org&&(!state.guidedPin||guidedPinCurrent())&&!state.persistenceFailed&&!state.busy&&routeReadiness()&&(!needsConsent()||$('providerConsent').checked)&&state.org.name===$('org').value.trim()&&state.org.context===$('context').value.trim();
  $('send').disabled=!enabled;
- for(const id of ['apply','reset','refresh','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace','modelSearch','routeOfficer','routeProvider','routeModel','routeSearch','loadRouteModels','saveRoute','saveAllRoutes','clearRoute','saveInferenceProfile','validateInferenceProfile','forgetInferenceProfile','providerConsent','evidenceMode','primerMode','brokerMode','refreshEvidence','clearReassessment','artifactType','artifactStatus','artifactSearch','clearArtifactFilters'])$(id).disabled=state.busy;
+ for(const id of ['apply','reset','refresh','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace','modelSearch','routeOfficer','routeProvider','routeModel','routeSearch','loadRouteModels','saveRoute','saveAllRoutes','clearRoute','saveInferenceProfile','validateInferenceProfile','forgetInferenceProfile','providerConsent','evidenceMode','primerMode','brokerMode','refreshEvidence','clearReassessment','artifactType','artifactStatus','artifactSearch','clearArtifactFilters','talentParticipantLabel','talentConsent','talentEvidence','talentPreferences','talentObjectives','talentUncertain'])$(id).disabled=state.busy;
  $('paid').disabled=state.busy||!state.allowPaid;
  $('model').disabled=state.busy||!state.models.length;
  document.querySelectorAll('.officer,#inviteList input,#preferences select,#skillChoice').forEach(e=>e.disabled=state.busy);
@@ -412,6 +412,69 @@ $('preparePeoplePlan').onclick=()=>{
  $('artifactMode').checked=true;$('includeKnowledge').checked=false;$('brokerMode').checked=false;$('providerConsent').checked=false;
  $('prompt').value=draft;showView('consult');$('prompt').focus?.();controls();
 };
+const talentTextIds=['talentParticipantLabel','talentEvidence','talentPreferences','talentObjectives','talentUncertain'];
+function talentHasContent(){return ['talentEvidence','talentPreferences','talentObjectives','talentUncertain'].some(id=>!!$(id).value.trim())}
+function talentHasInput(){return $('talentConsent').checked||talentTextIds.some(id=>!!$(id).value.trim())}
+function clearTalent(){
+ for(const id of talentTextIds)$(id).value='';
+ $('talentConsent').checked=false;$('talentStatus').textContent='';
+}
+function buildTalentSummary(){
+ const label=$('talentParticipantLabel').value.trim();
+ const sections=[
+  ['Role / participant label',label||'Not specified'],
+  ['Demonstrated technical competencies & experience (observable evidence)',$('talentEvidence').value.trim()||'Not yet supplied'],
+  ['Self-reported working, communication & collaboration preferences',$('talentPreferences').value.trim()||'Not yet supplied'],
+  ['Professional interests, development objectives & target role context',$('talentObjectives').value.trim()||'Not yet supplied'],
+  ['Open questions or uncertain inferences (for human review)',$('talentUncertain').value.trim()||'None recorded']
+ ];
+ return sections.map(([h,v])=>h+':\n'+v).join('\n\n')+'\n\nBoundary: Voluntary, consented advisory notes for human review only; no psychometric claims, protected-characteristic inference, or autonomous employment decisions.';
+}
+function talentBlock(){
+ if(state.busy||meetingInFlight)return 'Wait until the active operation finishes.';
+ if(!state.org)return 'Select or create an active organization.';
+ if(!$('talentConsent').checked)return 'Confirm voluntary participant consent first.';
+ if(!talentHasContent())return 'Enter at least one competency, preference, objective, or open question.';
+ if(state.persistenceFailed||state.recovery)return 'Resolve meeting recovery before preparing a new consultation.';
+ if(state.org.name!==$('org').value.trim()||state.org.context!==$('context').value.trim())return 'Apply or save edited organization context first.';
+ if(!agent('morgan'))return 'Morgan is not available in this runtime.';
+ if(state.history.length||state.meetingId||state.reassessment||$('prompt').value.trim()||state.guidedPin)return 'Export any needed work and start a new meeting before preparing this consultation.';
+ return '';
+}
+function updateTalentControls(){
+ const reason=talentBlock();
+ $('prepareTalentInterview').disabled=!!reason;
+ const canSave=!state.busy&&!!state.workspace&&$('talentConsent').checked&&talentHasContent();
+ $('saveTalentProfile').disabled=!canSave;
+ $('clearTalentInterview').disabled=state.busy||!talentHasInput();
+ if(!$('talentStatus').textContent||$('talentStatus').textContent.startsWith('Ready')||$('talentStatus').textContent.startsWith('Confirm')||$('talentStatus').textContent.startsWith('Enter')||$('talentStatus').textContent.startsWith('Select')){
+  $('talentStatus').textContent=reason||'Ready to prepare a progressive Morgan interview.';
+ }
+}
+for(const id of talentTextIds)$(id).oninput=updateTalentControls;
+$('talentConsent').onchange=updateTalentControls;
+$('prepareTalentInterview').onclick=()=>{
+ const reason=talentBlock();if(reason){updateTalentControls();return;}
+ const hasCalib=agent('morgan').crossoverSkills?.some(s=>s.id==='technical-competency-calibration');
+ $('mode').value='direct';delete state.skillChoice.morgan;
+ if(hasCalib)state.skillChoice.morgan='technical-competency-calibration';
+ selectOfficer('morgan');
+ $('artifactMode').checked=true;$('includeKnowledge').checked=false;$('brokerMode').checked=false;$('providerConsent').checked=false;
+ $('prompt').value='Conduct a voluntary, progressive capability and collaboration discovery interview (maximum 5 follow-up questions in this pass). Explicitly separate: (1) demonstrated technical competencies and observable evidence, (2) self-reported working and communication preferences, (3) professional interests and development objectives, and (4) open questions or uncertain inferences, skills gaps, and potential role alignment topics for human review. Do not make psychometric claims, infer protected characteristics, or make autonomous hiring, promotion, or compensation decisions.\n\n'+buildTalentSummary();
+ $('talentStatus').textContent='Prepared unsent progressive Morgan interview in Consult.';
+ showView('consult');$('prompt').focus?.();controls();
+};
+$('saveTalentProfile').onclick=()=>{
+ if(state.busy||!state.workspace||!$('talentConsent').checked||!talentHasContent())return;
+ const label=$('talentParticipantLabel').value.trim();
+ const title='Voluntary capability discovery'+(label?' · '+label:'');
+ return workspaceOperation(async()=>{
+  const r=await workspaceCommand({action:'addKnowledge',organizationId:state.workspace.id,revision:state.workspace.revision,title,body:buildTalentSummary()});
+  refreshRecords(r);
+  $('talentStatus').textContent='Saved consented discovery notes to organization knowledge.';
+ });
+};
+$('clearTalentInterview').onclick=()=>{if(state.busy||!talentHasInput())return;clearTalent();controls()};
 // Commercial readiness: principal-attested inputs, never verified evidence or authorization.
 const commercialOwners=['elena','priya','marcus','morgan'];
 const commercialFields=()=>['commercialOffer',...commercialOwners.flatMap(id=>['commercial-'+id+'-status','commercial-'+id+'-basis'])];
@@ -749,7 +812,7 @@ $('providerConsent').onchange=controls;$('includeKnowledge').onchange=controls;$
 function renderModels(){const old=$('model').value,query=$('modelSearch').value.trim().toLowerCase();$('model').replaceChildren();const filtered=state.models.filter(m=>(m.free||(state.allowPaid&&$('paid').checked))&&(!query||modelLabel(m.id).toLowerCase().includes(query)));for(const m of filtered){const price=m.free?' · free':' · USD '+(Number(m.pricing.prompt)*1e6).toFixed(2)+' / '+(Number(m.pricing.completion)*1e6).toFixed(2)+' per M input/output tokens';const o=el('option',modelLabel(m.id)+' · '+Math.round(m.context_length/1000)+'k context'+price);o.value=m.id;$('model').append(o)}if(filtered.some(m=>m.id===old))$('model').value=old;controls()}
 $('modelSearch').oninput=renderModels;
 async function refresh(){if(state.busy)return;state.busy=true;controls();try{const d=await api('/api/models');state.models=d.models;state.providerState.openrouter={status:'verified',count:d.models.length,detail:''};renderProviderStatus();renderModels();if(!state.models.length)error('No eligible models returned.')}catch(e){state.providerState.openrouter={status:'error',count:0,detail:e.message};renderProviderStatus();error(e.message);state.models=[];renderModels()}finally{state.busy=false;controls()}}
-function clear(){disableVoice();clearScenario();clearCapacity();clearCommercial();clearFinance();clearReview();clearGuidedPin();state.followUps=[];followTarget=null;
+function clear(){disableVoice();clearScenario();clearCapacity();clearTalent();clearCommercial();clearFinance();clearReview();clearGuidedPin();state.followUps=[];followTarget=null;
  for(const id of ['followDecision','followBody','followList','followHistory','followSummary','followError'])$(id).replaceChildren();
  $('followNote').value='';$('followDue').value='';state.artifactEdits.clear();clearRecovery();clearReassessment();resetArtifactFilters();$('artifactCount').textContent='0 of 0 artifacts · no artifacts yet';$('providerConsent').checked=false;state.deletionPreview=null;$('deletionPreview').replaceChildren();$('deletionConfirmation').value='';state.meetingId=null;state.turn=0;state.persistenceFailed=false;state.history=[];state.receipts=[];state.artifacts=[];state.decisionEvents=[];state.supersessions=[];state.knowledge=[];state.evidenceRequirements=[];$('evidenceList').replaceChildren();$('prompt').value='';$('includeKnowledge').checked=false;$('brokerMode').checked=false;$('knowledgeTitle').value='';$('knowledgeBody').value='';$('knowledgeList').replaceChildren();$('meetingArchive').replaceChildren();$('archiveView').replaceChildren();$('artifactList').replaceChildren();$('messages').replaceChildren();error()}
 // Fixed chart geometry and text-only DOM construction. Never interpret model HTML or code.
@@ -1027,7 +1090,7 @@ function workspaceFocus(){
 }
 async function workspaceOperation(fn){if(state.busy)return;const restoreFocus=workspaceFocus();state.busy=true;error();controls();try{await fn()}catch(e){error(e.message)}finally{state.busy=false;controls();restoreFocus()}}
 function enterWorkspace(result){clear();state.followUps=result.followUps??[];state.preferences={};state.skillChoice={};const o=result.organization;state.workspace={id:o.id,revision:o.revision};state.org={name:o.name,context:o.context};$('org').value=o.name;$('context').value=o.context;$('roomName').textContent=o.name+' workspace';$('workspaceStatus').textContent='Saved workspace · meeting turns and artifacts are stored locally';state.artifacts=result.artifacts;state.decisionEvents=result.decisions;state.supersessions=result.supersessions??[];state.knowledge=result.knowledge??[];state.evidenceRequirements=result.evidenceRequirements??[];renderArtifacts();renderKnowledge();renderEvidence();updateMode();showView('consult')}
-function canSwitch(){return !state.history.length&&!state.artifacts.length&&!$('prompt').value.trim()&&!$('knowledgeTitle').value.trim()&&!$('knowledgeBody').value.trim()&&!scenarioDraft()&&!capacityDraft()&&!commercialDraft()&&!financeDraft()&&!reviewDraft()&&!state.guidedPin||confirm('Clear the current conversation, unsent question, unfinished source, scenario, role capacity, commercial review and financial reconciliation and advisory brief input, unsaved artifact revisions and session drafts? Export or copy anything needed first.')}
+function canSwitch(){return !state.history.length&&!state.artifacts.length&&!$('prompt').value.trim()&&!$('knowledgeTitle').value.trim()&&!$('knowledgeBody').value.trim()&&!scenarioDraft()&&!capacityDraft()&&!talentHasInput()&&!commercialDraft()&&!financeDraft()&&!reviewDraft()&&!state.guidedPin||confirm('Clear the current conversation, unsent question, unfinished source, scenario, role capacity, commercial review and financial reconciliation and advisory brief input, unsaved artifact revisions and session drafts? Export or copy anything needed first.')}
 async function listWorkspaces(){const r=await workspaceCommand({action:'list'}),s=$('savedWorkspaces');s.replaceChildren();const empty=el('option','Select saved workspace');empty.value='';s.append(empty);for(const o of r.organizations){const opt=el('option',o.name+' · '+o.id.slice(0,8));opt.value=o.id;s.append(opt)}s.value=state.workspace?.id??''}
 $('previewDeletion').onclick=()=>{if(!state.workspace)return;return workspaceOperation(async()=>{state.deletionPreview=null;$('deletionConfirmation').value='';const r=await workspaceCommand({action:'deletionPreview',organizationId:state.workspace.id});state.deletionPreview=r;const view=$('deletionPreview');view.replaceChildren();view.append(el('strong',r.organization.name+' · '+r.organization.id),el('p',Object.entries(r.counts).map(([k,v])=>k.replaceAll('_',' ')+': '+v).join('; ')));view.append(el('p','Type the exact organization ID to confirm. This removes saved data from the active database, not existing backups or exports.'))})};
 $('deletionConfirmation').onchange=controls;$('deletionConfirmation').oninput=controls;

@@ -120,6 +120,39 @@ export const INPUT_CARDS=[
       "Exact documentation/artifact revision, prerequisites and expected output",
       "Fresh-host/novice evidence grade, observed oracle and unresolved axes"
     ]
+  },
+  {
+    "id": "technical-competency-calibration",
+    "version": "1.3.0",
+    "sourceTree": "4ded519e8e50b051a0618b1f52381d5098942473",
+    "source": "skills/packages/technical-competency-calibration/1.3.0/SKILL.md",
+    "inputs": [
+      "Participant consent, scope and target role or development goals",
+      "Demonstrated work examples versus self-reported preferences",
+      "Open questions and human-review boundaries"
+    ]
+  },
+  {
+    "id": "technology-change-intelligence",
+    "version": "1.2.5",
+    "sourceTree": "c8be22460b55e307c9d7bb0944b01adae1740018",
+    "source": "skills/packages/technology-change-intelligence/1.2.5/SKILL.md",
+    "inputs": [
+      "Technology domain, providers, protocols or standards of interest",
+      "Decision context, time horizon and supplied evidence",
+      "Unverified claims or missing release/changelog sources"
+    ]
+  },
+  {
+    "id": "research-question-dossier",
+    "version": "1.1.0",
+    "sourceTree": "223aaf9e20571ed3d6ba890a9852541605172825",
+    "source": "skills/packages/research-question-dossier/1.1.0/SKILL.md",
+    "inputs": [
+      "Bounded research question, decision stakes and stopping rule",
+      "Independent evidence lines, rival explanations and source provenance",
+      "Contradictions, coverage gaps and unresolved uncertainty"
+    ]
   }
 ];
 export function activeInputCards(skills){return skills.map(s=>INPUT_CARDS.find(c=>c.id===s.id&&c.version===s.version&&c.sourceTree===s.sourceTree)).filter(Boolean).map(({id,inputs})=>({skillId:id,inputs}))}
