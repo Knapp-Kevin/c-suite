@@ -1,4 +1,5 @@
 // Isolated original synthetic fixture. The candidate is never served by C-Suite.
+import {createRendererScheduler} from '/renderer-scheduler.mjs';
 import {createGlRenderer,mat4Perspective,mat4LookAt,mat4Mul} from '/candidate.mjs';
 const canvas=document.querySelector('canvas'),status=document.querySelector('#status'),list=document.querySelector('#seats');
 const manifest=await (await fetch('/manifest.json')).json();
@@ -26,29 +27,32 @@ function geometry(){
  }
  return {pos:new Float32Array(pos),norm:new Float32Array(norm),col:new Float32Array(col),idx:new Uint32Array(idx)};
 }
-function draw(rebuild=false){
+function draw(rebuild=false,sync=false){
  if(!renderer||lost)return;
  if(rebuild){const data=geometry();renderer.uploadPackedBuffers(data.pos,data.norm,data.col,data.idx)}
- renderer.render(mat4Mul(mat4Perspective(Math.PI/3,canvas.width/canvas.height,.1,100),mat4LookAt(eye,target,up)),eye,{rank:0,sky:[.10,.15,.22],fog:[.10,.15,.22]},0,target,Math.PI/3,true);
- gl.finish();
+ renderer.render(mat4Mul(mat4Perspective(Math.PI/3,canvas.width/canvas.height,.1,100),mat4LookAt(eye,target,up)),eye,{rank:0,sky:[.10,.15,.22],fog:[.10,.15,.22]},0,target,Math.PI/3,sync);
+ if(sync)gl.finish();
 }
-function update(){
+const scheduler=createRendererScheduler({requestFrame:requestAnimationFrame,cancelFrame:cancelAnimationFrame,draw:rebuild=>draw(rebuild,true),onFailure:()=>fallback()});
+function fallback(){lost=true;canvas.hidden=true;scheduler.stop();update(false)}
+function update(rebuild=true){
  for(const b of list.children){b.setAttribute('aria-pressed',String(b.dataset.id===selected));b.dataset.active=String(b.dataset.id===speaker)}
  status.textContent=(lost?'Still-portrait fallback':renderer?'Verdant renderer probe':'Text fallback')+' · selected '+selected+(speaker?' · active '+speaker:'');
- draw(true);
+ if(renderer&&!lost)scheduler.invalidate(rebuild);
 }
 for(const id of ids){
  const b=document.createElement('button'),portrait=document.createElement('img'),label=document.createElement('span'),identity=identities.get(id);
  b.type='button';b.dataset.id=id;b.setAttribute('aria-label',identity.displayName);
  portrait.src=identity.portraitUrl;portrait.alt='';label.textContent=identity.displayName;
- b.append(portrait,label);b.onclick=()=>{selected=id;update()};list.append(b);
+ b.append(portrait,label);b.onclick=()=>{if(selected!==id){selected=id;update()}};list.append(b);
 }
-canvas.width=Math.max(300,Math.min(innerWidth-32,960));canvas.height=Math.round(canvas.width*.62);
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;canvas.hidden=true;update()});
+function resize(){const width=Math.max(300,Math.min(innerWidth-32,960)),height=Math.round(width*.62);if(canvas.width===width&&canvas.height===height)return;canvas.width=width;canvas.height=height;if(renderer&&!lost)scheduler.invalidate() }
+resize();window.addEventListener('resize',resize);
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});
 const started=performance.now();
 try{renderer=await createGlRenderer(canvas);if(renderer)gl=canvas.getContext('webgl2')}catch(e){status.textContent=String(e)}
 if(!renderer){canvas.hidden=true;lost=true}
-update();
+update();scheduler.flush();
 const startMs=performance.now()-started;
 function signature(){
  if(!gl||lost)return null;
@@ -58,8 +62,10 @@ function signature(){
 }
 window.probe={
  ready:true,
- info:()=>({backend:renderer?.backend??null,isSoftware:renderer?.isSoftware??null,startMs,ids,canvas:[canvas.width,canvas.height],selected,speaker,lost,signature:signature(),renderer:gl?.getParameter(gl.RENDERER)??null}),
- setSpeaker(id){if(!ids.includes(id))throw Error('Unknown seat');speaker=id;update()},
+ info:()=>({backend:renderer?.backend??null,isSoftware:renderer?.isSoftware??null,startMs,ids,canvas:[canvas.width,canvas.height],selected,speaker,lost,signature:signature(),scheduler:scheduler.status(),renderer:gl?.getParameter(gl.RENDERER)??null}),
+ setSpeaker(id){if(!ids.includes(id))throw Error('Unknown seat');if(speaker!==id){speaker=id;update()}},
+ flush:()=>scheduler.flush(),
+ async observeIdle(n=10){const before=scheduler.status();for(let i=0;i<n;i++)await new Promise(requestAnimationFrame);return {before,after:scheduler.status()}},
  async measure(n=30,scale=1000,still=false){
   if(!renderer||lost)return null;
   renderer.setRenderScale(scale);
@@ -67,7 +73,7 @@ window.probe={
   for(let i=0;i<n;i++){
    const now=await new Promise(requestAnimationFrame);
    if(previous!==undefined)intervals.push(now-previous);previous=now;
-   const t=performance.now();if(!still)draw();drawMs.push(performance.now()-t);
+   const t=performance.now();if(!still)draw(false,true);drawMs.push(performance.now()-t);
   }
   const stats=x=>{const a=x.slice().sort((a,b)=>a-b);return{n:a.length,p50:a[Math.ceil(.5*a.length)-1],p95:a[Math.ceil(.95*a.length)-1]}};
   return {scale,still,frameIntervalMs:stats(intervals),drawMs:stats(drawMs),memory:performance.memory?{usedJSHeapSize:performance.memory.usedJSHeapSize}:null,signature:signature()};

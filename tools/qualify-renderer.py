@@ -37,7 +37,7 @@ def main():
     manifest_blob=json.dumps(manifest).encode()
     assert len(ids)==len(set(ids))==9
     page_source = b"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Isolated renderer probe</title><style>body{font:16px system-ui;background:#101a29;color:#eee;margin:16px}canvas{display:block;max-width:100%}button{margin:4px;padding:8px;display:inline-flex;align-items:center;gap:5px;vertical-align:top}button img{width:34px;height:34px;border-radius:50%;object-fit:cover}button[data-active=true]{background:#b5ece0}button[aria-pressed=true]{outline:3px solid #dcae65}button:focus-visible{outline:3px solid white}[hidden]{display:none}</style><h1>Nine-seat synthetic renderer probe</h1><p id=status role=status>Loading renderer</p><canvas aria-hidden=true></canvas><div id=seats aria-label='Select fictional seat'></div><script type=module src='/probe.mjs'></script></html>"""
-    assets = {"/": ("text/html",page_source), "/candidate.mjs": ("text/javascript",source), "/probe.mjs": ("text/javascript",(ROOT/"tools/renderer-probe.mjs").read_bytes()), "/manifest.json": ("application/json",manifest_blob), **portraits}
+    assets = {"/": ("text/html",page_source), "/candidate.mjs": ("text/javascript",source), "/probe.mjs": ("text/javascript",(ROOT/"tools/renderer-probe.mjs").read_bytes()), "/renderer-scheduler.mjs": ("text/javascript",(ROOT/"tools/renderer-scheduler.mjs").read_bytes()), "/manifest.json": ("application/json",manifest_blob), **portraits}
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             data=assets.get(self.path)
@@ -77,7 +77,12 @@ def main():
                     assert page.evaluate("probe.info().selected")==id
                 page.evaluate("probe.setSpeaker('alex')")
                 expect(page.locator("#status")).to_contain_text("active alex")
+                page.evaluate("probe.flush()")
                 after=page.evaluate("probe.info()")
+                observed_idle=page.evaluate("probe.observeIdle()")
+                assert observed_idle["before"]==observed_idle["after"]
+                page.evaluate("probe.setSpeaker('alex')")
+                assert page.evaluate("probe.flush()") is False
                 metrics=page.evaluate("probe.measure(30,1000)")
                 reduced=page.evaluate("probe.measure(30,650)")
                 idle=page.evaluate("probe.measure(30,1000,true)")
@@ -95,7 +100,7 @@ def main():
                     expect(page.locator("#seats img")).to_have_count(9)
                     page.screenshot(path=str(args.out/f"{width}x{height}-fallback.png"))
                 assert not errors,errors
-                results.append({"viewport":[width,height],"browserVersion":browser.version,"initial":first,"afterSelection":after,"metrics":metrics,"reducedScaleMetrics":reduced,"idleMetrics":idle,"contextLossFallback":lost,"verifiedPortraits":len(portraits),"externalRequests":0})
+                results.append({"viewport":[width,height],"browserVersion":browser.version,"initial":first,"afterSelection":after,"metrics":metrics,"reducedScaleMetrics":reduced,"idleMetrics":idle,"contextLossFallback":lost,"eventDrivenIdle":observed_idle,"verifiedPortraits":len(portraits),"externalRequests":0})
                 page.close()
             browser.close()
     finally:server.shutdown();server.server_close()

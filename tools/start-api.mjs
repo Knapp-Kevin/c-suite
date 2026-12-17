@@ -2,10 +2,13 @@
 import {createInterface} from 'node:readline/promises';
 import {Writable} from 'node:stream';
 import {createServer} from 'node:net';
+import {fileURLToPath} from 'node:url';
+import {launcherProfile} from './launcher-profile.mjs';
 
 const [major,minor]=process.versions.node.split('.').map(Number);
 if(major<22||(major===22&&minor<13))throw Error('Install Node.js 22.13 or newer.');
 if(!process.stdin.isTTY)throw Error('Start from an interactive terminal.');
+const profile=launcherProfile({root:fileURLToPath(new URL('../',import.meta.url)),profileDir:process.env.C_SUITE_PROFILE_DIR});
 const url='http://127.0.0.1:4173';
 const probe=createServer();
 await new Promise((resolve,reject)=>{
@@ -16,6 +19,9 @@ console.log('C-Suite | Choose one provider or both. Press Enter to skip a key.')
 console.log('Keys are hidden and held in memory. Close this window to stop the server.');
 console.log('OpenRouter defaults to free-only. Paid inference requires an additional local opt-in.');
 for(const name of ['OPENROUTER_API_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','OPENAI_MODELS_JSON','ANTHROPIC_MODELS_JSON','C_SUITE_DB_PATH','C_SUITE_OPENROUTER_MAX_USD_PER_M'])delete process.env[name];
+process.env.C_SUITE_DB_PATH=profile.path;
+console.log('Workspace database: '+profile.path);
+if(profile.external)console.log('Explicit persistent profile selected. Existing source-local data is unchanged; no migration occurs.');
 const reader=createInterface({input:process.stdin,output:new Writable({write(_c,_e,done){done()}}),terminal:true,historySize:0});
 reader.on('SIGINT',()=>process.exit(130));
 try{

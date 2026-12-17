@@ -8,4 +8,6 @@ if errorlevel 1 (
   exit /b 1
 )
 node tools/start-api.mjs
-if errorlevel 1 pause
+set "EXIT_CODE=%ERRORLEVEL%"
+if not "%EXIT_CODE%"=="0" pause
+exit /b %EXIT_CODE%
