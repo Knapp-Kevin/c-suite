@@ -20,14 +20,14 @@ async function setup(){
  $('mode').value='direct';$('peoplePlanType').value='role';
  const document={getElementById:$,createElement:t=>new Element(t),createTextNode:t=>t,querySelectorAll:q=>q==='.officer'?$('board').children:q.startsWith('#inviteList input')?$('inviteList').children.map(l=>l.children[0]).filter(e=>!q.endsWith(':checked')||e.checked):[]};
  const calls=[];
- const agents=['alex','morgan','elena','priya','marcus','daniel'].map(id=>({id,name:id,role:'fixture',version:'1',skills:[],crossoverSkills:id==='morgan'?[{id:'learning-evidence-progression',version:'1.1.0',preferenceOptions:{}}]:[]}));
+ const agents=['alex','morgan','elena','priya','marcus','daniel'].map(id=>({id,name:id,role:'fixture',version:'1',skills:id==='daniel'?[{id:'statement-variance-reviewer',version:'1.1.0',preferenceOptions:{}}]:[],crossoverSkills:id==='morgan'?[{id:'learning-evidence-progression',version:'1.1.0',preferenceOptions:{}}]:[]}));
  const fetch=async(path,options)=>{calls.push({path,options});if(path!=='/api/config')throw Error('Unexpected request '+path);return {ok:true,json:async()=>({agents,hasKey:false})}};
  const AF=Object.getPrototypeOf(async function(){}).constructor;
- const {state,controls,showView,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch}=await new AF('document','fetch','confirm',source+'\nreturn {state,controls,showView,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch};')(document,fetch,()=>{throw Error('Preparation must not prompt or clear records')});
+ const {state,controls,showView,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch,financeRecord,financeDraft,parseFinanceAmount}=await new AF('document','fetch','confirm',source+'\nreturn {state,controls,showView,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch,financeRecord,financeDraft,parseFinanceAmount};')(document,fetch,()=>{throw Error('Preparation must not prompt or clear records')});
  state.org={name:'Fictional',context:'Role-level support bottleneck'};
  state.workspace={id:'org-A',revision:2};
  $('org').value=state.org.name;$('context').value=state.org.context;
- controls();return {$,state,controls,showView,calls,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch};
+ controls();return {$,state,controls,showView,calls,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch,financeRecord,financeDraft,parseFinanceAmount};
 }
 
 test('each guided work product prepares a distinct unsent Morgan draft, preserving the workspace',async()=>{
@@ -81,7 +81,7 @@ test('offline capacity estimates preserve zero, unknown and role-separated short
  assert.throws(()=>roleCapacityEstimate({role:'',basis:'Fictional',demand:'1',current:'1',proposed:'1'}));
 });
 test('worksheet is local, requires opt-in for draft inclusion, and clears at a workspace transition',async()=>{
- const {$,state,controls,calls,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch}=await setup();
+ const {$,state,controls,calls,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch,financeRecord,financeDraft,parseFinanceAmount}=await setup();
  $('peoplePlanType').value='capacity';$('peoplePlanType').onchange();
  const add=(role,demand,current,proposed,basis)=>{for(const [id,value] of Object.entries({capacityRole:role,capacityDemand:demand,capacityCurrent:current,capacityProposed:proposed,capacityBasis:basis}))$(id).value=value;$('capacityAdd').onclick()};
  add('Support','30','20','35','Fictional estimate A');add('Engineering','5','20','10','Fictional estimate B');
@@ -142,4 +142,42 @@ test('commercial review never approves all-supported claims, refuses missing bas
  state.history=[{kind:'user',text:'old'}];refuse(/new meeting/);state.history=[];
  state.recovery={id:'r'};refuse(/recovery/);state.recovery=null;
  state.agents=state.agents.filter(a=>a.id!=='morgan');refuse(/complete commercial council/);
+});
+
+
+test('statement tie-out uses exact signed decimals, unknown vs zero and independent cross-statement checks',async()=>{
+ const {$,financeRecord,parseFinanceAmount}=await setup();
+ $('financePeriod').value='Fictional quarter';$('financeUnit').value='USD unscaled';
+ const values={revenue:'100.25',other:'-0.15',expense:'90.10',net:'10',assets:'120.25',liabilities:'140.25',equity:'-20',balanceCash:'25.25',openingCash:'20.10',operating:'10.15',investing:'-2.50',financing:'-2.50',otherCash:'0',closingCash:'25.25'};
+ for(const [k,v] of Object.entries(values))$('finance-'+k).value=v;
+ for(const g of ['income','balance','cash'])$('finance-'+g+'-basis').value='Fictional '+g+' r1';
+ let r=financeRecord();assert.equal(r.disposition,'REVIEW_REQUIRED');assert.equal(r.values.otherCash,0);assert.equal(r.values.equity,-2000);assert.deepEqual(r.checks.map(c=>c.difference),[0,0,0,0]);
+ $('finance-closingCash').value='25.24';r=financeRecord();assert.equal(r.disposition,'HOLD_MISMATCH');assert.deepEqual(r.checks.map(c=>c.difference),[0,0,-1,1]);
+ $('finance-closingCash').value='25.25';$('finance-otherCash').value='';r=financeRecord();assert.equal(r.disposition,'HOLD_UNKNOWN');assert.equal(r.checks[2].difference,null);assert.equal(r.checks[3].difference,0);
+ $('finance-net').value='9.99';r=financeRecord();assert.equal(r.disposition,'HOLD_MISMATCH');assert.equal(r.checks[0].difference,-1);
+ $('finance-income-basis').value='';assert.throws(()=>financeRecord(),/statement reference/);
+ for(const v of ['1e3','NaN','Infinity','0.001','1,000','1000000000.01','--1','0x1'])assert.throws(()=>parseFinanceAmount(v));
+ assert.equal(parseFinanceAmount('-0.00'),0);assert.equal(parseFinanceAmount(''),null);assert.equal(parseFinanceAmount('1000000000.00'),100000000000);assert.throws(()=>parseFinanceAmount('-1',false));
+});
+test('finance preparation transports exact arithmetic through pinned Daniel method without automatic writes or approval',async()=>{
+ const {$,state,controls,calls,financeRecord,financeDraft,enterWorkspace,canSwitch}=await setup();
+ $('financePeriod').value='Fictional quarter';$('financeUnit').value='USD unscaled';
+ $('finance-assets').value='100';$('finance-liabilities').value='80';$('finance-equity').value='10';$('finance-balance-basis').value='Fictional balance r1';controls();
+ assert.equal(financeRecord().disposition,'HOLD_MISMATCH');assert.equal(financeDraft(),true);assert.throws(()=>canSwitch(),/must not prompt/);
+ $('context').value='Edit';controls();assert.equal($('prepareFinance').disabled,true);$('context').value=state.org.context;
+ state.recovery={id:'r'};controls();assert.equal($('prepareFinance').disabled,true);state.recovery=null;controls();assert.equal($('prepareFinance').disabled,false);
+ const saved=[{artifactId:'a'}];state.artifacts=saved;state.artifactEdits.set('a',{body:'retained'});
+ $('providerConsent').checked=true;$('includeKnowledge').checked=true;$('brokerMode').checked=true;
+ $('prepareFinance').onclick();assert.equal(state.selected,'daniel');assert.equal($('mode').value,'direct');assert.equal(state.skillChoice.daniel,undefined);assert.equal($('prompt').focused,true);assert.match($('prompt').value,/"difference":1000/);assert.match($('prompt').value,/HOLD_MISMATCH/);
+ for(const id of ['providerConsent','includeKnowledge','brokerMode'])assert.equal($(id).checked,false);
+ assert.equal(calls.length,1);assert.equal(state.artifacts,saved);assert.equal(state.artifactEdits.get('a').body,'retained');assert.equal($('prepareFinance').disabled,true);
+ const library=await loadLibrary(fileURLToPath(new URL('../',import.meta.url)));
+ const model={id:'fixture:free',context_length:1000000,pricing:{prompt:'0',completion:'0',request:'0'},architecture:{input_modalities:['text'],output_modalities:['text']}};
+ let captured;const r=await runMeeting({mode:'direct',agentId:'daniel',model:model.id,paid:false,history:[],organization:state.org,message:$('prompt').value,artifactMode:true},{library,models:[model],complete:async ({messages})=>{
+  captured=messages;
+  return {text:JSON.stringify({answer:'Fictional HOLD, reconcile difference and missing statements',artifacts:[]})};
+ }});
+ assert.equal(r.calls,1);assert.deepEqual(r.errors,[]);assert.equal(r.results[0].receipt.skills[0].id,'statement-variance-reviewer');assert.ok(captured[0].content.includes('PINNED SKILL statement-variance-reviewer@1.1.0'));assert.ok(captured.some(m=>m.content.includes('HOLD_MISMATCH')));const transported=JSON.parse(JSON.parse(captured[1].content).principalQuestion.split('\n').at(-1));assert.equal(transported.checks[1].difference,1000);assert.equal(transported.disposition,'HOLD_MISMATCH');
+ enterWorkspace({organization:{id:'org-B',revision:1,name:'Other',context:'Other'},artifacts:[],decisions:[],knowledge:[]});
+ assert.equal(financeDraft(),false);assert.equal($('finance-assets').value,'');assert.equal($('financePeriod').value,'');
 });

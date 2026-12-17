@@ -93,7 +93,7 @@ def main(capture=False):
                             def handle_dialog(dialog):
                                 nonlocal deny_approval
                                 message=dialog.message
-                                if dialog.type!='confirm' or not message.startswith(('Clear the current conversation,','Clear the temporary commercial review?','Save a new principal-authored revision?','Approve this decision as principal?','Record this commitment as completed by principal report?')):
+                                if dialog.type!='confirm' or not message.startswith(('Clear the current conversation,','Clear the temporary commercial review?','Clear the temporary financial reconciliation?','Save a new principal-authored revision?','Approve this decision as principal?','Record this commitment as completed by principal report?')):
                                     errors.append('Unexpected dialog: '+dialog.type+' '+message); dialog.dismiss(); return
                                 if message.startswith('Approve this decision as principal?') and deny_approval:
                                     deny_approval=False; dialogs.append('approval-dismissed'); dialog.dismiss(); return
@@ -217,8 +217,31 @@ def main(capture=False):
                             page.locator('#nav-organization').click()
                             page.locator('#clearCommercial').click()
                             expect(page.locator('#commercialOffer')).to_have_value('')
+                            page.get_by_text('Offline statement tie-out',exact=True).click()
+                            page.locator('#financePeriod').fill('Fictional quarter')
+                            page.locator('#financeUnit').fill('USD unscaled')
+                            for key,value in [('assets','100.25'),('liabilities','80.10'),('equity','20.14'),('balanceCash','0')]:
+                                page.locator('#finance-'+key).fill(value)
+                            page.locator('#finance-balance-basis').fill('Fictional balance revision 1')
+                            expect(page.locator('#financeSummary')).to_contain_text('HOLD: arithmetic mismatch')
+                            expect(page.locator('#financeResults')).to_contain_text('Balance sheet identity: MISMATCH · reported minus calculated 0.01')
+                            expect(page.locator('#financeResults')).to_contain_text('Cash movement identity: UNKNOWN')
+                            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2')
+                            if evidence is not None:
+                                page.locator('#financeResults').scroll_into_view_if_needed()
+                                page.screenshot(path=str(evidence / f'{width}x{height}-financial-reconciliation.png'),animations='disabled')
+                            page.locator('#prepareFinance').focus()
+                            page.keyboard.press('Enter')
+                            expect(page.locator('#board button[data-id="daniel"]')).to_have_attribute('aria-pressed','true')
+                            expect(page.locator('#prompt')).to_be_focused()
+                            assert 'HOLD_MISMATCH' in page.locator('#prompt').input_value()
+                            expect(page.locator('#send')).to_be_disabled()
+                            page.locator('#prompt').fill('')
+                            page.locator('#nav-organization').click()
+                            page.locator('#clearFinance').click()
+                            expect(page.locator('#financePeriod')).to_have_value('')
                             page.locator('#nav-consult').click()
-                            assert not people_requests, f'People/commercial preparation triggered API requests: {people_requests}'
+                            assert not people_requests, f'Planning preparation triggered API requests: {people_requests}'
                             page.locator('#board button[data-id="alex"]').click()
                             page.locator('#artifactMode').uncheck()
                             for action,target in [('consultSettings','settings'),('consultArtifacts','artifacts')]:
