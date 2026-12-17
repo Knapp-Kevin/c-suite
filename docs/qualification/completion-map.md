@@ -1,6 +1,6 @@
 # Completion map
 
-All 11 open issue bodies and comments reviewed at handoff `cfc3dc1790507993c3df2697f94860d5890dd6a5`; subsequent construction evidence recorded below. Current verified ceiling **10**, open PRs **0** (2026-12-17). Goal: every retained requirement implemented and qualified, with no unresolved work hidden by closure or by a completed ADR. This document creates no new issue or scope and does not replace issue acceptance criteria.
+All 11 open issue bodies and comments reviewed at handoff `cfc3dc1790507993c3df2697f94860d5890dd6a5`; subsequent construction and qualification evidence recorded below. Current verified ceiling **7** (`#1`, `#2`, `#13`, `#14`, `#15`, `#17`, `#18`), open PRs **0** (2026-12-17; `#7`, `#16`, and `#12` closed `COMPLETED` at `383d399396ae461dab46004eeff42e7cde1776d5`). Goal: every retained requirement implemented and qualified, with no unresolved work hidden by closure or by a completed ADR. This document creates no new issue or scope and does not replace issue acceptance criteria.
 
 Owner amendment on 2026-12-07 allows later-phase **construction** while W1 viewport checks are blocked. Acceptance order remains W1 → W2 → W3. Every existing evidence, privacy, authority and accessibility gate remains binding. No repeated blocked browser-control attempts. Direct main and evidence-backed closure remain authorized; live inference, paid calls, Actions, new cloud infrastructure and production release remain unauthorized.
 
