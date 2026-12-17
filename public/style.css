@@ -63,3 +63,5 @@ main.workspace-shell{display:grid;grid-template-columns:230px minmax(0,1fr);alig
 #scenarioResult p{overflow-wrap:anywhere}
 
 #voicePanel{margin:8px 0;padding:8px 12px;border:1px solid var(--border);border-radius:8px}#voicePanel summary{cursor:pointer}#voiceProfiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}#voicePanel button{margin:3px 2px}#voiceStatus{overflow-wrap:anywhere}
+
+.commercial-review fieldset{min-inline-size:0;margin:12px 0;padding:12px}.commercial-review legend{white-space:normal;overflow-wrap:anywhere}

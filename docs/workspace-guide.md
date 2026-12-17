@@ -191,3 +191,7 @@ In **Organization**, use **People & organization** to select a role charter, str
 
 
 The Team development plan explicitly selects Morgan's pinned Learning Evidence Progression crossover rather than the ordinary core stack. For role capacity planning, enter distinct role/function estimates and a basis for each in the temporary worksheet. Required, current and alternative weekly hours accept zero; leave unknown figures blank. Review the role shortfalls and any partial totals. Only select the inclusion checkbox if you want the worksheet included in the unsent consultation draft. No worksheet is persisted automatically, and changing organization clears it after the existing unsaved-work confirmation. Use role-level assumptions, not individual personnel data.
+
+### Commercial readiness review
+
+In **Organization**, use **Commercial readiness review** for one offer or launch. Supply organization-level, non-private observations and source references for each function. Mark unknown evidence honestly. Any gap or missing evidence results in HOLD; even all four reported supported requires review. Select **Prepare commercial council consultation** to open an unsent question with Elena, Priya, Marcus and Morgan selected and Alex synthesizing. Review the draft before Send (up to five calls). The temporary worksheet is not persisted automatically; use the clear action or organization switch to remove it. No sales promise or launch approval is executed. See [commercial qualification](qualification/commercial-readiness.md).

@@ -93,7 +93,7 @@ def main(capture=False):
                             def handle_dialog(dialog):
                                 nonlocal deny_approval
                                 message=dialog.message
-                                if dialog.type!='confirm' or not message.startswith(('Clear the current conversation,','Save a new principal-authored revision?','Approve this decision as principal?','Record this commitment as completed by principal report?')):
+                                if dialog.type!='confirm' or not message.startswith(('Clear the current conversation,','Clear the temporary commercial review?','Save a new principal-authored revision?','Approve this decision as principal?','Record this commitment as completed by principal report?')):
                                     errors.append('Unexpected dialog: '+dialog.type+' '+message); dialog.dismiss(); return
                                 if message.startswith('Approve this decision as principal?') and deny_approval:
                                     deny_approval=False; dialogs.append('approval-dismissed'); dialog.dismiss(); return
@@ -195,8 +195,30 @@ def main(capture=False):
                             page.locator('#capacityResults').get_by_role('button',name='Remove Engineering').click()
                             page.locator('#capacityResults').get_by_role('button',name='Remove Marketing').click()
                             expect(page.locator('#capacityResults')).to_be_empty()
+                            page.locator('#commercialOffer').fill('Fictional service launch')
+                            page.locator('#commercial-marcus-status').select_option('supported')
+                            expect(page.locator('#prepareCommercial')).to_be_disabled()
+                            page.locator('#commercial-marcus-basis').fill('Fictional signed scope r1')
+                            page.locator('#commercial-morgan-status').select_option('gap')
+                            page.locator('#commercial-morgan-basis').fill('Fictional capacity record r2')
+                            expect(page.locator('#commercialSummary')).to_contain_text('HOLD: reported gap')
+                            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2')
+                            if evidence is not None:
+                                page.locator('#commercialHeading').scroll_into_view_if_needed()
+                                page.screenshot(path=str(evidence / f'{width}x{height}-commercial-review.png'),animations='disabled')
+                            page.locator('#prepareCommercial').focus()
+                            page.keyboard.press('Enter')
+                            expect(page.locator('#mode')).to_have_value('council')
+                            expect(page.locator('#prompt')).to_be_focused()
+                            assert set(page.locator('#inviteList input:checked').evaluate_all('(items)=>items.map(x=>x.value)'))=={'marcus','elena','priya','morgan'}
+                            assert 'HOLD_GAP' in page.locator('#prompt').input_value()
+                            expect(page.locator('#send')).to_be_disabled()
+                            page.locator('#prompt').fill('')
+                            page.locator('#nav-organization').click()
+                            page.locator('#clearCommercial').click()
+                            expect(page.locator('#commercialOffer')).to_have_value('')
                             page.locator('#nav-consult').click()
-                            assert not people_requests, f'People preparation triggered API requests: {people_requests}'
+                            assert not people_requests, f'People/commercial preparation triggered API requests: {people_requests}'
                             page.locator('#board button[data-id="alex"]').click()
                             page.locator('#artifactMode').uncheck()
                             for action,target in [('consultSettings','settings'),('consultArtifacts','artifacts')]:

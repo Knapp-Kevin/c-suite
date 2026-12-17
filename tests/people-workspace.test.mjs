@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {loadLibrary} from '../src/library.mjs';
+import {runMeeting} from '../src/meeting.mjs';
 
 class Element {
  constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.value='';this.checked=false;this.disabled=false;this.hidden=false;this.textContent='';this.attributes={}}
@@ -15,16 +18,16 @@ async function setup(){
  const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map();
  const $=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
  $('mode').value='direct';$('peoplePlanType').value='role';
- const document={getElementById:$,createElement:t=>new Element(t),createTextNode:t=>t,querySelectorAll:q=>q==='.officer'?$('board').children:[]};
+ const document={getElementById:$,createElement:t=>new Element(t),createTextNode:t=>t,querySelectorAll:q=>q==='.officer'?$('board').children:q.startsWith('#inviteList input')?$('inviteList').children.map(l=>l.children[0]).filter(e=>!q.endsWith(':checked')||e.checked):[]};
  const calls=[];
- const agents=['alex','morgan'].map(id=>({id,name:id,role:'fixture',version:'1',skills:[],crossoverSkills:id==='morgan'?[{id:'learning-evidence-progression',version:'1.1.0',preferenceOptions:{}}]:[]}));
+ const agents=['alex','morgan','elena','priya','marcus','daniel'].map(id=>({id,name:id,role:'fixture',version:'1',skills:[],crossoverSkills:id==='morgan'?[{id:'learning-evidence-progression',version:'1.1.0',preferenceOptions:{}}]:[]}));
  const fetch=async(path,options)=>{calls.push({path,options});if(path!=='/api/config')throw Error('Unexpected request '+path);return {ok:true,json:async()=>({agents,hasKey:false})}};
  const AF=Object.getPrototypeOf(async function(){}).constructor;
- const {state,controls,showView,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace}=await new AF('document','fetch','confirm',source+'\nreturn {state,controls,showView,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace};')(document,fetch,()=>{throw Error('Preparation must not prompt or clear records')});
+ const {state,controls,showView,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch}=await new AF('document','fetch','confirm',source+'\nreturn {state,controls,showView,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch};')(document,fetch,()=>{throw Error('Preparation must not prompt or clear records')});
  state.org={name:'Fictional',context:'Role-level support bottleneck'};
  state.workspace={id:'org-A',revision:2};
  $('org').value=state.org.name;$('context').value=state.org.context;
- controls();return {$,state,controls,showView,calls,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace};
+ controls();return {$,state,controls,showView,calls,roleCapacityEstimate,capacitySummary,parseCapacityHours,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch};
 }
 
 test('each guided work product prepares a distinct unsent Morgan draft, preserving the workspace',async()=>{
@@ -78,7 +81,7 @@ test('offline capacity estimates preserve zero, unknown and role-separated short
  assert.throws(()=>roleCapacityEstimate({role:'',basis:'Fictional',demand:'1',current:'1',proposed:'1'}));
 });
 test('worksheet is local, requires opt-in for draft inclusion, and clears at a workspace transition',async()=>{
- const {$,state,controls,calls,capacityDraft,enterWorkspace}=await setup();
+ const {$,state,controls,calls,capacityDraft,enterWorkspace,commercialRecord,commercialDraft,canSwitch}=await setup();
  $('peoplePlanType').value='capacity';$('peoplePlanType').onchange();
  const add=(role,demand,current,proposed,basis)=>{for(const [id,value] of Object.entries({capacityRole:role,capacityDemand:demand,capacityCurrent:current,capacityProposed:proposed,capacityBasis:basis}))$(id).value=value;$('capacityAdd').onclick()};
  add('Support','30','20','35','Fictional estimate A');add('Engineering','5','20','10','Fictional estimate B');
@@ -91,4 +94,52 @@ test('worksheet is local, requires opt-in for draft inclusion, and clears at a w
  assert.match($('prompt').value,/Fictional estimate A/);assert.match($('prompt').value,/"currentShortfall":1000/);
  assert.equal($('capacityInclude').checked,false);assert.equal(calls.length,1);assert.equal(state.workspace.id,'org-A');
  enterWorkspace({organization:{id:'org-B',revision:1,name:'Another fictional workspace',context:'Different role requirements'},artifacts:[],decisions:[],knowledge:[]});assert.equal(state.workspace.id,'org-B');assert.equal(capacityDraft(),false);assert.equal($('capacityResults').children.length,0);assert.equal($('capacityInclude').checked,false);
+});
+
+
+test('commercial review uses four distinct functional owners, explicit HOLD and no implicit inference or writes',async()=>{
+ const {$,state,controls,calls,commercialRecord,commercialDraft,canSwitch,enterWorkspace}=await setup();
+ const owners=['elena','priya','marcus','morgan'];
+ $('commercialOffer').value='Fictional service launch';controls();
+ assert.equal(commercialRecord().disposition,'HOLD_UNKNOWN');
+ assert.equal(commercialDraft(),true);assert.throws(()=>canSwitch(),/must not prompt/);
+ $('commercial-marcus-status').value='supported';controls();assert.equal($('prepareCommercial').disabled,true);
+ $('commercial-marcus-basis').value='Fictional signed scope r1';$('commercial-morgan-status').value='gap';$('commercial-morgan-basis').value='Fictional capacity record r2; delivery unavailable';controls();
+ assert.equal(commercialRecord().disposition,'HOLD_GAP');
+ const saved=[{artifactId:'saved'}];state.artifacts=saved;state.artifactEdits.set('saved',{body:'retain edit'});
+ $('includeKnowledge').checked=true;$('brokerMode').checked=true;$('providerConsent').checked=true;
+ $('inviteList').children.find(l=>l.children[0].value==='daniel').children[0].checked=true;
+ $('prepareCommercial').onclick();
+ assert.equal($('mode').value,'council');assert.equal(state.selected,'alex');assert.equal(state.view,'consult');assert.equal($('prompt').focused,true);
+ const selected=$('inviteList').children.map(l=>l.children[0]).filter(e=>e.checked).map(e=>e.value);
+ assert.deepEqual([...selected].sort(),owners.sort());assert.match($('prompt').value,/HOLD_GAP/);assert.match($('prompt').value,/unverified, advisory only/);
+ assert.match($('prompt').value,/Fictional capacity record r2/);assert.equal($('artifactMode').checked,true);
+ for(const id of ['includeKnowledge','brokerMode','providerConsent'])assert.equal($(id).checked,false);
+ assert.equal(state.artifacts,saved);assert.equal(state.artifactEdits.get('saved').body,'retain edit');assert.equal(calls.length,1);
+ assert.equal($('prepareCommercial').disabled,true);
+ // Execute the actual prepared message with the real meeting transport and full pinned library.
+ const library=await loadLibrary(fileURLToPath(new URL('../',import.meta.url)));
+ const model={id:'fixture:free',context_length:1000000,pricing:{prompt:'0',completion:'0',request:'0'},architecture:{input_modalities:['text'],output_modalities:['text']}};
+ const replies=[];const r=await runMeeting({mode:'council',participants:selected,agentId:'alex',model:model.id,paid:false,history:[],organization:state.org,message:$('prompt').value,artifactMode:true},{library,models:[model],complete:async ({messages})=>{
+  const role=selected[replies.length]??'alex';
+  assert.match(messages.map(m=>m.content).join(' '),/HOLD_GAP/);
+  if(role==='alex')for(const response of replies)assert.match(messages.map(m=>m.content).join(' '),new RegExp(response));
+  const response='fictional-'+role+'-HOLD';replies.push(response);
+  return {text:JSON.stringify({answer:response,artifacts:[]})};
+ }});
+ assert.equal(r.calls,5);assert.deepEqual(r.errors,[]);assert.deepEqual(r.results.map(x=>x.id),[...selected,'alex']);
+ enterWorkspace({organization:{id:'org-B',revision:1,name:'Different',context:'Different'},artifacts:[],decisions:[],knowledge:[]});
+ assert.equal(commercialDraft(),false);assert.equal($('commercial-morgan-status').value,'unknown');assert.equal($('commercial-morgan-basis').value,'');
+});
+test('commercial review never approves all-supported claims, refuses missing basis and stale or incomplete council',async()=>{
+ const {$,state,controls,calls,commercialRecord}=await setup();$('commercialOffer').value='Fictional launch';
+ for(const id of ['elena','priya','marcus','morgan']){$('commercial-'+id+'-status').value='supported';$('commercial-'+id+'-basis').value='Unverified reference '+id}
+ assert.equal(commercialRecord().disposition,'REVIEW_REQUIRED');
+ const refuse=pattern=>{controls();assert.equal($('prepareCommercial').disabled,true);assert.match($('commercialStatus').textContent,pattern);const before=$('prompt').value;$('prepareCommercial').onclick();assert.equal($('prompt').value,before);assert.equal(calls.length,1)};
+ $('commercial-elena-basis').value='';refuse(/source reference/);$('commercial-elena-basis').value='Reference';
+ $('commercial-elena-status').value='approved';refuse(/Invalid readiness/);$('commercial-elena-status').value='supported';
+ $('context').value='Unsaved edit';refuse(/edited organization/);$('context').value=state.org.context;
+ state.history=[{kind:'user',text:'old'}];refuse(/new meeting/);state.history=[];
+ state.recovery={id:'r'};refuse(/recovery/);state.recovery=null;
+ state.agents=state.agents.filter(a=>a.id!=='morgan');refuse(/complete commercial council/);
 });
