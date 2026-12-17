@@ -1,0 +1,14 @@
+{
+  "scope": "actual npm start and local HTTP equivalent of README first-use; no actual browser or independent reader",
+  "status": "PASS",
+  "checks": [
+    "npm start: nine configured executives, all provider keys absent, paid disabled",
+    "root HTML served with loopback CSP",
+    "nine actual HTTP portrait bodies matched original Git identities",
+    "README first-use API equivalents: create, add source, list, reopen, empty artifacts",
+    "no-key model catalog refuses before provider use",
+    "stop/restart using same isolated database retains source"
+  ],
+  "providerRequests": 0,
+  "database": "disposable fictional workspace removed"
+}

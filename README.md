@@ -4,6 +4,8 @@
 
 [![Node.js](https://img.shields.io/badge/Node.js-22%2B-35465a)](https://github.com/Knapp-Kevin/c-suite/blob/main/package.json) [![Status](https://img.shields.io/badge/status-source%20candidate-d2ae74)](https://github.com/Knapp-Kevin/c-suite/issues/1) [![Mode](https://img.shields.io/badge/mode-advisory%20only-35465a)](https://github.com/Knapp-Kevin/c-suite/issues/2)
 
+Good business decisions need more than one opinion. A founder deciding where to invest must understand customer demand, revenue, product tradeoffs, delivery capacity, cash and risk before committing resources.
+
 **C-Suite is a local-first executive advisory workspace.** Nine fictional AI executives bring distinct professional mandates and versioned skills to your business questions. Consult a specialist directly, invite a selected council, or ask the CEO to coordinate a discussion and synthesize the actual responses.
 
 Use your own organization context and inference provider. Receive practical analysis, documents, decision drafts and charts; review the evidence behind recommendations before you act. The principal retains decision authority. No executive executes business actions.
@@ -11,8 +13,6 @@ Use your own organization context and inference provider. Receive practical anal
 **Start here:** [Run the source checkout](#run-the-source-checkout) or [try the workspace without inference](#try-the-workspace-without-inference).
 
 **Status:** Executive Workspace and still-portrait Conference Mode source candidates. Conference Mode uses the same meeting, transcript and artifacts, with no extra model calls on view changes. Phase acceptance remains open; Immersive Boardroom is planned. See the [release qualification ledger](docs/qualification/w1-release.md) for observed evidence and remaining gates.
-
-Good business decisions need more than one opinion. A founder deciding where to invest must understand customer demand, revenue, product tradeoffs, delivery capacity, cash and risk before committing resources.
 
 ## Contents
 
@@ -58,7 +58,7 @@ npm start
 
 No dependency installation step is required by the current standard-library implementation.
 
-**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Organization view should appear, with navigation to Consult, Artifacts, Knowledge, Meeting archive and Runtime settings. Without an API key, the local workspace is available and inference stays disabled. The browser journeys passed at 1280×900 and 390×844 using fictional data. Screen-reader and independent reader acceptance remain open.
+**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Organization view should appear, with navigation to Consult, Artifacts, Knowledge, Meeting archive and Runtime settings. Without an API key, the local workspace is available and inference stays disabled. Earlier browser journeys passed at 1280×900 and 390×844 using fictional data. The latest exact-tree qualification passed the native suite; current viewport, screen-reader and independent reader acceptance remain open.
 
 ### Try the workspace without inference
 
@@ -109,6 +109,8 @@ The names and portraits are fictional AI-generated executive identities, not cla
 | Runtime settings | Choose inference models, assign providers to officers and select skills |
 
 Supported chart templates are line, bar, scatter, pie/donut, stacked bar and waterfall. Values are validated and rendered deterministically, with numerical tables. Saved documents retain revisions. Principal-approved decisions can be explicitly superseded by a separately approved replacement.
+
+In Organization, prepare guided advisory work for workforce capacity and team development, commercial readiness, financial statement reconciliation, strategic product roadmaps or supplier readiness. Local worksheets mark missing or conflicting inputs for review. Preparing a consultation does not send it or approve a decision. The strategy and supplier workflows can select one exact active saved source revision. See the [guided work products](docs/qualification/talent-development.md), [commercial review](docs/workspace-guide.md#commercial-readiness-review), [financial reconciliation](docs/workspace-guide.md#financial-statement-reconciliation) and [strategic and supplier briefs](docs/workspace-guide.md#strategic-and-supplier-advisory-briefs).
 
 Saved workspaces use local SQLite, with backup and restore to a new database file. The default path is `local/workspace.sqlite`. Unsaved sessions remain transient. See [workspace operations and recovery](docs/workspace-guide.md#saved-workspaces-and-decision-register).
 
@@ -174,7 +176,7 @@ npm run check
 npm run eval:context -- plan
 ```
 
-The first command checks browser JavaScript syntax and runs the native Node test suite. The second lists the fictional evaluation cases without live inference. The [W1 qualification receipt](docs/qualification/evidence/w1-browser/synthetic-receipt.json) records passing native, type and browser gates. Both browser journeys ran at 1280×900 and 390×844. The offline journey covered document revisions, principal approval, charts, isolation and archive export. The synthetic journey checked recovery twice without repeating the provider call. The overall result remains **BLOCKED** pending additional acceptance. Earlier [native](docs/qualification/evidence/sequential-build/receipt.json) and [desktop](docs/qualification/workspace-keyboard.md) results remain available for comparison. Live inference, actual provider cancellation/charges, model-quality trials and production approval remain deferred until separately authorized, as recorded in the [build-stage amendment](docs/qualification/w1-release.md#owner-approved-build-stage-acceptance-amendment-2026-12-06).
+The first command checks browser JavaScript syntax and runs the native Node test suite. The second lists the fictional evaluation cases without live inference. The [W1 qualification receipt](docs/qualification/evidence/w1-browser/synthetic-receipt.json) records passing native, type and browser gates. Both browser journeys ran at 1280×900 and 390×844. The offline journey covered document revisions, principal approval, charts, isolation and archive export. The synthetic journey checked recovery twice without repeating the provider call. The [2026-12-17 full-tree receipt](docs/qualification/evidence/full-tree-qualification/receipt.json) recorded 252/252 native tests passing (including actual local HTTP startup, synthetic inference and original portrait checks), local README navigation and exact source integrity PASS. Current TypeScript and browser gates were blocked by missing local dependencies; Gold remained HOLD. The overall result remains **BLOCKED** pending additional acceptance. Earlier [native](docs/qualification/evidence/sequential-build/receipt.json) and [desktop](docs/qualification/workspace-keyboard.md) results remain available for comparison. Live inference, actual provider cancellation/charges, model-quality trials and production approval remain deferred until separately authorized, as recorded in the [build-stage amendment](docs/qualification/w1-release.md#owner-approved-build-stage-acceptance-amendment-2026-12-06).
 
 The application is intended for one principal on local loopback, not a publicly exposed multi-tenant service. Local databases and exports contain plaintext business information. Provider requests leave the machine; review terms and permissions before including confidential information. Provider retention, account billing and model availability require separate verification. Free-only restrictions are conservative, not a guarantee against every charge.
 

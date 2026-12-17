@@ -1,0 +1,134 @@
+{
+  "baselineRemoteMain": "a5fc25fdee297540e811373ef382a6ee29e06b9d",
+  "baselineSha256": "3725049a85384c420335a209850eb8111f73f5e9191add4b4c40c70657a956b7",
+  "candidateSha256": "d350545eaa7aa50b95edba6fbbe183e52a7613f80e9e01d8ca5a08e67183e5a6",
+  "profile": "Gold",
+  "sections": [
+    {
+      "heading": "# C-Suite",
+      "baselineSha256": "c307f1dd16920c3de92000fc3068969f5176d5c01e34f574eb2770880d07d7e0",
+      "candidateSha256": "0f5aa335040bceca1609b2bcbcbb00ddf5dfeed9c8e2e16acf13f95fe37401db",
+      "disposition": "RETAINED_WITH_QUALIFICATION_OR_ADDITION",
+      "reason": "Opening Why moved above What; original wording retained."
+    },
+    {
+      "heading": "## Contents",
+      "baselineSha256": "054b53335e3386cfaabb68e1cdb6b2c67ee3f71436f228eae88ee8650a2bcb46",
+      "candidateSha256": "054b53335e3386cfaabb68e1cdb6b2c67ee3f71436f228eae88ee8650a2bcb46",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "## Quick start",
+      "baselineSha256": "0f7c51a7630b9c37fdd6a3154b99e4faaf8fc2772cfd3b7e53115f02906babdf",
+      "candidateSha256": "0f7c51a7630b9c37fdd6a3154b99e4faaf8fc2772cfd3b7e53115f02906babdf",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "### Prerequisites",
+      "baselineSha256": "7fdf8f48f7163556db5c09fbaeac38d1c5e4a44ab966c42137e27c9ceb38329c",
+      "candidateSha256": "7fdf8f48f7163556db5c09fbaeac38d1c5e4a44ab966c42137e27c9ceb38329c",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "### Windows quick start with API keys",
+      "baselineSha256": "059c3e1bbf4034c6ae7692b8b0c004d9c2645a7abfc4388d28e94de29aed0d8b",
+      "candidateSha256": "059c3e1bbf4034c6ae7692b8b0c004d9c2645a7abfc4388d28e94de29aed0d8b",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "### Run the source checkout",
+      "baselineSha256": "9035542e3ed5fe3726b9c3d604a62f31cda9f3c29fe3d46a62a67a6c8c1547b8",
+      "candidateSha256": "026a03671aa60209b4c59843c623d5d51e13b14369008b931ceea05ebe7d5265",
+      "disposition": "RETAINED_WITH_QUALIFICATION_OR_ADDITION",
+      "reason": "Distinguish prior actual viewport evidence from current blocked viewport."
+    },
+    {
+      "heading": "### Try the workspace without inference",
+      "baselineSha256": "56d6fc4c33edd780e134492a16448901f8a87b49578ca12acc0d934067d8504c",
+      "candidateSha256": "56d6fc4c33edd780e134492a16448901f8a87b49578ca12acc0d934067d8504c",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "### Consult your first executive",
+      "baselineSha256": "0e1ce498b96aa6ffa8302200b32921fd5bb479c1d4a268ac075ca407ea2cb636",
+      "candidateSha256": "0e1ce498b96aa6ffa8302200b32921fd5bb479c1d4a268ac075ca407ea2cb636",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "## Meet the board",
+      "baselineSha256": "3f5e4b9bfd228b73f1fc57f01bfc508d71dccf77a6e78fe029e48e33dfacfd4a",
+      "candidateSha256": "3f5e4b9bfd228b73f1fc57f01bfc508d71dccf77a6e78fe029e48e33dfacfd4a",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "## Executive workspace",
+      "baselineSha256": "e257a2dc6db87d60f09867f41a6fd0d24f251eb1817b60868376aeef5ed1f284",
+      "candidateSha256": "1d61d99a0f36e9e177efc72698c10b3c2a5be60aae453143ebb17bab9a53fe7c",
+      "disposition": "RETAINED_WITH_QUALIFICATION_OR_ADDITION",
+      "reason": "Added current guided workflows and exact selected local source navigation."
+    },
+    {
+      "heading": "## Inference connections",
+      "baselineSha256": "a334968899cdea8ad0bf5c726f9b99f12592be68bbd0bc6dbe615c5c1e6b557d",
+      "candidateSha256": "a334968899cdea8ad0bf5c726f9b99f12592be68bbd0bc6dbe615c5c1e6b557d",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "## Context and evidence",
+      "baselineSha256": "590eb93b6d62293640981339cbde5c6f34e54f32dd659680b3586f86d817dfe8",
+      "candidateSha256": "590eb93b6d62293640981339cbde5c6f34e54f32dd659680b3586f86d817dfe8",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "## Skills and continuous improvement",
+      "baselineSha256": "0242a7c6769a61c13594cb1a68cc03beceea06d6d32c5004baa09996b896fc81",
+      "candidateSha256": "0242a7c6769a61c13594cb1a68cc03beceea06d6d32c5004baa09996b896fc81",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "## Architecture and development",
+      "baselineSha256": "6abc36df345a79f9d6737742d7ba7ba39be23efef797c468fbf8f733468074c9",
+      "candidateSha256": "6abc36df345a79f9d6737742d7ba7ba39be23efef797c468fbf8f733468074c9",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "## Verification and limitations",
+      "baselineSha256": "16e775e7562b4a266d86356517e597cbc012bd7787466956b7be88a868d85206",
+      "candidateSha256": "9b735f88078ed8c536aafc512b172b76e7ba67482c1f2428ddae1d912fc2f485",
+      "disposition": "RETAINED_WITH_QUALIFICATION_OR_ADDITION",
+      "reason": "Retained historical receipt and added current full-tree result and blocked gates."
+    },
+    {
+      "heading": "## Contributing",
+      "baselineSha256": "3a3813bd1a5a11c80bc0f1c94a6bdbf9d4e96424cb47658faee5abbe5480d2b5",
+      "candidateSha256": "3a3813bd1a5a11c80bc0f1c94a6bdbf9d4e96424cb47658faee5abbe5480d2b5",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "### Developer type checks",
+      "baselineSha256": "de50bf2691eb384513831c951c4ce13fedbd9decb65451eeebe0e8dbd641bbb3",
+      "candidateSha256": "de50bf2691eb384513831c951c4ce13fedbd9decb65451eeebe0e8dbd641bbb3",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    },
+    {
+      "heading": "### Consolidated offline qualification",
+      "baselineSha256": "0928f4994f4d8cb1b71774ee4822cbb403c08bd660a7ec6347e57e37bc9dc8dc",
+      "candidateSha256": "0928f4994f4d8cb1b71774ee4822cbb403c08bd660a7ec6347e57e37bc9dc8dc",
+      "disposition": "RETAINED",
+      "reason": "Exact section bytes retained"
+    }
+  ]
+}

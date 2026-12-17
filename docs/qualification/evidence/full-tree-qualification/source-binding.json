@@ -1,0 +1,12 @@
+{
+  "remoteMain": "a5fc25fdee297540e811373ef382a6ee29e06b9d",
+  "remoteTree": "e7acebd37b740ee567e796ac871e684932289349",
+  "localQualificationCommit": "2e54a35ba38c6c2dbc5b963bf852b8a9c6937baa",
+  "localTree": "e7acebd37b740ee567e796ac871e684932289349",
+  "verifiedBlobs": 375,
+  "newlyRecoveredFiles": 178,
+  "exactTreeMatch": true,
+  "nativePassed": 252,
+  "nativeFailed": 0,
+  "onboardingBoundary": "actual npm start and loopback API equivalent; no viewport or independent reader"
+}
