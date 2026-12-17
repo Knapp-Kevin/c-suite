@@ -33,9 +33,13 @@ process.env.ALLOW_PAID_MODELS=process.env.ANTHROPIC_API_KEY?'1':'0';
 process.env.C_SUITE_OPENROUTER_FREE_ONLY='1';
 process.env.PORT='4173';
 if(process.env.ANTHROPIC_API_KEY){
- // Standard USD per token, https://platform.claude.com/docs/en/models/sonnet-5-5/overview
- process.env.ANTHROPIC_MODELS_JSON=JSON.stringify([{id:'claude-sonnet-5-5',context_length:1000000,pricing:{prompt:'0.000002',completion:'0.000010'}}]);
- console.log('Claude: Runtime settings > Allow paid inference > select Alex and Claude > load models > Assign to executive.');
+ // USD per token. Use the higher long-context Haiku rates as a conservative estimate.
+ process.env.ANTHROPIC_MODELS_JSON=JSON.stringify([
+  {id:'claude-sonnet-5-5',context_length:1000000,pricing:{prompt:'0.000002',completion:'0.000010'}},
+  {id:'claude-haiku-5-5',context_length:1000000,pricing:{prompt:'0.0000005',completion:'0.0000025'}},
+  {id:'claude-opus-5-5',context_length:1000000,pricing:{prompt:'0.000004',completion:'0.000020'}}
+ ]);
+ console.log('Claude: Runtime settings > Allow paid inference > select Alex and Claude > load models > choose Haiku, Sonnet or Opus if available > Assign to executive.');
 }
 await import('../src/server.mjs');
 console.log('Open '+url+' and start with a direct conversation. No consultation runs automatically.');

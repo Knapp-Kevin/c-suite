@@ -331,12 +331,44 @@ $('validateInferenceProfile').onclick=()=>workspaceOperation(async()=>{
  if(failures.length)error('Catalog checks failed: '+failures.join(', '));
 });
 function routeSelectors(){const officer=$('routeOfficer'),provider=$('routeProvider');officer.replaceChildren();provider.replaceChildren();for(const a of state.agents){const o=el('option',a.name);o.value=a.id;officer.append(o)}for(const p of state.providers){const o=el('option',p.label+(p.hasKey?'':' · key missing'));o.value=p.id;provider.append(o)}renderRouteAssignments()}
-$('routeProvider').onchange=()=>{state.routeModels=[];$('routeModel').replaceChildren()};
-$('loadRouteModels').onclick=()=>workspaceOperation(async()=>{const provider=$('routeProvider').value;const p=state.providers.find(x=>x.id===provider);if(!p?.hasKey)throw Error('Configure provider API key locally');if(p.paidOnly&&!state.allowPaid)throw Error('Enable paid inference locally');const d=await api('/api/models?provider='+encodeURIComponent(provider));if(d.provider!==provider)throw Error('Provider catalog mismatch');state.routeModels=d.models.map(m=>({...m,provider}));recheckAssignments(provider,d.models);const select=$('routeModel');select.replaceChildren();for(const m of state.routeModels){const o=el('option',m.id+(m.free?' · free':' · paid / configured rate'));o.value=m.id;select.append(o)}});
+function modelLabel(id){
+ const family=/^claude-(haiku|sonnet|opus)-/.exec(id)?.[1];
+ if(family)return 'Claude '+family[0].toUpperCase()+family.slice(1)+' · '+id;
+ return id==='openrouter/free'?'Automatic free routing · '+id:id;
+}
+function filterRoutes(){
+ const select=$('routeModel'),old=select.value,query=$('routeSearch').value.trim().toLowerCase();
+ const matches=state.routeModels.filter(m=>modelLabel(m.id).toLowerCase().includes(query));
+ select.replaceChildren();
+ for(const m of matches){
+  const o=el('option',modelLabel(m.id)+(m.free?' · free':' · paid / configured rate'));
+  o.value=m.id;select.append(o);
+ }
+ if(matches.some(m=>m.id===old))select.value=old;
+ $('routeCount').textContent=matches.length?matches.length+' eligible model(s)':query?'No matching models':'No eligible models';
+}
+function clearRoutes(){
+ state.routeModels=[];$('routeSearch').value='';$('routeModel').replaceChildren();$('routeCount').textContent='';
+}
+$('routeSearch').oninput=filterRoutes;
+$('routeProvider').onchange=clearRoutes;
+$('loadRouteModels').onclick=()=>workspaceOperation(async()=>{
+ const provider=$('routeProvider').value,p=state.providers.find(x=>x.id===provider);
+ const old=$('routeModel').value;
+ clearRoutes();
+ if(!p?.hasKey)throw Error('Configure provider API key locally');
+ if(p.paidOnly&&!state.allowPaid)throw Error('Enable paid inference locally');
+ const d=await api('/api/models?provider='+encodeURIComponent(provider));
+ if(provider!==$('routeProvider').value)return;
+ if(d.provider!==provider)throw Error('Provider catalog mismatch');
+ state.routeModels=d.models.map(m=>({...m,provider}));
+ recheckAssignments(provider,d.models);filterRoutes();
+ if(old)$('routeModel').value=old;
+});
 $('saveRoute').onclick=()=>{if(state.busy)return;const officer=$('routeOfficer').value,provider=$('routeProvider').value,m=state.routeModels.find(x=>x.id===$('routeModel').value&&x.provider===provider);if(!agent(officer)||!m)return error('Select an officer and load its provider models');state.officerInference[officer]={provider,model:m.id,paid:provider!=='openrouter'||!m.free,verified:true};$('inferenceProfileStatus').textContent='Assignments changed; save explicitly to retain them.';$('providerConsent').checked=false;renderRouteAssignments();controls()};
 $('clearRoute').onclick=()=>{if(state.busy)return;delete state.officerInference[$('routeOfficer').value];$('inferenceProfileStatus').textContent='Assignments changed; save explicitly to retain them.';$('providerConsent').checked=false;renderRouteAssignments();controls()};
 $('providerConsent').onchange=controls;$('includeKnowledge').onchange=controls;$('evidenceMode').onchange=controls;
-function renderModels(){const old=$('model').value;$('model').replaceChildren();const filtered=state.models.filter(m=>m.free||(state.allowPaid&&$('paid').checked));for(const m of filtered){const price=m.free?' · free':' · USD '+(Number(m.pricing.prompt)*1e6).toFixed(2)+' / '+(Number(m.pricing.completion)*1e6).toFixed(2)+' per M input/output tokens';const o=el('option',m.id+' · '+Math.round(m.context_length/1000)+'k context'+price);o.value=m.id;$('model').append(o)}if(filtered.some(m=>m.id===old))$('model').value=old;controls()}
+function renderModels(){const old=$('model').value;$('model').replaceChildren();const filtered=state.models.filter(m=>m.free||(state.allowPaid&&$('paid').checked));for(const m of filtered){const price=m.free?' · free':' · USD '+(Number(m.pricing.prompt)*1e6).toFixed(2)+' / '+(Number(m.pricing.completion)*1e6).toFixed(2)+' per M input/output tokens';const o=el('option',modelLabel(m.id)+' · '+Math.round(m.context_length/1000)+'k context'+price);o.value=m.id;$('model').append(o)}if(filtered.some(m=>m.id===old))$('model').value=old;controls()}
 async function refresh(){if(state.busy)return;state.busy=true;controls();try{const d=await api('/api/models');state.models=d.models;renderModels();if(!state.models.length)error('No eligible models returned.')}catch(e){error(e.message);state.models=[];renderModels()}finally{state.busy=false;controls()}}
 function clear(){state.followUps=[];followTarget=null;
  for(const id of ['followDecision','followBody','followList','followHistory','followSummary','followError'])$(id).replaceChildren();

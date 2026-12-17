@@ -162,3 +162,13 @@ Use `npm run qualify:w1` from a clean committed checkout to collect offline acce
 ## Hypothetical scenario persistence (construction)
 
 The v7 local schema adds separate hypothetical cash-flow and retrospective records, including scoped deletion and backup/restore. The workspace commands are constructed; there is not yet a scenario UI or complete application qualification. Back up the database before upgrading; a v6-only application cannot open v7. Forecast records are immutable and calendar-scoped. A completed month's principal-attested actual balance requires an active scoped source revision, note and exact scenario confirmation; corrections append a new revision. Attestation is not independent verification. No automatic decision, knowledge or provider action is performed. See [qualification scope](qualification/simulation-records.md).
+
+## Choose a model for each executive
+
+In Runtime settings, choose the executive and provider, then select **Load provider models**.
+Filter by name or model ID, check **Exact model** and select **Assign to executive**.
+The Windows launcher checks Claude Haiku, Sonnet and Opus availability and restricts OpenRouter to free models.
+Choose a specific OpenRouter ID to avoid automatic selection by `openrouter/free`.
+Use **Allow paid inference** for Claude and confirm sharing for each assigned turn.
+Haiku estimates use the higher long-context rates. Actual charges can vary.
+Save assignments explicitly to retain them in this browser and validate them after restarting.
