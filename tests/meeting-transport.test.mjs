@@ -27,5 +27,25 @@ test('native HTTP completion, exact-turn cancellation and disconnect recovery',{
   let recovered;for(let i=0;i<100;i++){recovered=await lookup(disconnectedId);if(recovered.status==='replay')break;await new Promise(r=>setTimeout(r,20))}assert.equal(recovered.status,'replay');assert.equal(recovered.events.at(-1).type,'turn.cancelled');
   const list=await (await post('/api/workspace',{action:'listMeetings',organizationId:a.id})).json();assert.equal(list.meetings.length,1);assert.equal(list.meetings[0].id,result.persistence.meetingId);
   assert.deepEqual((await readFile(log,'utf8')).trim().split('\n'),['call','call','abort','call','abort']);
+  // Real HTTP path, only the explicit document reaches both synthetic council calls.
+  const selected=await (await post('/api/workspace',{action:'addKnowledge',organizationId:a.id,revision:1,title:'Selected fictional source',body:'Fictional selected evidence'})).json();
+  const doc=selected.knowledge.find(k=>k.title==='Selected fictional source');
+  const distractor=await post('/api/workspace',{action:'addKnowledge',organizationId:a.id,revision:1,title:'PINNED_REVIEW_FIXTURE unrelated source',body:'Fictional distractor'});
+  assert.equal(distractor.status,200);
+  const pin={kind:'document',sourceId:doc.id,revision:1},pinned={...query,mode:'council',agentId:'alex',participants:['nadia'],message:'PINNED_REVIEW_FIXTURE prepare strategy brief',includeKnowledge:true,selectedKnowledge:pin,artifactMode:true,evidenceMode:true};
+  const response=await post('/api/meeting',pinned);assert.equal(response.status,200);const reviewed=await response.json();
+  assert.equal(reviewed.persistence.status,'saved');assert.deepEqual(reviewed.errors,[]);assert.equal(reviewed.calls,2);
+  assert.deepEqual(reviewed.knowledge.refs,[pin]);assert.equal(reviewed.knowledge.algorithm,'pinned-v1');
+  assert.deepEqual(reviewed.results.map(x=>x.id),['nadia','alex']);
+  const docs=reviewed.results.flatMap(x=>x.artifacts);assert.equal(docs.length,2);
+  for(const artifact of docs){assert.equal(artifact.status,'draft');assert.deepEqual(artifact.sourceRefs,[pin]);assert.equal(artifact.organizationId,a.id)}
+  const stored=await (await post('/api/workspace',{action:'open',organizationId:a.id})).json();
+  assert.equal(stored.artifacts.length,2);assert.ok(stored.artifacts.every(x=>JSON.stringify(x.sourceRefs)===JSON.stringify([pin])));
+  const history=await (await post('/api/workspace',{action:'meetingHistory',organizationId:a.id,meetingId:reviewed.persistence.meetingId})).json();
+  assert.deepEqual(history.turns[0].sourceRefs,[pin]);
+  const changed=await post('/api/workspace',{action:'reviseKnowledge',organizationId:a.id,contextRevision:1,sourceId:doc.id,revision:1,title:doc.title,body:'Fictional revised evidence'});assert.equal(changed.status,200);
+  assert.equal((await post('/api/meeting',pinned)).status,409);
+  assert.deepEqual((await readFile(log,'utf8')).trim().split('\n'),['call','call','abort','call','abort','call','call']);
+
  }finally{if(child&&child.exitCode===null){const exited=once(child,'exit');child.kill();await exited}await rm(dir,{recursive:true,force:true})}
 });
