@@ -1,6 +1,7 @@
 """Local W1 browser test with the repository's in-process provider emulator."""
 import json
 import os
+import re
 import socket
 import subprocess
 import tempfile
@@ -179,6 +180,58 @@ def journey(browser, origin, log, width, height):
     q('#scenarioView').click()
     expect(q('#scenarioResult')).to_contain_text('Comparison closing cash difference: -$150.00')
     assert log.read_text() == before + 'call\nabort\ncall\ncall\n'
+    # Explicit executive challenge prepares an unsent, text-only draft.
+    page.once('dialog', lambda dialog: dialog.accept())
+    q('#scenarioChallenge').click()
+    expect(q('#chatTitle')).to_have_text('Daniel Reed')
+    expect(q('#prompt')).to_have_value(re.compile('Challenge these HYPOTHETICAL'))
+    assert primary in q('#prompt').input_value() and adverse in q('#prompt').input_value()
+    assert not q('#artifactMode').is_checked()
+    assert log.read_text() == before + 'call\nabort\ncall\ncall\n'
+    q('#send').click()
+    expect(q('#messages')).to_contain_text('Synthetic executive answer')
+    assert log.read_text() == before + 'call\nabort\ncall\ncall\ncall\n'
+    with page.expect_download() as challenge_download:
+        q('#export').click()
+    challenge_data=json.loads(challenge_download.value.path().read_text())
+    assert len(challenge_data['artifacts']) == 1
+    # Seeded historical forecast was created before its completed month.
+    q('#nav-organization').click()
+    q('#listWorkspaces').click()
+    historical=q('#savedWorkspaces option').filter(has_text=f'Historical {width}')
+    expect(historical).to_have_count(1)
+    q('#savedWorkspaces').select_option(historical.get_attribute('value'))
+    page.once('dialog', lambda dialog: dialog.accept())
+    q('#openWorkspace').click()
+    expect(q('#roomName')).to_have_text(f'Historical {width} workspace')
+    q('#nav-artifacts').click()
+    q('#scenarioList').click()
+    expect(q('#scenarioPrimary option')).to_have_count(2)
+    q('#scenarioPrimary').select_option(index=1)
+    q('#scenarioView').click()
+    expect(q('#scenarioResult')).to_contain_text('closing cash $70.00')
+    q('#scenarioRetrospectPanel summary').click()
+    q('#scenarioActualMonth').fill('1')
+    q('#scenarioActualAmount').fill('-0.25')
+    q('#scenarioActualSource').select_option(index=1)
+    q('#scenarioActualNote').fill('Fictional evidence attestation')
+    page.once('dialog', lambda dialog: dialog.accept())
+    q('#scenarioActualSave').click()
+    expect(q('#scenarioStatus')).to_contain_text('Principal-attested actual saved')
+    expect(q('#scenarioResult')).to_contain_text('principal-attested-unverified')
+    expect(q('#scenarioResult')).to_contain_text('actual -$0.25')
+    expect(q('#scenarioResult')).to_contain_text('variance -$90.25')
+    expect(q('#scenarioResult')).to_contain_text('closing cash $70.00')
+    q('#scenarioActualMonth').fill('1')
+    q('#scenarioActualAmount').fill('8.25')
+    q('#scenarioActualSource').select_option(index=1)
+    q('#scenarioActualNote').fill('Fictional correction')
+    page.once('dialog', lambda dialog: dialog.accept())
+    q('#scenarioActualSave').click()
+    expect(q('#scenarioResult')).to_contain_text('actual $8.25')
+    expect(q('#scenarioResult')).to_contain_text('actual -$0.25')
+    assert log.read_text() == before + 'call\nabort\ncall\ncall\ncall\n'
+    capture('retrospective', '#scenarioResult')
     assert not errors, errors
     page.close()
     print(width, height, 'PASS')
@@ -197,6 +250,20 @@ def main():
         env = dict(PATH=os.environ['PATH'], PORT=str(port), OPENROUTER_API_KEY='fictional',
                    ALLOW_PAID_MODELS='0', C_SUITE_DB_PATH=str(Path(tmp) / 'test.sqlite'),
                    C_SUITE_FIXTURE_LOG=str(log))
+        # Seed two fictional historical records through the real WorkspaceStore.
+        # Only fixture construction uses the internal clock seam.
+        subprocess.run(['node', '--input-type=module', '-e', """
+          import {WorkspaceStore} from './src/workspace-store.mjs';
+          const s=new WorkspaceStore(process.env.C_SUITE_DB_PATH);
+          for(const width of [1280,390]){
+            const o=s.create('Historical '+width,'Fictional retrospective fixture').organization;
+            s.addKnowledge(o.id,1,'Fictional statement','Fictional actual amount subject to correction');
+            s.scenarios.clock=()=>new Date('2020-01-15T00:00:00Z');
+            const a=value=>({value,unit:'USD-cent',provenance:'Fictional historical assumptions'});
+            s.scenarios.create(o.id,1,'2020-02',{kind:'hypothetical-cashflow-v1',months:3,assumptions:{openingCash:a(10000),monthlyReceipts:a(5000),monthlyPayments:a(6000)},receiptDeclineBps:0,paymentIncreaseBps:0});
+          }
+          s.close();
+        """],cwd=ROOT,env=env,check=True)
         server = subprocess.Popen(['node', '--import', './tests/fixtures/replay-provider.mjs',
                                    'src/server.mjs'], cwd=ROOT, env=env)
         try:

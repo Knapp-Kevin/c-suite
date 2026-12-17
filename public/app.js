@@ -535,25 +535,28 @@ $('openMeetingArchive').onclick=()=>{if(!state.workspace||!$('meetingArchive').v
 // Hypothetical scenario records stay outside advice, approvals and real evidence.
 const scenarioFields=['scenarioStart','scenarioMonths','scenarioOpening','scenarioReceipts','scenarioPayments','scenarioDecline','scenarioIncrease','scenarioBasis'];
 let displayedScenarios=[];
-function scenarioDraft(){return ['scenarioStart','scenarioOpening','scenarioReceipts','scenarioPayments','scenarioBasis'].some(id=>$(id).value.trim())||$('scenarioMonths').value!=='12'||$('scenarioDecline').value!=='0'||$('scenarioIncrease').value!=='0'}
+function scenarioDraft(){return ['scenarioStart','scenarioOpening','scenarioReceipts','scenarioPayments','scenarioBasis','scenarioActualMonth','scenarioActualAmount','scenarioActualNote'].some(id=>$(id).value.trim())||$('scenarioMonths').value!=='12'||$('scenarioDecline').value!=='0'||$('scenarioIncrease').value!=='0'}
 function clearScenario(){
  displayedScenarios=[];
  for(const id of scenarioFields)$(id).value=id==='scenarioMonths'?'12':['scenarioDecline','scenarioIncrease'].includes(id)?'0':'';
- for(const id of ['scenarioPrimary','scenarioCompare','scenarioResult'])$(id).replaceChildren();
+ for(const id of ['scenarioPrimary','scenarioCompare','scenarioResult','scenarioActualRun','scenarioActualSource'])$(id).replaceChildren();
+ for(const id of ['scenarioActualMonth','scenarioActualAmount','scenarioActualNote'])$(id).value='';
  $('scenarioStatus').textContent='';
 }
 function scenarioControls(){
  for(const id of [...scenarioFields,'scenarioCreate','scenarioList','scenarioPrimary','scenarioCompare','scenarioView'])$(id).disabled=state.busy||!state.workspace;
- $('scenarioExport').disabled=state.busy||!state.workspace||!displayedScenarios.length;
+ const unavailable=state.busy||!state.workspace||!displayedScenarios.length;
+ for(const id of ['scenarioExport','scenarioChallenge','scenarioActualRun','scenarioActualMonth','scenarioActualAmount','scenarioActualSource','scenarioActualNote','scenarioActualSave'])$(id).disabled=unavailable;
+
 }
-function scenarioDecimal(id,max){
- const raw=$(id).value.trim();if(!/^\d+(?:\.\d{1,2})?$/.test(raw))throw Error('Enter a nonnegative amount with no more than two decimal places.');
- const [whole,fraction='']=raw.split('.'),n=Number(whole)*100+Number(fraction.padEnd(2,'0'));
- if(!Number.isSafeInteger(n)||n>max)throw Error('Scenario amount exceeds supported range.');
+function scenarioDecimal(id,max,signed=false){
+ const raw=$(id).value.trim();if(!(signed?/^-?\d+(?:\.\d{1,2})?$/:/^\d+(?:\.\d{1,2})?$/).test(raw))throw Error('Enter a nonnegative amount with no more than two decimal places.');
+ const [whole,fraction='']=raw.replace(/^-/, '').split('.'),n=(raw.startsWith('-')?-1:1)*(Number(whole)*100+Number(fraction.padEnd(2,'0')));
+ if(!Number.isSafeInteger(n)||Math.abs(n)>max)throw Error('Scenario amount exceeds supported range.');
  return n;
 }
 const scenarioMoney=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
-function scenarioInvalidate(){displayedScenarios=[];$('scenarioResult').replaceChildren();$('scenarioStatus').textContent='Select View to load current records.';scenarioControls()}
+function scenarioInvalidate(){displayedScenarios=[];for(const id of ['scenarioResult','scenarioActualRun','scenarioActualSource'])$(id).replaceChildren();$('scenarioStatus').textContent='Select View to load current records.';scenarioControls()}
 for(const id of ['scenarioPrimary','scenarioCompare'])$(id).onchange=scenarioInvalidate;
 async function scenarioList(selected=$('scenarioPrimary').value){
  const {scenarios}=await workspaceCommand({action:'listScenarios',organizationId:state.workspace.id});
@@ -579,8 +582,13 @@ function renderScenario(records){
  for(const label of ['Month','Primary',...(b?['Compare']:[]),...(matching?['Difference']:[])]){const cell=el('th',label);cell.scope='col';header.append(cell)}head.append(header);table.append(caption,head,body);
  for(let i=0;i<Math.max(...records.map(r=>r.result.months));i++){const row=el('tr'),month=el('th',String(i+1));month.scope='row';row.append(month);for(const r of records){const value=r.result.timeline[i]?.closingCash;row.append(el('td',value===undefined?'Not modeled':scenarioMoney(value)))}if(matching)row.append(el('td',scenarioMoney(b.result.timeline[i].closingCash-a.result.timeline[i].closingCash)));body.append(row)}
  target.append(table);
- for(const r of records)for(const actual of r.retrospectives??[])target.append(el('p','Retrospective '+actual.period+' · '+actual.evidenceStatus+' · actual '+scenarioMoney(actual.actualClosingCash)+' · variance '+scenarioMoney(actual.variance)+' · '+(actual.sourceCurrent&&actual.contextCurrent?'current source and context':'source or context requires review')+' · '+actual.note));
+ for(const r of records)for(const actual of r.retrospectives??[])target.append(el('p','Retrospective '+actual.period+' · '+actual.evidenceStatus+' · actual '+scenarioMoney(actual.actualClosingCash)+' · variance '+scenarioMoney(actual.variance)+' · '+(actual.sourceCurrent&&actual.contextCurrent?'current source and context':'source or context requires review')+' · revision '+actual.revision+' · source '+actual.sourceRef.sourceId+' revision '+actual.sourceRef.revision+' · '+actual.note));
+ const run=$('scenarioActualRun'),source=$('scenarioActualSource');run.replaceChildren();source.replaceChildren();
+ for(const [i,r] of records.entries()){const o=el('option',(i?'Comparison':'Primary')+' · '+r.startMonth+' · '+r.scenarioId.slice(-8));o.value=r.scenarioId;run.append(o)}
+ const empty=el('option','Select current source');empty.value='';source.append(empty);
+ for(const k of state.knowledge.filter(k=>k.active)){const o=el('option',k.title+' · revision '+k.revision);o.value=k.id;source.append(o)}
  $('scenarioStatus').textContent=records.length+' hypothetical record(s) displayed. Values are conditional on supplied assumptions.';
+
 }
 $('scenarioList').onclick=()=>workspaceOperation(async()=>{if(!state.workspace)return;scenarioInvalidate();await scenarioList();});
 $('scenarioCreate').onclick=()=>workspaceOperation(async()=>{
@@ -598,6 +606,31 @@ $('scenarioView').onclick=()=>workspaceOperation(async()=>{
  const records=[];for(const scenarioId of ids)records.push(await workspaceCommand({action:'getScenario',organizationId:state.workspace.id,scenarioId}));
  renderScenario(records);
 });
+$('scenarioActualSave').onclick=()=>workspaceOperation(async()=>{
+ if(!state.workspace)return;
+ const r=displayedScenarios.find(r=>r.scenarioId===$('scenarioActualRun').value),source=state.knowledge.find(k=>k.id===$('scenarioActualSource').value&&k.active),
+ raw=$('scenarioActualMonth').value,month=Number(raw),note=$('scenarioActualNote').value.trim();
+ if(!r||r.organizationId!==state.workspace.id||!source||!/^\d+$/.test(raw)||month<1||month>r.result.months||!note)throw Error('Select a forecast, recorded month, current evidence source and attestation note.');
+ const actualClosingCash=scenarioDecimal('scenarioActualAmount',200_000_000_000_000,true);
+ const expectedRevision=Math.max(0,...r.retrospectives.filter(x=>x.month===month).map(x=>x.revision));
+ if(!confirm('Record '+scenarioMoney(actualClosingCash)+' as a principal-attested actual for forecast '+r.scenarioId+', start '+r.startMonth+', month '+month+', using '+source.title+' revision '+source.revision+'? This appends revision '+(expectedRevision+1)+' without verifying evidence or changing the forecast.'))return;
+ const saved=await workspaceCommand({action:'retrospectScenario',organizationId:state.workspace.id,contextRevision:state.workspace.revision,scenarioId:r.scenarioId,month,expectedRevision,actualClosingCash,unit:'USD-cent',sourceRef:{kind:'document',sourceId:source.id,revision:source.revision},note,confirmation:r.scenarioId});
+ renderScenario(displayedScenarios.map(x=>x.scenarioId===saved.scenarioId?saved:x));
+ for(const id of ['scenarioActualMonth','scenarioActualAmount','scenarioActualNote'])$(id).value='';
+ $('scenarioStatus').textContent='Principal-attested actual saved. Forecast unchanged; source is not independently verified.';
+});
+$('scenarioChallenge').onclick=()=>{
+ if(state.busy||!state.workspace||!displayedScenarios.length)return;
+ const summary=displayedScenarios.map(r=>({id:r.scenarioId,startMonth:r.startMonth,contextRevision:r.contextRevision,contextCurrent:r.contextCurrent,months:r.result.months,assumptions:r.result.assumptions,receiptDeclineBps:r.result.receiptDeclineBps,paymentIncreaseBps:r.result.paymentIncreaseBps,closingCash:r.result.closingCash,firstNegativeMonth:r.result.firstNegativeMonth,unit:r.result.unit}));
+ const draft='Challenge these HYPOTHETICAL cash-flow scenarios. Evaluate the assumptions, liquidity risks, missing evidence, alternative sensitivities and practical options. These are conditional forecasts, not actual results or approved decisions. Do not change the register.\n'+JSON.stringify(summary,null,2);
+ if(draft.length>8000)return error('Scenario challenge exceeds the message limit. Select one scenario.');
+ if(!confirm('Prepare an unsent challenge in a new meeting? Export any prior unsaved consultation, artifact or scenario drafts first. No provider call will be made until you send.'))return;
+ return workspaceOperation(async()=>{
+  enterWorkspace(await workspaceCommand({action:'open',organizationId:state.workspace.id}));
+  $('mode').value='direct';selectOfficer('daniel');$('artifactMode').checked=false;$('includeKnowledge').checked=false;$('providerConsent').checked=false;
+  $('prompt').value=draft;showView('consult');$('prompt').focus?.();controls();
+ });
+};
 $('scenarioExport').onclick=()=>{if(state.busy||!state.workspace||!displayedScenarios.length)return;const data=JSON.stringify({organizationId:state.workspace.id,hypothetical:true,scenarios:displayedScenarios},null,2),url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=el('a');a.href=url;a.download='hypothetical-cashflow.json';a.click();URL.revokeObjectURL(url)};
 function workspaceCommand(command){return api('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(command)})}
 function workspaceFocus(){

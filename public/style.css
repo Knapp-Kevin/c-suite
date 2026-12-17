@@ -59,3 +59,5 @@ main.workspace-shell{display:grid;grid-template-columns:230px minmax(0,1fr);alig
 
 /* The active speaker is status information even while officer selection is disabled. */
 .consultation-view[data-presentation="conference"] .officer:disabled[data-active-speaker="true"]{opacity:1}
+
+#scenarioResult p{overflow-wrap:anywhere}
