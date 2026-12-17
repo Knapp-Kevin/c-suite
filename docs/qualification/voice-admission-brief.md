@@ -1,0 +1,22 @@
+# Optional Voice Admission Brief (#13)
+
+Status: **Preview implemented (`C_SUITE_LOCAL_VOICE=0` by default); provider admission remains open for owner decision.**
+
+## Current implementation
+
+- [public/local-voice.mjs](../../public/local-voice.mjs) and [public/voice-queue.mjs](../../public/voice-queue.mjs) implement a strict presentation-only queue with explicit session opt-in, nine per-officer voice mappings, `localService === true` filtering, unique `voiceURI` enforcement, `<` / `>` spoken escaping, mute/unmute without replay, and fail-closed cancellation.
+- Automated Playwright (`tools/qualify-synthetic.py`) and native unit tests (`tests/voice-queue.test.mjs`, `tests/local-voice.test.mjs`, `tests/phase-c-w2-simulation.test.mjs`) verify queue locking, remote-voice rejection, and UI fallback using simulated speech engines.
+
+## Candidate local offline engines for owner evaluation
+
+| Candidate | Mechanism | Key evaluation criteria |
+|---|---|---|
+| OS local Web Speech voices (`localService === true`) | Browser `speechSynthesis` with OS-installed offline voices | Verify on target Windows/macOS hosts that selected voices emit zero network telemetry and actually stop audibly on `cancel()`. |
+| Piper ONNX local TTS sidecar | Local MIT-licensed neural TTS process over loopback | Verify binary provenance, voice model licenses, CPU/memory footprint, and explicit process lifecycle. |
+| Whisper.cpp local STT (future push-to-talk) | Local MIT-licensed speech-to-text | Requires separate microphone permission UX, explicit draft review before sending, and zero background recording. |
+
+## Required owner admission gates before enabling by default
+
+1. Exact named engine, version, and license/voice rights recorded.
+2. Verified zero network telemetry and zero per-call cost.
+3. Audible playback, Stop silence, and screen-reader (Narrator/NVDA) coexistence verified on target hardware.

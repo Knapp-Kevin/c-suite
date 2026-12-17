@@ -145,6 +145,18 @@ def main():
                                 summary = page.locator('summary', has_text='Voluntary capability')
                                 summary.click()
                                 expect(page.locator('#talentParticipantLabel')).to_be_visible()
+                            if view == 'consult':
+                                page.locator('#presentationConference').click()
+                                expect(page.locator('#view-consult')).to_have_attribute('data-presentation', 'conference')
+                                expect(page.locator('#presentationConference')).to_have_attribute('aria-pressed', 'true')
+                                expect(page.locator('#presentationDescription')).to_contain_text('Conference view')
+                                loaded = page.evaluate("() => { const imgs = [...document.querySelectorAll('.officer img')]; return imgs.length === 9 && imgs.every(i => i.complete && i.naturalWidth > 0); }")
+                                if not loaded:
+                                    all_issues.append(f'{width}x{height} [consult-conference]: missing or unloaded officer portraits')
+                                for issue in page.evaluate(AUDIT_JS, 'consult'):
+                                    all_issues.append(f'{width}x{height} [consult-conference]: {issue}')
+                                page.locator('#presentationWorkspace').click()
+                                expect(page.locator('#presentationWorkspace')).to_have_attribute('aria-pressed', 'true')
                             found = page.evaluate(AUDIT_JS, view)
                             for issue in found:
                                 all_issues.append(f'{width}x{height} [{view}]: {issue}')
