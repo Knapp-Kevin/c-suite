@@ -79,7 +79,6 @@ AUDIT_JS = """(viewId) => {
     ['error', ['alert']],
     ['consultReadiness', ['status', 'polite']],
     ['providerStatus', ['status', 'polite']],
-    ['talentStatus', ['status', 'polite']],
     ['presentationDescription', ['status']]
   ]) {
     const el = document.getElementById(id);
@@ -186,14 +185,6 @@ def main():
                         for view in VIEWS:
                             page.locator('#nav-' + view).click()
                             expect(page.locator('#view-' + view)).to_be_visible()
-                            if view == 'organization':
-                                page.locator('#advancedWorksheets > summary').click()
-                                page.locator('summary', has_text='Voluntary capability').click()
-                                expect(page.locator('#talentParticipantLabel')).to_be_visible()
-                            if view == 'artifacts':
-                                page.locator('#scenarioWorksheet > summary').click()
-                                page.locator('summary', has_text='Create a hypothetical scenario').click()
-                                expect(page.locator('#scenarioStart')).to_be_visible()
                             if view == 'consult':
                                 page.locator('#presentationConference').click()
                                 expect(page.locator('#view-consult')).to_have_attribute('data-presentation', 'conference')

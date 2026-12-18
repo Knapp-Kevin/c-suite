@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "status": "PASS",
-  "sourceCommit": "6211ded4da485918586b717793da652857c6e554",
+  "sourceCommit": "567a18eba321280b58836ca6d9115bd134e717c3",
   "scope": "synthetic first-use browser qualification via Start-C-Suite.cmd; does not establish live model quality or provider compatibility",
   "os": {
     "system": "Windows",
@@ -47,8 +47,8 @@
         },
         {
           "step": "cross-port-restart-persistence",
-          "initialPort": 51799,
-          "restartPort": 51824,
+          "initialPort": 52006,
+          "restartPort": 61036,
           "status": "PASS"
         },
         {
@@ -90,8 +90,8 @@
         },
         {
           "step": "cross-port-restart-persistence",
-          "initialPort": 51832,
-          "restartPort": 51857,
+          "initialPort": 61044,
+          "restartPort": 61070,
           "status": "PASS"
         },
         {
