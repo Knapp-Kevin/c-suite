@@ -1,4 +1,4 @@
-"""Real Microsoft Edge (WebView2 engine) + Windows UIAutomationClient (Narrator API) qualification (#1, #14, #15, #18)."""
+"""Standalone Microsoft Edge + Windows UIAutomationClient (not embedded WebView2 or interactive Narrator) qualification (#1, #14, #15, #18)."""
 import argparse
 import json
 import os
@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 from urllib.request import urlopen
 from playwright.sync_api import sync_playwright, expect
+from renderer_qualification import device_evidence, heap_sample, frame_gate
 
 ROOT = Path(__file__).resolve().parents[1]
 EDGE_EXE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
@@ -81,6 +82,8 @@ Write-Output (ConvertTo-Json @{
 
 
 def main():
+    if not __debug__:
+        raise RuntimeError("Assertions required")
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, default=ROOT / "docs/qualification/evidence/edge-webview2")
     args = parser.parse_args()
@@ -115,6 +118,7 @@ def main():
                     headless=False,
                     args=["--window-size=1280,900", "--force-renderer-accessibility"],
                 )
+                device = device_evidence(browser)
                 page = browser.new_page(viewport={"width": 1280, "height": 900}, service_workers="block")
                 errors = []
                 external = []
@@ -149,9 +153,11 @@ def main():
                 page.locator("#apply").click()
                 expect(page.locator("#activeOrganization")).to_contain_text("Edge WebView2 Advisory")
 
+                memory_before = heap_sample(page)
                 page.locator("#presentation3d").click()
                 expect(page.locator("#presentation3d")).to_have_attribute("aria-pressed", "true")
                 page.wait_for_function("() => Boolean(window.__CSUITE_BOARDROOM_3D__ && window.__CSUITE_BOARDROOM_3D__.getDiagnostics().loadedAssets === 10)")
+                memory_loaded = heap_sample(page)
                 diag = page.evaluate("window.__CSUITE_BOARDROOM_3D__.getDiagnostics()")
                 assert diag["loadedAssets"] == 10 and diag["glError"] == 0, diag
 
@@ -184,6 +190,8 @@ def main():
                 idle = page.evaluate("window.__CSUITE_BOARDROOM_3D__.observeIdle(10)")
                 assert idle["before"] == idle["after"], idle
                 metrics = page.evaluate("window.__CSUITE_BOARDROOM_3D__.measure(30)")
+                gate = frame_gate(metrics)
+                memory_measured = heap_sample(page)
 
                 lost = page.evaluate("window.__CSUITE_BOARDROOM_3D__.loseContext()")
                 assert lost is True
@@ -195,8 +203,12 @@ def main():
                 assert not meeting_calls, meeting_calls
 
                 receipt = {
-                    "status": "PASS",
-                    "engine": "Microsoft Edge (WebView2 Blink/V8/WebGL2/UIA)",
+                    "status": gate["status"],
+                    "engine": "Standalone Microsoft Edge (not embedded WebView2)",
+                    "scope": "browser and UIA tree technical qualification; no interactive screen-reader or owner admission",
+                    "device": device,
+                    "frameGate": gate,
+                    "memory": {"before3d": memory_before, "afterLoad": memory_loaded, "afterSample": memory_measured, "gpuPeak": None, "processPeak": None},
                     "browserVersion": browser.version,
                     "diagnostics": diag,
                     "idle": idle,
@@ -210,6 +222,8 @@ def main():
                 print(json.dumps(receipt, indent=2))
                 page.close()
                 browser.close()
+                if receipt["status"] != "PASS":
+                    raise SystemExit(1)
         finally:
             proc.terminate()
             proc.wait(timeout=5)

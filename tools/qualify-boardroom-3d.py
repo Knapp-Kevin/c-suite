@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from urllib.request import urlopen
 from playwright.sync_api import sync_playwright, expect
+from renderer_qualification import device_evidence, heap_sample, frame_gate
 
 ROOT = Path(__file__).resolve().parents[1]
 OFFICERS = ["alex", "marcus", "priya", "elena", "nadia", "adrian", "morgan", "daniel", "samira"]
@@ -34,6 +35,8 @@ def wait_server(origin: str):
 
 
 def main():
+    if not __debug__:
+        raise RuntimeError("Assertions required")
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, default=ROOT / "docs/qualification/evidence/boardroom-3d")
     args = parser.parse_args()
@@ -63,6 +66,7 @@ def main():
             closeup_data_urls = {}
             with sync_playwright() as p:
                 browser = p.chromium.launch(executable_path=os.getenv("C_SUITE_CHROMIUM"))
+                device = device_evidence(browser)
                 for width, height in [(1280, 900), (390, 844)]:
                     page = browser.new_page(viewport={"width": width, "height": height}, service_workers="block")
                     errors = []
@@ -90,11 +94,13 @@ def main():
                     page.locator("#nav-consult").click()
                     # Ensure 3D module is NOT loaded before switching to 3D Boardroom
                     assert page.evaluate("!window.__CSUITE_BOARDROOM_3D__")
+                    memory_before = heap_sample(page)
                     page.locator("#presentation3d").click()
                     expect(page.locator("#presentation3d")).to_have_attribute("aria-pressed", "true")
                     expect(page.locator("#boardroom3dStage")).to_be_visible()
                     page.wait_for_function("() => Boolean(window.__CSUITE_BOARDROOM_3D__ && window.__CSUITE_BOARDROOM_3D__.getDiagnostics().loadedAssets === 10)")
 
+                    memory_loaded = heap_sample(page)
                     diag0 = page.evaluate("window.__CSUITE_BOARDROOM_3D__.getDiagnostics()")
                     assert diag0["loadedAssets"] == 10, diag0
                     assert diag0["glError"] == 0, diag0
@@ -129,6 +135,8 @@ def main():
                     idle_obs = page.evaluate("window.__CSUITE_BOARDROOM_3D__.observeIdle(10)")
                     assert idle_obs["before"] == idle_obs["after"], f"Unexpected idle draws: {idle_obs}"
                     metrics = page.evaluate("window.__CSUITE_BOARDROOM_3D__.measure(30)")
+                    gate = frame_gate(metrics)
+                    memory_measured = heap_sample(page)
 
                     if width == 1280:
                         for oid in OFFICERS:
@@ -156,6 +164,8 @@ def main():
                         "diagnostics": diag0,
                         "idle": idle_obs,
                         "metrics": metrics,
+                        "frameGate": gate,
+                        "memory": {"before3d": memory_before, "afterLoad": memory_loaded, "afterSample": memory_measured, "gpuPeak": None, "processPeak": None},
                         "contextLossFallback": lost,
                         "externalRequests": 0,
                         "meetingCalls": 0,
@@ -190,13 +200,17 @@ def main():
                 browser.close()
 
             receipt = {
-                "status": "PASS",
+                "status": "PASS" if all(r["frameGate"]["status"] == "PASS" for r in results) else "FAIL",
+                "scope": "browser technical qualification only; owner and native WebView2 acceptance not established",
+                "device": device,
                 "renderer": "browser-native-webgl2-gltf",
                 "assets": 10,
                 "results": results,
             }
             (args.out / "boardroom-3d-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
             print(json.dumps(receipt, indent=2))
+            if receipt["status"] != "PASS":
+                raise SystemExit(1)
         finally:
             proc.terminate()
             proc.wait(timeout=5)

@@ -7,6 +7,7 @@ from pathlib import Path
 from threading import Thread
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from playwright.sync_api import sync_playwright, expect
+from renderer_qualification import device_evidence, heap_sample, frame_gate
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN = "869440d39f5f98f00f35ddc56b4f70d4c7450683"
@@ -56,6 +57,7 @@ def main():
     try:
         with sync_playwright() as p:
             browser=p.chromium.launch(executable_path=os.getenv("C_SUITE_CHROMIUM"))
+            device = device_evidence(browser)
             for width,height in [(1280,900),(390,844)]:
                 page=browser.new_page(viewport={"width":width,"height":height},service_workers="block")
                 errors=[]
@@ -67,6 +69,7 @@ def main():
                 page.goto(origin)
                 page.wait_for_function("window.probe?.ready")
                 first=page.evaluate("probe.info()")
+                heap_loaded=heap_sample(page)
                 expect(page.locator("#seats img")).to_have_count(9)
                 page.wait_for_function("Array.from(document.querySelectorAll('#seats img')).every(i=>i.complete&&i.naturalWidth>0)")
                 assert first["ids"]==ids
@@ -86,6 +89,7 @@ def main():
                 metrics=page.evaluate("probe.measure(30,1000)")
                 reduced=page.evaluate("probe.measure(30,650)")
                 idle=page.evaluate("probe.measure(30,1000,true)")
+                heap_measured=heap_sample(page)
                 if first["backend"]:
                     assert first["signature"]["colors"]>4 and first["signature"]["error"]==0
                     assert after["signature"]["hash"]!=first["signature"]["hash"] and after["signature"]["error"]==0
@@ -100,11 +104,11 @@ def main():
                     expect(page.locator("#seats img")).to_have_count(9)
                     page.screenshot(path=str(args.out/f"{width}x{height}-fallback.png"))
                 assert not errors,errors
-                results.append({"viewport":[width,height],"browserVersion":browser.version,"initial":first,"afterSelection":after,"metrics":metrics,"reducedScaleMetrics":reduced,"idleMetrics":idle,"contextLossFallback":lost,"eventDrivenIdle":observed_idle,"verifiedPortraits":len(portraits),"externalRequests":0})
+                results.append({"viewport":[width,height],"browserVersion":browser.version,"initial":first,"afterSelection":after,"metrics":metrics,"defaultFrameGate":frame_gate(metrics),"reducedScaleMetrics":reduced,"reducedFrameGate":frame_gate(reduced),"memory":{"afterLoad":heap_loaded,"afterSamples":heap_measured,"gpuPeak":None,"processPeak":None},"idleMetrics":idle,"contextLossFallback":lost,"eventDrivenIdle":observed_idle,"verifiedPortraits":len(portraits),"externalRequests":0})
                 page.close()
             browser.close()
     finally:server.shutdown();server.server_close()
-    report={"scope":"isolated synthetic candidate probe; no app integration, textures, actual hardware or acceptance claim","candidateGitBlob":PIN,"results":results}
+    report={"scope":"isolated synthetic candidate probe; no app integration, texture equivalence or owner acceptance claim","candidateGitBlob":PIN,"device":device,"results":results}
     (args.out/"renderer-receipt.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report,indent=2))
 if __name__=="__main__":main()

@@ -63,3 +63,7 @@ Current increment: visible read-only decision audit and a still-portrait confere
 ## W1-first delivery direction (2026-12-16)
 
 Owner: achieve full W1 delivery before evaluating development beyond W1. Park later-phase construction/research without cancelling scope or changing gates. Follow [W1 delivery convergence](w1-delivery-convergence.md) for exact acceptance and execution requirements.
+
+## Owner closure-focused decisions (2026-12-18)
+
+Keep all retained acceptance criteria. The owner authorizes the bounded zero-price five-case OpenRouter ICM campaign specified in [context evaluation](context-evaluation.md#owner-authorization-bounded-zero-price-icm-campaign-2026-12-18) and directs continuing Verdant evaluation before renderer selection. No broader live or paid trial, renderer adoption, voice provider admission, release, or acceptance waiver is inferred. Prioritize the authorized campaign on a host with a privately configured OpenRouter key, installer safety and native lifecycle under #17, the same-device renderer comparison under #14 with identity and actual native verification under #15, actual voice and assistive-technology gates, then retained umbrella/Gold obligations. Execute independent lanes without waiting on unrelated blockers. No new issues. Lower ceiling only after verified closures.
