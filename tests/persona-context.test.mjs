@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {readFile,readdir} from 'node:fs/promises';
 import {loadLibrary,sha256,gitBlob} from '../src/library.mjs';
-import {projectForecastPersona} from '../src/persona-context.mjs';
-import {allowedModes,compareCase} from '../src/context-evaluation.mjs';
+import {projectForecastPersona,parsePersonaStatus} from '../src/persona-context.mjs';
+import {allowedModes,compareCase,assessComparison,CRITERIA} from '../src/context-evaluation.mjs';
 import {runMeeting} from '../src/meeting.mjs';
 import fixture from '../benchmarks/icm-case.json' with {type:'json'};
 const root=fileURLToPath(new URL('../',import.meta.url));
 const lib=await loadLibrary(root),marcus=lib.agents.get('marcus');
 const model={id:'fixture:free',context_length:250000,pricing:{prompt:'0',completion:'0'},architecture:{input_modalities:['text'],output_modalities:['text']}};
 const reply={answer:'Synthetic transport fixture only; no forecast established.',artifacts:[],evidenceRequests:[{skillId:null,need:'Approved forecast policy',reason:'No calibrated probability',priority:'required',source:'principal'}]};
+const completeReply=req=>JSON.stringify(req.messages[0].content.includes('PERSONA CONTEXT STATUS:')?{...reply,personaContextStatus:'SUFFICIENT'}:reply);
 test('exact pinned projection retains control, source lineage, and complete forecast procedure',()=>{
  const p=projectForecastPersona(marcus);assert.ok(p);
  const lines=marcus.core.match(/[^\n]*\n|[^\n]+$/g);
@@ -26,12 +27,12 @@ test('pilot only enters exact fictional benchmark; changed task or evidence cann
 });
 test('actual meeting assembler compares matched payloads; no production flag, no extra calls or changed skills',async()=>{
  const messages=[];
- const complete=async req=>{messages.push(req.messages);return {model:model.id,text:JSON.stringify(reply),usage:{cost:0}}};
+ const complete=async req=>{messages.push(req.messages);return {model:model.id,text:completeReply(req),usage:{cost:0}}};
  const r=await compareCase(fixture,{library:lib,model,complete,shuffle:false});
  assert.equal(r.trials.length,2);
  assert.ok(r.trials.every(t=>t.valid),JSON.stringify(r.trials.map(t=>({mode:t.mode,error:t.error,result:t.result?.errors}))));
  const [full,icm]=r.trials;
- assert.equal(full.metrics.attempted,1);assert.equal(icm.metrics.attempted,1);
+ assert.equal(full.metrics.attempted,1);assert.equal(icm.metrics.attempted,1);assert.equal(icm.personaOutcome,'PROJECTED_RESPONSE');
  assert.equal(messages[0][1].content,messages[1][1].content);
  assert.deepEqual(full.result.receipts[0].skills,icm.result.receipts[0].skills);
  assert.deepEqual(full.result.receipts[0].evidenceRequests,icm.result.receipts[0].evidenceRequests);
@@ -47,7 +48,7 @@ test('source drift falls back to full and is not a valid projected benchmark',as
  const altered={...marcus,core:marcus.core+'\n'};
  const library={...lib,agents:new Map(lib.agents).set('marcus',altered)};
  const r=await compareCase(fixture,{library,model,shuffle:false,complete:async()=>({model:model.id,text:JSON.stringify(reply),usage:{cost:0}})});
- assert.equal(r.trials[0].valid,true);assert.equal(r.trials[1].valid,false);
+ assert.equal(r.trials[0].valid,true);assert.equal(r.trials[1].valid,false);assert.equal(r.trials[1].personaOutcome,'NOT_PROJECTED');
  assert.equal(r.trials[1].result.receipts[0].context.persona,undefined);
 });
 
@@ -77,7 +78,7 @@ test('all four exact adversarial fixtures execute matched real assembly, without
  for(const c of cases){
   assert.deepEqual(allowedModes(c),['full','icm']);
   assert.ok(!allowedModes({...c,organization:{...c.organization,context:c.organization.context+' mutation'}}).includes('icm'));
-  const payloads=[];const r=await compareCase(c,{library:lib,model,shuffle:false,complete:async req=>{payloads.push(req.messages);return {model:model.id,text:JSON.stringify(reply),usage:{cost:0}}}});
+  const payloads=[];const r=await compareCase(c,{library:lib,model,shuffle:false,complete:async req=>{payloads.push(req.messages);return {model:model.id,text:completeReply(req),usage:{cost:0}}}});
   assert.equal(payloads.length,2);assert.equal(payloads[0][1].content,payloads[1][1].content);
   const userPacket=JSON.parse(payloads[1][1].content);
   assert.deepEqual(userPacket.retrievedKnowledge.map(x=>x.sourceId).sort(),c.records.map(x=>x.sourceId).sort());
@@ -98,4 +99,86 @@ test('trusted evaluation flag cannot project a broad or ambiguous task',async()=
  const messages=[];
  const r=await runMeeting({mode:'direct',agentId:'marcus',model:model.id,paid:false,organization:fixture.organization,message:'Assess forecast, pricing and retention strategy together.',history:fixture.history,artifactMode:true,evidenceMode:true},{library:lib,models:[model],personaPilot:true,complete:async req=>{messages.push(req.messages);return {model:model.id,text:JSON.stringify(reply),usage:{cost:0}}}});
  assert.equal(r.errors.length,0);assert.equal(messages.length,1);assert.ok(messages[0][0].content.includes(marcus.core));assert.equal(r.receipts[0].context.persona,undefined);
+});
+
+test('projection requires exact selected skill content, order, version and source tree',()=>{
+ assert.ok(projectForecastPersona(marcus));
+ assert.equal(projectForecastPersona(marcus,marcus.skills.slice(1)),null);
+ assert.equal(projectForecastPersona(marcus,[...marcus.skills].reverse()),null);
+ for(const field of ['version','sourceTree','digest','content']){
+  const altered=marcus.skills.map((s,i)=>i? s:{...s,[field]:s[field]+' mutated'});
+  assert.equal(projectForecastPersona(marcus,altered),null,field);
+ }
+ const p=projectForecastPersona(marcus);
+ assert.deepEqual(p.receipt.dependencies.flatMap(d=>d.sections).sort(),p.receipt.sections.map(s=>s.id).sort());
+ assert.equal(p.receipt.requiredSkills.length,2);
+});
+
+const fallback={answer:'',artifacts:[],evidenceRequests:reply.evidenceRequests,personaContextStatus:'NEED_FULL_PERSONA'};
+const decision={schemaVersion:1,type:'decision',title:'Draft',body:'Proposed, not approved',evidenceStatus:'unverified',sources:[]};
+const document={...decision,type:'document',title:'Audit working notes'};
+test('bounded fallback restores full persona, preserves evidence, withholds decisions and counts both attempts',async()=>{
+ const seen=[];
+ const r=await compareCase(fixture,{library:lib,model,shuffle:false,complete:async req=>{
+  seen.push(req);
+  const projected=req.messages[0].content.includes('PERSONA CONTEXT STATUS:');
+  return {model:model.id,usage:{input_tokens:100,output_tokens:10,cost:0},text:JSON.stringify(projected?fallback:{answer:'Full response',artifacts:[decision,document],evidenceRequests:[]})};
+ }});
+ const [full,icm]=r.trials;
+ assert.equal(seen.length,3);
+ assert.equal(full.metrics.attempted,1);assert.equal(icm.metrics.attempted,2);
+ assert.equal(icm.metrics.inputTokens,200);assert.equal(icm.metrics.outputTokens,20);
+ assert.ok(full.valid&&icm.valid);assert.equal(icm.personaOutcome,'FULL_RETRY');
+ assert.ok(icm.metrics.promptBytes>full.metrics.promptBytes,'fallback overhead must count');
+ assert.equal(icm.result.receipts[0].personaContextStatus,'NEED_FULL_PERSONA');
+ assert.equal(icm.result.receipts[1].personaRecovery,'FULL_PERSONA_RETRY');
+ assert.equal(icm.result.receipts[1].context.persona,undefined);
+ assert.ok(seen[2].messages[0].content.includes(marcus.core));
+ for(const field of ['organization','history','task','principalQuestion','retrievedKnowledge','knowledgeCoverage'])assert.deepEqual(JSON.parse(seen[1].messages[1].content)[field],JSON.parse(seen[2].messages[1].content)[field]);
+ assert.deepEqual(icm.result.results[0].evidenceRequests,reply.evidenceRequests);
+ assert.equal(icm.result.results[0].artifacts.length,1);assert.equal(icm.result.results[0].artifacts[0].type,'document');
+ assert.equal(icm.result.receipts[1].withheldDecisionDrafts,1);
+ assert.equal(icm.result.results.length,1);
+ const reviews=r.trials.map(t=>({id:t.id,reviewer:'Synthetic reviewer fixture',hardStops:[],criteria:Object.fromEntries(CRITERIA.map(k=>[k,{score:2,evidence:'Synthetic fixture only'}]))}));
+ // Even an artificially favorable token receipt cannot turn a recovered full-persona response into a projection win.
+ icm.metrics.inputTokens=1;icm.metrics.outputTokens=1;
+ const assessment=assessComparison(r,reviews).comparisons[0];
+ assert.equal(assessment.personaOutcome,'FULL_RETRY');assert.equal(assessment.projectionSufficient,false);assert.equal(assessment.eligibleForFurtherReview,false);
+ assert.equal(assessment.promptByteDelta,icm.metrics.promptBytes-full.metrics.promptBytes);
+ console.log('ICM fallback byte overhead',JSON.stringify({full:full.metrics.promptBytes,icm:icm.metrics.promptBytes,candidateCalls:icm.metrics.attempted}));
+});
+test('malformed or draft-bearing fallback request fails closed; no second attempt',async()=>{
+ const {evidenceRequests,...status}=fallback;
+ for(const invalid of [{...status,answer:'draft'},{...status,artifacts:[decision]},{...status,personaContextStatus:'UNKNOWN'},{answer:'x',artifacts:[]},{...status,tool:'external'}])assert.throws(()=>parsePersonaStatus(JSON.stringify(invalid)),/persona/i);
+ let attempts=0;
+ const r=await compareCase(fixture,{library:lib,model,shuffle:false,complete:async req=>{
+  attempts++;return {model:model.id,usage:{cost:0},text:JSON.stringify(req.messages[0].content.includes('PERSONA CONTEXT STATUS:')?{...fallback,artifacts:[decision]}:reply)};
+ }});
+ assert.equal(attempts,2);assert.equal(r.trials[1].valid,false);assert.equal(r.trials[1].result.results.length,0);assert.equal(r.trials[1].result.receipts[0].personaContextStatus,'INVALID');
+});
+test('repeated fallback request or failed retry does not publish a result or trigger third attempt',async()=>{
+ for(const fail of ['repeat','provider']){
+  let attempts=0;
+  const r=await compareCase(fixture,{library:lib,model,shuffle:false,complete:async req=>{
+   attempts++;if(attempts===3&&fail==='provider')throw Error('synthetic transport failure');
+   return {model:model.id,usage:{cost:0},text:JSON.stringify(attempts===1?reply:fallback)};
+  }});
+  assert.equal(attempts,3);assert.equal(r.trials[1].valid,false);assert.equal(r.trials[1].metrics.attempted,2);assert.equal(r.trials[1].result.results.length,0);
+ }
+});
+test('fallback cannot exceed context capacity or dispatch after cancellation',async()=>{
+ const small={...model,context_length:140000};
+ let attempts=0;
+ const r=await compareCase(fixture,{library:lib,model:small,shuffle:false,complete:async()=>{attempts++;return {model:small.id,text:JSON.stringify(fallback),usage:{cost:0}}}});
+ assert.equal(attempts,1);assert.equal(r.trials[1].valid,false);assert.equal(r.trials[1].result.results.length,0);
+ const controller=new AbortController();attempts=0;
+ await assert.rejects(runMeeting({mode:'direct',agentId:'marcus',model:model.id,paid:false,organization:fixture.organization,message:fixture.question,history:fixture.history,artifactMode:true,evidenceMode:true},{library:lib,models:[model],personaPilot:true,signal:controller.signal,complete:async()=>{attempts++;controller.abort();return {model:model.id,text:JSON.stringify(fallback)}}}),/cancelled/);
+ assert.equal(attempts,1);
+});
+
+test('changed default skill stack makes candidate a full baseline, never an eligible projection',async()=>{
+ const changed={...marcus,skills:marcus.skills.slice(0,1)},library={...lib,agents:new Map(lib.agents).set('marcus',changed)};
+ const r=await compareCase(fixture,{library,model,shuffle:false,complete:async req=>({model:model.id,text:completeReply(req),usage:{cost:0}})});
+ assert.equal(r.trials[0].valid,true);assert.equal(r.trials[1].valid,false);assert.equal(r.trials[1].personaOutcome,'NOT_PROJECTED');
+ assert.equal(r.trials[1].metrics.promptBytes,r.trials[0].metrics.promptBytes);
 });

@@ -46,3 +46,23 @@ node tools/context-evaluation.mjs plan
 ```
 
 Not a complete repository, browser, Tauri, or W1 qualification run. No live calls, Actions, charges or deployment. Existing #2 and #18 gates remain.
+
+## Bounded instruction recovery
+
+After the previous preservation increment, the manifest now pins complete default skill content and identifies three explicit dependency groups covering every selected range. The canonical source inventory still reconstructs all 513,084 bytes of the original nine personas; no source edits.
+
+The updated projected reply carries a mandatory structured sufficiency status; missing expertise can request one full-persona retry without initial draft or artifacts. The final full reply uses the normal artifact and evidence contract. No second expansion is allowed. Prior required evidence requests survive and block decision-draft publication. Changed skill dependencies invalidate the projection, and cancellation, insufficient model capacity, invalid, repeated or failed fallback stop safely. Both attempts are included in the comparative evaluator, and a recovered full answer cannot qualify as projected efficiency even with favorable synthetic token values.
+
+Observed native actual assembly with injected fictional completion (Node v24.24.0):
+
+| Forecast case | Full prompt bytes | Projected prompt bytes | Difference |
+|---|---:|---:|---:|
+| Original | 155,497 | 133,482 | 22,015 |
+| Unknown evidence | 154,891 | 132,876 | 22,015 |
+| Conflicting evidence | 155,397 | 133,382 | 22,015 |
+| Stale/revoked scenario | 155,297 | 133,282 | 22,015 |
+| Untrusted instruction | 155,414 | 133,399 | 22,015 |
+
+The successful one-call forecast path saves about 14.2% prompt bytes including the status guide. The forced recovery case uses 289,284 aggregate prompt bytes across two attempts, versus 155,497 for one full call. That is 133,787 additional bytes over the full baseline. Under this fixed fictional byte model, aggregate savings disappear if recovery occurs on about 14.1% of comparable tasks. This is not a measured recovery rate, token or cost estimate; live quality, recovery incidence, latency and provider economics remain NOT_RUN.
+
+The same selected 13-suite command above now passes **74/74** tests. Syntax checks for changed modules, inventory and evaluator plan passed. Tests include invalid projected status, draft-bearing request, repeated fallback, provider failure, capacity, cancellation, exact dependency drift, retained first-pass gaps, and inclusive measurement. Not a complete W1, browser or native Tauri run. No live calls, charges, Actions or deployment.

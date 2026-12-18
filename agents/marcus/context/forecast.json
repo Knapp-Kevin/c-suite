@@ -65,5 +65,49 @@
       "endLine": 467,
       "sha256": "5546d62f032bfec56494dd8385128e04cfba7695feaa0315e9d1377868006789"
     }
+  ],
+  "dependencies": [
+    {
+      "id": "protected-executive-controls",
+      "sections": [
+        "identity-control-index",
+        "council-control-outputs-lineage-license",
+        "functional-ownership"
+      ],
+      "why": "Always retain identity, authority, privacy, evidence, failure and instruction completeness controls."
+    },
+    {
+      "id": "forecast-readiness",
+      "sections": [
+        "forecast-method",
+        "revenue-foundations",
+        "cohorts-pipeline-ethics",
+        "revenue-leadership-intake",
+        "weekly-review",
+        "forecast-renewal-playbooks"
+      ],
+      "why": "Preserve complete included forecast procedure, linked commercial definitions, intake and playbooks."
+    },
+    {
+      "id": "commercial-assurance",
+      "sections": [
+        "opportunity-claim-decision-procedures"
+      ],
+      "why": "Preserve entire included B/C/D procedures for qualification, conflicting claims and decision stewardship."
+    }
+  ],
+  "requiredSkills": [
+    {
+      "id": "meddpicc-opportunity-assurance",
+      "version": "0.2.0",
+      "sourceTree": "65a809cb3ddb41de70672c7528be56c94d5a803f",
+      "sha256": "9b070cf5de6116ac3de29e62e07d56baceff90bd5e8176ce59f8cddd051a5fab"
+    },
+    {
+      "id": "sandler-conversation-strategist",
+      "version": "0.2.0",
+      "sourceTree": "0de2fdc88f7f703bd53c2687ea82d33e5892dd79",
+      "sha256": "3017afd08d883f43198ee120990a7ef279a061a438ab52a0bb9744350c134a7f"
+    }
   ]
 }

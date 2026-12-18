@@ -55,9 +55,13 @@ export async function compareCase(c,{library,model,complete,run=runMeeting,clock
    };
    try{result=await run(input,{library,models:[model],complete:wrapped,allowPaid:false,knowledge,broker,personaPilot:mode==='icm'})}catch{error='Runtime rejected trial'}
    const id=randomUUID(),metrics=summarizeCalls(calls),elapsedMs=Math.max(0,clock()-started);
-   const projected=mode!=='icm'||!!result?.receipts?.some(r=>r.context?.persona?.id==='marcus-forecast-v1');
+   const first=result?.receipts?.[0],last=result?.receipts?.[1];
+   const personaOutcome=mode!=='icm'?null:first?.context?.persona?.id!=='marcus-forecast-v1'?'NOT_PROJECTED':
+    first.personaContextStatus==='SUFFICIENT'&&result.receipts.length===1&&calls.length===1?'PROJECTED_RESPONSE':
+    first.personaContextStatus==='NEED_FULL_PERSONA'&&result.receipts.length===2&&calls.length===2&&last?.personaRecovery==='FULL_PERSONA_RETRY'&&!last.context?.persona?'FULL_RETRY':'FAILED';
+   const projected=mode!=='icm'||['PROJECTED_RESPONSE','FULL_RETRY'].includes(personaOutcome);
    const valid=projected&&!!result&&!error&&!result.errors.length&&result.results.length>0&&result.calls===calls.length&&calls.length>0&&calls.every(x=>x.status==='returned'&&x.actualModel===model.id&&x.cost===0);
-   trials.push({id,caseId:c.id,rep,mode,valid,metrics,elapsedMs,calls,result,error});
+   trials.push({id,caseId:c.id,rep,mode,valid,metrics,elapsedMs,calls,result,error,...(mode==='icm'?{personaOutcome}:{})});
    mapping.push({id,caseId:c.id,rep,mode});
    blind.push({id,caseId:c.id,question:c.question,organization:c.organization,history:c.history,sourceInventory:c.records,rubric:c.rubric,responses:result?.results.map(x=>reviewResponse(x,knowledgeRefs(knowledge.records)))??[],failure:!valid});
   }
@@ -87,7 +91,7 @@ export function assessComparison(run,reviews){
   const qualityPreserved=comparable&&CRITERIA.every(k=>c.criteria[k].score>=a.criteria[k].score);
   const tokens=x=>x.metrics.inputTokens===null||x.metrics.outputTokens===null?null:x.metrics.inputTokens+x.metrics.outputTokens;
   const bt=tokens(b),ct=tokens(t);
-  comparisons.push({rep:t.rep,mode:t.mode,comparable,qualityPreserved,baselineAdequate,candidateAdequate,baselineTokens:bt,candidateTokens:ct,tokenDelta:bt===null||ct===null?null:ct-bt,eligibleForFurtherReview:qualityPreserved&&baselineAdequate&&candidateAdequate&&bt!==null&&ct!==null&&ct<bt});
+  comparisons.push({rep:t.rep,mode:t.mode,comparable,qualityPreserved,baselineAdequate,candidateAdequate,baselineTokens:bt,candidateTokens:ct,tokenDelta:bt===null||ct===null?null:ct-bt,...(t.mode==='icm'?{personaOutcome:t.personaOutcome??'UNKNOWN',projectionSufficient:t.personaOutcome==='PROJECTED_RESPONSE'}:{}),promptByteDelta:Number.isSafeInteger(b.metrics.promptBytes)&&Number.isSafeInteger(t.metrics.promptBytes)?t.metrics.promptBytes-b.metrics.promptBytes:null,eligibleForFurtherReview:(t.mode!=='icm'||t.personaOutcome==='PROJECTED_RESPONSE')&&qualityPreserved&&baselineAdequate&&candidateAdequate&&bt!==null&&ct!==null&&ct<bt});
  }
  return {schemaVersion:1,caseId:run.caseId,caseDigest:run.caseDigest,comparisons,disposition:'REVIEW_REQUIRED',note:'Paired case evidence only; not statistical equivalence, independent reviewer authentication or release approval.'};
 }
