@@ -67,11 +67,20 @@ test('ADR-012 portable GLB boardroom manifest, binary headers, portrait UVs, sta
 
   const gltf=parseGlbCheck(bytes);
   const id=seat.officerId;
-  for(const prefix of ['SeatRoot_','ExecutiveChair_','Torso_','Head_','Hair_','Nameplate_','SpeakerBeacon_']){
+  for(const prefix of ['SeatRoot_','ExecutiveChair_','Bust_','Nameplate_','SpeakerBeacon_']){
    assert.ok(gltf.nodes.some(n=>n.name===prefix+id),'Missing executive node: '+prefix+id);
   }
-  const headMesh=gltf.meshes.find(m=>m.name==='HeadMesh_'+id);
-  assert.ok(headMesh,'Missing HeadMesh_'+id);
-  assert.ok(Number.isInteger(headMesh.primitives[0]?.attributes?.TEXCOORD_0),'HeadMesh_'+id+' must expose TEXCOORD_0');
+  const bustMesh=gltf.meshes.find(m=>m.name==='BustMesh_'+id);
+  assert.ok(bustMesh,'Missing BustMesh_'+id);
+  const prim=bustMesh.primitives[0];
+  assert.ok(Number.isInteger(prim?.attributes?.TEXCOORD_0),'BustMesh_'+id+' must expose TEXCOORD_0');
+  const tex=gltf.materials[prim.material]?.pbrMetallicRoughness?.baseColorTexture;
+  assert.ok(tex,'BustMesh_'+id+' must use an embedded base colour texture');
+  const image=gltf.images[gltf.textures[tex.index].source];
+  assert.match(image.mimeType,/^image\/(jpeg|png)$/);
+  assert.ok(Number.isInteger(image.bufferView),'bust texture must be embedded in the GLB');
+  const source=await readFile(new URL('../'+seat.bustSource.path,import.meta.url));
+  assert.equal(sha256(source),seat.bustSource.sha256);
+  assert.equal(seat.bustSource.generator,'microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait');
  }
 });

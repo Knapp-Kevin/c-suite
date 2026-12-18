@@ -40,7 +40,16 @@ void main(){
  vec3 V=normalize(uCamPos-vWorldPos);
  vec3 albedo=uBaseColor.rgb;
  float hlMask=1.0;
- if(uUseFaceTex>1.5){
+ float specScale=1.0;
+ float fill=0.10;
+ float key=1.0;
+ if(uUseFaceTex>2.5){
+  albedo=texture(uFaceTex,vUv).rgb*1.12;
+  key=0.62;
+  hlMask=0.45;
+  specScale=0.18;
+  fill=0.34;
+ }else if(uUseFaceTex>1.5){
   vec3 scr=texture(uFaceTex,vec2(vUv.x,1.0-vUv.y)).rgb;
   outColor=vec4(scr,1.0);
   return;
@@ -58,9 +67,10 @@ void main(){
  float d3=max(dot(N,L3),0.0);
  vec3 H1=normalize(L1+V);
  float specPow=mix(64.0,8.0,clamp(uRoughness,0.05,1.0));
- float spec=pow(max(dot(N,H1),0.0),specPow)*mix(0.22,0.85,uMetallic)*(1.0-uRoughness*0.6);
+ float spec=pow(max(dot(N,H1),0.0),specPow)*mix(0.22,0.85,uMetallic)*(1.0-uRoughness*0.6)*specScale;
+ float sky=0.5+0.5*N.y;
  float fresnel=pow(1.0-max(dot(N,V),0.0),3.0);
- vec3 lit=albedo*(vec3(0.24,0.25,0.28)+d1*vec3(0.84,0.80,0.75)+d2*vec3(0.28,0.34,0.42)+d3*vec3(0.18,0.22,0.30));
+ vec3 lit=albedo*(mix(vec3(0.16,0.15,0.15),vec3(0.30,0.32,0.36),sky)+fill*max(dot(N,V),0.0)*vec3(1.0,0.96,0.90)+key*d1*vec3(0.84,0.80,0.75)+d2*vec3(0.28,0.34,0.42)+d3*vec3(0.18,0.22,0.30));
  lit+=spec*mix(vec3(1.0,0.97,0.92),albedo,uMetallic);
  lit+=uEmissive+uHighlight*(0.12+0.88*fresnel)*hlMask;
  outColor=vec4(pow(clamp(lit,0.0,1.0),vec3(0.94)),uBaseColor.a);
@@ -132,6 +142,13 @@ function parseGlb(buffer){
   for(const prim of mesh.primitives){
    const mat=gltf.materials[prim.material]??{};
    const pbr=mat.pbrMetallicRoughness??{};
+   let image=null;
+   const texInfo=pbr.baseColorTexture;
+   if(texInfo!==undefined){
+    const img=gltf.images?.[gltf.textures?.[texInfo.index]?.source];
+    const bv=img&&gltf.bufferViews[img.bufferView];
+    if(bv&&/^image\/(png|jpeg)$/.test(img.mimeType??''))image={bytes:new Uint8Array(buffer,binOff+8+(bv.byteOffset??0),bv.byteLength),mimeType:img.mimeType};
+   }
    parts.push({
     nodeName:node.name??'',
     meshName:mesh.name??'',
@@ -142,7 +159,8 @@ function parseGlb(buffer){
     baseColor:pbr.baseColorFactor??[0.7,0.7,0.7,1],
     metallic:pbr.metallicFactor??0.05,
     roughness:pbr.roughnessFactor??0.65,
-    emissive:mat.emissiveFactor??[0,0,0]
+    emissive:mat.emissiveFactor??[0,0,0],
+    image
    });
   }
  }
@@ -236,6 +254,20 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
   });
  }
 
+ async function textureFromBytes(image){
+  const bitmap=await createImageBitmap(new Blob([image.bytes],{type:image.mimeType}),{imageOrientation:'none'});
+  const tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  bitmap.close?.();
+  return tex;
+ }
+
  const manifest=await fetch('/presentation/models/manifest.json').then(r=>{if(!r.ok)throw Error('Missing 3D manifest');return r.json()});
  const envGlb=await fetch('/'+manifest.environment.path).then(r=>{if(!r.ok)throw Error('Missing environment GLB');return r.arrayBuffer()});
  const envParts=parseGlb(envGlb).parts.map(uploadPart);
@@ -250,7 +282,7 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
    ...seat,
    faceTex,
    modelMat:mat4TranslateRotateY(seat.seatTransform.position,seat.seatTransform.rotationY),
-   parts:parsed.parts.map(uploadPart)
+   parts:await Promise.all(parsed.parts.map(async part=>{const up=uploadPart(part);if(part.image)up.tex=await textureFromBytes(part.image);return up}))
   };
  }));
  const loadedAssets=1+seatModels.length;
@@ -316,7 +348,7 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
     const ry=seat.seatTransform.rotationY;
     const fx=Math.sin(ry),fz=Math.cos(ry);
     if(cameraMode==='closeup'){
-     return {eye:[px+fx*0.62,py+1.26,pz+fz*0.62],target:[px,py+1.16,pz],fov:Math.PI/4.6};
+     return {eye:[px+fx*0.95,py+1.24,pz+fz*0.95],target:[px,py+1.13,pz],fov:Math.PI/4.6};
     }
     return {eye:[px+fx*1.75+0.25,py+1.65,pz+fz*1.75+0.25],target:[px,py+1.02,pz],fov:Math.PI/3.5};
    }
@@ -375,7 +407,12 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
     gl.uniform1f(loc.uRoughness,part.roughness);
     gl.uniform3fv(loc.uEmissive,isBeacon&&isSpk?[0.10,0.85,0.75]:isBeacon&&isSel?[0.85,0.62,0.20]:part.emissive);
     gl.uniform3fv(loc.uHighlight,isSpk?[0.10,0.70,0.64]:isSel?[0.72,0.52,0.18]:[0,0,0]);
-    if(isHead&&seat.faceTex){
+    if(part.tex){
+     gl.activeTexture(gl.TEXTURE0);
+     gl.bindTexture(gl.TEXTURE_2D,part.tex);
+     gl.uniform1i(loc.uFaceTex,0);
+     gl.uniform1f(loc.uUseFaceTex,3.0);
+    }else if(isHead&&seat.faceTex){
      gl.activeTexture(gl.TEXTURE0);
      gl.bindTexture(gl.TEXTURE_2D,seat.faceTex);
      gl.uniform1i(loc.uFaceTex,0);
@@ -515,6 +552,7 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
     for(const seat of seatModels){
      if(seat.faceTex)gl.deleteTexture(seat.faceTex);
      for(const part of seat.parts){
+      if(part.tex)gl.deleteTexture(part.tex);
       gl.deleteVertexArray(part.vao);
       gl.deleteBuffer(part.posBuf);
       gl.deleteBuffer(part.normBuf);

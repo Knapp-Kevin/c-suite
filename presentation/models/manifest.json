@@ -4,7 +4,7 @@
   "authority": "none",
   "coordinateSystem": "glTF-2.0-right-handed-Y-up-meters",
   "generator": "tools/build-boardroom-assets.py",
-  "rights": "original-procedural-local-authored-with-canonical-portrait-uv",
+  "rights": "original-procedural-local-authored; busts generated locally from the canonical portraits with TRELLIS (MIT)",
   "environment": {
     "path": "presentation/models/boardroom-environment.glb",
     "bytes": 40084,
@@ -37,19 +37,16 @@
         0.215,
         0.235
       ],
-      "bytes": 92400,
-      "sha256": "cbf380ac7552067692a2c54893b361e95f952ab729311b918fad627a975deb81",
-      "gitBlobSha1": "4942da59c7adeab67208dc1cb1a43dad07f81247",
-      "triangles": 2452,
-      "materials": 7,
+      "bytes": 319008,
+      "sha256": "46558872b08d8c8e720ace9632150b5405146aa13d80327560f161bc05c883c0",
+      "gitBlobSha1": "d693faa8ccda3d833cd24893c453ad337c1f767c",
+      "triangles": 5320,
+      "materials": 5,
       "nodes": [
         "SeatRoot_alex",
         "ExecutiveChair_alex",
-        "Torso_alex",
-        "Shirt_alex",
-        "Neck_alex",
-        "Head_alex",
-        "Hair_alex",
+        "LowerTorso_alex",
+        "Bust_alex",
         "Nameplate_alex",
         "SpeakerBeacon_alex"
       ],
@@ -66,7 +63,12 @@
         ],
         "rotationY": 0.0
       },
-      "fallback": "text-and-original-portrait"
+      "fallback": "text-and-original-portrait",
+      "bustSource": {
+        "path": "presentation/sources/busts/alex.glb",
+        "sha256": "5f19f1d6cf7fa4a0639d6f5a027c4f53464bde2a8119931a23dc7deffca3243f",
+        "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
+      }
     },
     {
       "officerId": "marcus",
@@ -80,19 +82,16 @@
         0.21,
         0.235
       ],
-      "bytes": 82600,
-      "sha256": "c3ad2ca6faf14f29f320f3a55d3a9a8f505ef5d1720751609133ec6b07473ec9",
-      "gitBlobSha1": "2d79ecc8334653a4d58e8c39621f408d751e0afe",
-      "triangles": 2132,
-      "materials": 7,
+      "bytes": 302904,
+      "sha256": "738ddfdb5fbd03c097ca3dffcbd88a6bee824a7b02f5e426661b65c468ca5535",
+      "gitBlobSha1": "e26ae35facf5bb41e7f541dcf4d8edf81496bd98",
+      "triangles": 5320,
+      "materials": 5,
       "nodes": [
         "SeatRoot_marcus",
         "ExecutiveChair_marcus",
-        "Torso_marcus",
-        "Shirt_marcus",
-        "Neck_marcus",
-        "Head_marcus",
-        "Hair_marcus",
+        "LowerTorso_marcus",
+        "Bust_marcus",
         "Nameplate_marcus",
         "SpeakerBeacon_marcus"
       ],
@@ -109,7 +108,12 @@
         ],
         "rotationY": 0.9436
       },
-      "fallback": "text-and-original-portrait"
+      "fallback": "text-and-original-portrait",
+      "bustSource": {
+        "path": "presentation/sources/busts/marcus.glb",
+        "sha256": "7554fcbe7d2031ab611ea612bdb6d0a9e72de90b657983f6f7f1d416110eba4f",
+        "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
+      }
     },
     {
       "officerId": "priya",
@@ -123,19 +127,16 @@
         0.205,
         0.23
       ],
-      "bytes": 114820,
-      "sha256": "b3d7e65639141940db55ae962dc03ff8ed2337f4667a8bd9a4cfc5165fbb397f",
-      "gitBlobSha1": "d88d2f28e4d5d516650787839c8ee346ff7811d2",
-      "triangles": 3164,
-      "materials": 7,
+      "bytes": 339544,
+      "sha256": "88b19ee34352bda2ae929a636898b83b817d1a16a499f2ae2e932b0314194769",
+      "gitBlobSha1": "f0e8c20a18babeb3078bad6dd5a5490931c52a50",
+      "triangles": 5320,
+      "materials": 5,
       "nodes": [
         "SeatRoot_priya",
         "ExecutiveChair_priya",
-        "Torso_priya",
-        "Shirt_priya",
-        "Neck_priya",
-        "Head_priya",
-        "Hair_priya",
+        "LowerTorso_priya",
+        "Bust_priya",
         "Nameplate_priya",
         "SpeakerBeacon_priya"
       ],
@@ -152,7 +153,12 @@
         ],
         "rotationY": 1.4305
       },
-      "fallback": "text-and-original-portrait"
+      "fallback": "text-and-original-portrait",
+      "bustSource": {
+        "path": "presentation/sources/busts/priya.glb",
+        "sha256": "138b9d5f5edfd08717bfb5bcb884628fb34806f0f272fac77450669890f73aeb",
+        "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
+      }
     },
     {
       "officerId": "elena",
@@ -166,19 +172,16 @@
         0.205,
         0.23
       ],
-      "bytes": 114832,
-      "sha256": "cd80938d7625be7268986797e82fa2b5495100fa8e83eb637d6e88566fc3b8db",
-      "gitBlobSha1": "91f24edccf318bbd91236801add251c53f5b3d2e",
-      "triangles": 3164,
-      "materials": 7,
+      "bytes": 353992,
+      "sha256": "b175e52d3afa66aec614d2869af8f3b63d786dedb06f17a680f4878e221a8599",
+      "gitBlobSha1": "0bc3a2e50cd2392323f909c2c9e02151c24914bd",
+      "triangles": 5320,
+      "materials": 5,
       "nodes": [
         "SeatRoot_elena",
         "ExecutiveChair_elena",
-        "Torso_elena",
-        "Shirt_elena",
-        "Neck_elena",
-        "Head_elena",
-        "Hair_elena",
+        "LowerTorso_elena",
+        "Bust_elena",
         "Nameplate_elena",
         "SpeakerBeacon_elena"
       ],
@@ -195,7 +198,12 @@
         ],
         "rotationY": 1.8178
       },
-      "fallback": "text-and-original-portrait"
+      "fallback": "text-and-original-portrait",
+      "bustSource": {
+        "path": "presentation/sources/busts/elena.glb",
+        "sha256": "2aecbd0f297652799a192452a4185f22c5658fdd0a70e6e91d20b1a6900692eb",
+        "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
+      }
     },
     {
       "officerId": "nadia",
@@ -209,19 +217,16 @@
         0.21,
         0.235
       ],
-      "bytes": 114832,
-      "sha256": "c4106a6558d548179caac357894ee263faed8ca9ef186bd542d4bd0415f97dac",
-      "gitBlobSha1": "4380337345063426eb8a838eaa289034e12d20e0",
-      "triangles": 3164,
-      "materials": 7,
+      "bytes": 356476,
+      "sha256": "411768ebbc6670f0a4ff87a148e0e5869bb5be0284b0093c61ffbf66b25a5ee2",
+      "gitBlobSha1": "a3d156c1fc36724bdf119e589d79494f76138d98",
+      "triangles": 5320,
+      "materials": 5,
       "nodes": [
         "SeatRoot_nadia",
         "ExecutiveChair_nadia",
-        "Torso_nadia",
-        "Shirt_nadia",
-        "Neck_nadia",
-        "Head_nadia",
-        "Hair_nadia",
+        "LowerTorso_nadia",
+        "Bust_nadia",
         "Nameplate_nadia",
         "SpeakerBeacon_nadia"
       ],
@@ -238,7 +243,12 @@
         ],
         "rotationY": 2.3877
       },
-      "fallback": "text-and-original-portrait"
+      "fallback": "text-and-original-portrait",
+      "bustSource": {
+        "path": "presentation/sources/busts/nadia.glb",
+        "sha256": "64976213dded8b4583f8787036996c25a4c5d841b06bc80ef081e768a7414e5b",
+        "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
+      }
     },
     {
       "officerId": "adrian",
@@ -252,19 +262,16 @@
         0.215,
         0.24
       ],
-      "bytes": 100648,
-      "sha256": "782455fda7d043a28d080c8a1229f5ba64f2d39ec442621883d8273be02b88ba",
-      "gitBlobSha1": "94a7611f425120c82fdbd4cdd4d8fa8149fb11c2",
-      "triangles": 2560,
-      "materials": 7,
+      "bytes": 310440,
+      "sha256": "f65fd7a8217f052557563f2a123e5db7ef3d6d34ffe48296a814a23d86e6e7ce",
+      "gitBlobSha1": "ee666409a1446862b71895f821559683a9d2b5ca",
+      "triangles": 5320,
+      "materials": 5,
       "nodes": [
         "SeatRoot_adrian",
         "ExecutiveChair_adrian",
-        "Torso_adrian",
-        "Shirt_adrian",
-        "Neck_adrian",
-        "Head_adrian",
-        "Hair_adrian",
+        "LowerTorso_adrian",
+        "Bust_adrian",
         "Nameplate_adrian",
         "SpeakerBeacon_adrian"
       ],
@@ -281,7 +288,12 @@
         ],
         "rotationY": -0.9436
       },
-      "fallback": "text-and-original-portrait"
+      "fallback": "text-and-original-portrait",
+      "bustSource": {
+        "path": "presentation/sources/busts/adrian.glb",
+        "sha256": "cc807d493932b89da3dfe081e5e6a57e64fef639d9fd9fca17f0427ce16bd022",
+        "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
+      }
     },
     {
       "officerId": "morgan",
@@ -295,19 +307,16 @@
         0.21,
         0.235
       ],
-      "bytes": 98764,
-      "sha256": "36ff36dadd9bead9a44c93ffcb6c77d625aa1db62905c5c71337bf55ab1290ba",
-      "gitBlobSha1": "3b9fbd063e6712dd63ef482e842c2d12bb4bcdd0",
-      "triangles": 2644,
-      "materials": 7,
+      "bytes": 347992,
+      "sha256": "a25cbc6734ba4db818198f7ff838f0b4d169434aab05f40afb3d38cd41335d2d",
+      "gitBlobSha1": "166eb6a416dc7e8974eb89f312b7ce1981a5b21e",
+      "triangles": 5320,
+      "materials": 5,
       "nodes": [
         "SeatRoot_morgan",
         "ExecutiveChair_morgan",
-        "Torso_morgan",
-        "Shirt_morgan",
-        "Neck_morgan",
-        "Head_morgan",
-        "Hair_morgan",
+        "LowerTorso_morgan",
+        "Bust_morgan",
         "Nameplate_morgan",
         "SpeakerBeacon_morgan"
       ],
@@ -324,7 +333,12 @@
         ],
         "rotationY": -1.4305
       },
-      "fallback": "text-and-original-portrait"
+      "fallback": "text-and-original-portrait",
+      "bustSource": {
+        "path": "presentation/sources/busts/morgan.glb",
+        "sha256": "f2067232a096c5edff7c52ec07ee02f96f4f78ec51f6339350d16afb10cbfa45",
+        "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
+      }
     },
     {
       "officerId": "daniel",
@@ -338,19 +352,16 @@
         0.215,
         0.235
       ],
-      "bytes": 92432,
-      "sha256": "a4168ac0d1f30fc67b2a3b5902ffc886d4b2b1670a46072a7ea83d096b237ec8",
-      "gitBlobSha1": "95568b1517d26cb4e3e13d4ecc9027879834831e",
-      "triangles": 2452,
-      "materials": 7,
+      "bytes": 304524,
+      "sha256": "10e686c1b812429a1cb83bf2d4639293d5db15797549905a7b81fad89d5d8fd8",
+      "gitBlobSha1": "2983dc864b527a9b8d7520990ace3c77d7cfebb8",
+      "triangles": 5320,
+      "materials": 5,
       "nodes": [
         "SeatRoot_daniel",
         "ExecutiveChair_daniel",
-        "Torso_daniel",
-        "Shirt_daniel",
-        "Neck_daniel",
-        "Head_daniel",
-        "Hair_daniel",
+        "LowerTorso_daniel",
+        "Bust_daniel",
         "Nameplate_daniel",
         "SpeakerBeacon_daniel"
       ],
@@ -367,7 +378,12 @@
         ],
         "rotationY": -1.8178
       },
-      "fallback": "text-and-original-portrait"
+      "fallback": "text-and-original-portrait",
+      "bustSource": {
+        "path": "presentation/sources/busts/daniel.glb",
+        "sha256": "e3e035c89926315cbd3534de773acf4aa1c38f16f7f96b843856612509afa995",
+        "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
+      }
     },
     {
       "officerId": "samira",
@@ -381,19 +397,16 @@
         0.205,
         0.23
       ],
-      "bytes": 106200,
-      "sha256": "f42c126272334974d668cebec9354905f8c94a883b7e88c24308c4933de95cea",
-      "gitBlobSha1": "ee8eae95b7b41992986fe9797611a5ab9029821c",
-      "triangles": 2884,
-      "materials": 7,
+      "bytes": 363620,
+      "sha256": "914312d7836baf36cd00debe49caf966206d23bc007275085579daeaa1ca6cb6",
+      "gitBlobSha1": "01e055522c4ae2cf5ef8702979c2022c6049a59f",
+      "triangles": 5319,
+      "materials": 5,
       "nodes": [
         "SeatRoot_samira",
         "ExecutiveChair_samira",
-        "Torso_samira",
-        "Shirt_samira",
-        "Neck_samira",
-        "Head_samira",
-        "Hair_samira",
+        "LowerTorso_samira",
+        "Bust_samira",
         "Nameplate_samira",
         "SpeakerBeacon_samira"
       ],
@@ -410,7 +423,12 @@
         ],
         "rotationY": -2.3877
       },
-      "fallback": "text-and-original-portrait"
+      "fallback": "text-and-original-portrait",
+      "bustSource": {
+        "path": "presentation/sources/busts/samira.glb",
+        "sha256": "2fb481972d379913e680b1cf6eac6af8c57b2ec1f91729ff76559b3f32bba025",
+        "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
+      }
     }
   ]
 }

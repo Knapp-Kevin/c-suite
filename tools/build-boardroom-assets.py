@@ -277,6 +277,18 @@ def pack_glb(nodes_spec, materials_spec, meshes_spec):
             }
         )
 
+    images, textures = [], []
+    for mat in materials_spec:
+        if "image" in mat:
+            raw, mime = mat["image"]
+            while len(bin_buf) % 4 != 0:
+                bin_buf.append(0)
+            buffer_views.append({"buffer": 0, "byteOffset": len(bin_buf), "byteLength": len(raw)})
+            bin_buf.extend(raw)
+            images.append({"bufferView": len(buffer_views) - 1, "mimeType": mime})
+            textures.append({"sampler": 0, "source": len(images) - 1})
+            mat["_texture"] = len(textures) - 1
+
     while len(bin_buf) % 4 != 0:
         bin_buf.append(0)
 
@@ -292,6 +304,8 @@ def pack_glb(nodes_spec, materials_spec, meshes_spec):
         }
         if "emissive" in mat:
             m["emissiveFactor"] = mat["emissive"]
+        if "_texture" in mat:
+            m["pbrMetallicRoughness"]["baseColorTexture"] = {"index": mat.pop("_texture")}
         gltf_materials.append(m)
 
     gltf = {
@@ -308,6 +322,9 @@ def pack_glb(nodes_spec, materials_spec, meshes_spec):
         "bufferViews": buffer_views,
         "buffers": [{"byteLength": len(bin_buf)}],
     }
+    if images:
+        gltf.update(images=images, textures=textures,
+                    samplers=[{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}])
 
     json_bytes = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
     while len(json_bytes) % 4 != 0:
@@ -509,6 +526,9 @@ EXECUTIVE_PROFILES = {
 
 def build_executive_glb(officer_id: str):
     p = EXECUTIVE_PROFILES[officer_id]
+    bust = read_bust(officer_id)
+    if bust:
+        return build_bust_executive_glb(officer_id, p, bust)
     materials = [
         {"name": f"ChairLeather_{officer_id}", "baseColor": [0.10, 0.11, 0.13, 1.0], "metallic": 0.10, "roughness": 0.52},
         {"name": f"ChairFrame_{officer_id}", "baseColor": [0.22, 0.23, 0.26, 1.0], "metallic": 0.78, "roughness": 0.32},
@@ -626,6 +646,101 @@ def build_executive_glb(officer_id: str):
     return pack_glb(nodes, materials, meshes)
 
 
+BUST_DIR = ROOT / "presentation" / "sources" / "busts"
+BUST_TOP_Y = 1.36      # top of the head, seat space (metres)
+BUST_HEIGHT = 0.60     # generated bust spans head top to mid-chest
+
+
+def read_bust(officer_id: str):
+    """Load a portrait-generated bust (Blender glTF export) and its sidecar, if present."""
+    path = BUST_DIR / f"{officer_id}.glb"
+    if not path.exists():
+        return None
+    data = path.read_bytes()
+    json_len = struct.unpack_from("<I", data, 12)[0]
+    gltf = json.loads(data[20:20 + json_len])
+    bin_off = 20 + json_len + 8
+    def accessor(i):
+        acc = gltf["accessors"][i]
+        bv = gltf["bufferViews"][acc["bufferView"]]
+        start = bin_off + bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+        n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[acc["type"]] * acc["count"]
+        fmt = {5126: "f", 5125: "I", 5123: "H"}[acc["componentType"]]
+        return list(struct.unpack_from(f"<{n}{fmt}", data, start))
+    prim = gltf["meshes"][0]["primitives"][0]
+    mat = gltf["materials"][prim["material"]]
+    img = gltf["images"][gltf["textures"][mat["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["source"]]
+    ibv = gltf["bufferViews"][img["bufferView"]]
+    image = data[bin_off + ibv.get("byteOffset", 0): bin_off + ibv.get("byteOffset", 0) + ibv["byteLength"]]
+    meta = json.loads((BUST_DIR / f"{officer_id}.json").read_text(encoding="utf-8"))
+    pos = accessor(prim["attributes"]["POSITION"])
+    ys = pos[1::3]
+    top, bottom = max(ys), min(ys)
+    scale = BUST_HEIGHT / (top - bottom)
+    b = MeshBuilder()
+    for i in range(0, len(pos), 3):
+        b.positions.extend((pos[i] * scale, BUST_TOP_Y + (pos[i + 1] - top) * scale, pos[i + 2] * scale + 0.02))
+    b.normals.extend(accessor(prim["attributes"]["NORMAL"]))
+    b.uvs.extend(accessor(prim["attributes"]["TEXCOORD_0"]))
+    b.indices.extend(accessor(prim["indices"]))
+    return {"builder": b, "image": (image, img["mimeType"]), "meta": meta, "scale": scale,
+            "bottomY": BUST_TOP_Y - BUST_HEIGHT}
+
+
+def build_chair(p, officer_id):
+    chair = MeshBuilder()
+    chair.add_box(0.0, 0.45, -0.02, 0.52, 0.07, 0.48)
+    chair.add_box(0.0, 0.84, -0.23, 0.48, 0.74, 0.08)
+    chair.add_box(-0.26, 0.62, 0.02, 0.05, 0.04, 0.36)
+    chair.add_box(0.26, 0.62, 0.02, 0.05, 0.04, 0.36)
+    chair.add_cylinder(0.0, 0.22, -0.02, 0.04, 0.40, segments=12)
+    chair.add_cylinder(0.0, 0.03, -0.02, 0.26, 0.04, segments=16)
+    return chair
+
+
+def build_bust_executive_glb(officer_id, p, bust):
+    """Seat with a portrait-generated bust, a matching lower torso, chair, nameplate and beacon."""
+    meta = bust["meta"]
+    suit = list(meta["bottomColor"][:3]) + [1.0]
+    materials = [
+        {"name": f"ChairLeather_{officer_id}", "baseColor": [0.10, 0.11, 0.13, 1.0], "metallic": 0.10, "roughness": 0.52},
+        {"name": f"ChairFrame_{officer_id}", "baseColor": [0.22, 0.23, 0.26, 1.0], "metallic": 0.78, "roughness": 0.32},
+        {"name": f"Suit_{officer_id}", "baseColor": suit, "metallic": 0.03, "roughness": 0.78},
+        {"name": f"Accent_{officer_id}", "baseColor": p["accent"], "metallic": 0.35, "roughness": 0.35, "emissive": [c * 0.18 for c in p["accent"][:3]]},
+        {"name": f"Portrait_{officer_id}", "baseColor": [1.0, 1.0, 1.0, 1.0], "metallic": 0.0, "roughness": 0.62, "image": bust["image"]},
+    ]
+    chair = build_chair(p, officer_id)
+    sc = bust["scale"]
+    w = max(0.30, min(0.50, meta["bottomWidth"] * sc * 0.92))
+    d = max(0.18, min(0.30, meta["bottomDepth"] * sc * 0.85))
+    top = bust["bottomY"] + 0.06
+    lower = MeshBuilder()
+    lower.add_sphere(0.0, (0.50 + top) / 2, 0.0, w / 2, (top - 0.50) / 2 + 0.05, d / 2, lat=14, lon=20)
+    # thighs resting on the seat, mostly hidden by the table
+    lower.add_box(-0.10, 0.53, 0.16, 0.15, 0.13, 0.40)
+    lower.add_box(0.10, 0.53, 0.16, 0.15, 0.13, 0.40)
+    nameplate = MeshBuilder()
+    nameplate.add_box(0.0, 0.805, 0.44, 0.28, 0.05, 0.06)
+    beacon = MeshBuilder()
+    beacon.add_cylinder(0.0, 0.788, 0.54, 0.055, 0.018, segments=16)
+    meshes = [
+        {"name": f"ExecutiveChairMesh_{officer_id}", "builder": chair, "material": 0},
+        {"name": f"LowerTorsoMesh_{officer_id}", "builder": lower, "material": 2},
+        {"name": f"BustMesh_{officer_id}", "builder": bust["builder"], "material": 4},
+        {"name": f"NameplateMesh_{officer_id}", "builder": nameplate, "material": 1},
+        {"name": f"SpeakerBeaconMesh_{officer_id}", "builder": beacon, "material": 3},
+    ]
+    nodes = [
+        {"name": f"SeatRoot_{officer_id}", "children": [1, 2, 3, 4, 5]},
+        {"name": f"ExecutiveChair_{officer_id}", "mesh": 0},
+        {"name": f"LowerTorso_{officer_id}", "mesh": 1},
+        {"name": f"Bust_{officer_id}", "mesh": 2},
+        {"name": f"Nameplate_{officer_id}", "mesh": 3},
+        {"name": f"SpeakerBeacon_{officer_id}", "mesh": 4},
+    ]
+    return pack_glb(nodes, materials, meshes)
+
+
 SEAT_ANGLES_DEG = {
     "alex": -90.0,
     "marcus": -128.0,
@@ -680,6 +795,11 @@ def main():
                 "accentColor": EXECUTIVE_PROFILES[oid]["accent"][:3],
                 "seatTransform": compute_seat_transform(oid),
                 "fallback": "text-and-original-portrait",
+                "bustSource": {
+                    "path": f"presentation/sources/busts/{oid}.glb",
+                    "sha256": hashlib.sha256((BUST_DIR / f"{oid}.glb").read_bytes()).hexdigest(),
+                    "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait",
+                },
             }
         )
 
@@ -689,7 +809,7 @@ def main():
         "authority": "none",
         "coordinateSystem": "glTF-2.0-right-handed-Y-up-meters",
         "generator": "tools/build-boardroom-assets.py",
-        "rights": "original-procedural-local-authored-with-canonical-portrait-uv",
+        "rights": "original-procedural-local-authored; busts generated locally from the canonical portraits with TRELLIS (MIT)",
         "environment": {
             "path": "presentation/models/boardroom-environment.glb",
             "bytes": len(env_bytes),
