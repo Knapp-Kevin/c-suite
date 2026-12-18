@@ -311,3 +311,7 @@ Inspected `UOR-Foundation/prism@22e0bf98`, `UOR-Foundation/prismpm@2df74e26`, an
 
 
 
+
+## Selective persona context pilot (ADR-018, 2026-12-18)
+
+Owner-approved additive ICM evaluation against main `c03a58ea361474844195ca57f8cb5dd830e856b9`; upstream ICM Architect 25/25 exact Git blobs pinned, canonical personas and skills unchanged. Actual synthetic native paired assembly: full 155,497 B, candidate 132,785 B (-14.6%), one call each; source drift invalidates projected trial, public flag ignored. Selected native 61/61 PASS (Node 24.24.0), live quality/tokens NOT_RUN, full W1/browser/native desktop not rerun. [ADR-018](../adr/adr-018.md), [context protocol](context-evaluation.md); #2 and #18 remain open. Verified 7 open issues (#1, #2, #13, #14, #15, #17, #18), 0 PRs; ceiling 7. No changes to Antigravity rendering/desktop/Prism lanes.

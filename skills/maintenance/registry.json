@@ -114,6 +114,120 @@
         }
       ],
       "qualification": "Exact package import; boardroom README profile acceptance pending"
+    },
+    {
+      "id": "icm-architect",
+      "version": "0.1.0",
+      "path": "skills/maintenance/icm-architect/0.1.0",
+      "sourceRepository": "RinDig/icm-architect",
+      "sourceCommit": "8bc2f5610d3843b3ffa31a142effe6b6337fef3c",
+      "sourceTree": "9df726792528e04e59bbc92a1b63af563ad2ca81",
+      "sourceRef": "https://github.com/RinDig/icm-architect/tree/8bc2f5610d3843b3ffa31a142effe6b6337fef3c",
+      "license": "MIT",
+      "purpose": "Maintenance-only methodology; never an executive runtime skill or automatic script executor",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "11070c9a9e28eb3d92e7ba940b563e6a2e63658c"
+        },
+        {
+          "path": "README.md",
+          "gitBlobSha1": "4363d15909d7bfb8769f596f96621808fb176021"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha1": "32b876a5fa8da689bc86582ec1dbf022008f34c0"
+        },
+        {
+          "path": "assets/templates/CONTEXT.md",
+          "gitBlobSha1": "320a4847b14e55eb98e8f98d056a155132a8a587"
+        },
+        {
+          "path": "assets/templates/bundle-schema.md",
+          "gitBlobSha1": "74aae6436c7f7e8b70c21ccaff466a5138dcece5"
+        },
+        {
+          "path": "assets/templates/claim.md",
+          "gitBlobSha1": "ebfbfd000546b5f992eb022055833e93bc684c82"
+        },
+        {
+          "path": "assets/templates/concept.md",
+          "gitBlobSha1": "0acdc69a98328877b301ddefad6299c4aee1f178"
+        },
+        {
+          "path": "assets/templates/context-map-node.md",
+          "gitBlobSha1": "61d15b68301ed28bf6e14d69ad5af6d81320fbc4"
+        },
+        {
+          "path": "assets/templates/context-map-schema.md",
+          "gitBlobSha1": "914b951e2b904626938dd9e977191d2d23628b53"
+        },
+        {
+          "path": "assets/templates/entry.md",
+          "gitBlobSha1": "df87ca774d54944f3e178a5fdc3e1b0728c9bc57"
+        },
+        {
+          "path": "assets/templates/keep-out.txt",
+          "gitBlobSha1": "03ba0ecf79a1ca96dbe19064031a23dc32972707"
+        },
+        {
+          "path": "assets/templates/object.md",
+          "gitBlobSha1": "997ab5b45f869080f28586cc5e2481745bf416d2"
+        },
+        {
+          "path": "assets/templates/plan.md",
+          "gitBlobSha1": "27e28452f7860f53adb1c4007d561718e057abc6"
+        },
+        {
+          "path": "assets/templates/process.md",
+          "gitBlobSha1": "c17f61e15dfd88ee2f9f43162a52db61475342e6"
+        },
+        {
+          "path": "assets/templates/questionnaire.md",
+          "gitBlobSha1": "985a9cd62e7d2fdb9f8d6f5ac2c072ca657db76c"
+        },
+        {
+          "path": "assets/templates/source.md",
+          "gitBlobSha1": "e9dad0e99bf338a7b50a532ca715f7f9b4bf3e64"
+        },
+        {
+          "path": "assets/templates/stage-CONTEXT.md",
+          "gitBlobSha1": "bfab483151592644894dd4544ad675ea30312361"
+        },
+        {
+          "path": "references/bundle-from-sources.md",
+          "gitBlobSha1": "13e24df7e55c380f45a9adcf511df966522853c9"
+        },
+        {
+          "path": "references/core.md",
+          "gitBlobSha1": "36a3c9a146acc794a6eb16c0757a966fe84e7e26"
+        },
+        {
+          "path": "references/forms.md",
+          "gitBlobSha1": "aea873106d237e3bc3a722de0fed4490f216bb3b"
+        },
+        {
+          "path": "references/system-map.md",
+          "gitBlobSha1": "32d08aa28bc936be1ca490eccc416855a3a1333a"
+        },
+        {
+          "path": "scripts/index.py",
+          "gitBlobSha1": "ac77eb9ef3285f2ece1d030bf77aa9e6e1db328c"
+        },
+        {
+          "path": "scripts/links.py",
+          "gitBlobSha1": "2f363aedbdcd652349ce9b83045e0f8521262c7c"
+        },
+        {
+          "path": "scripts/quotes.py",
+          "gitBlobSha1": "8bf2a4a0dba69a39d641fc1ead4c1f1962ca02fd"
+        },
+        {
+          "path": "scripts/viz.py",
+          "gitBlobSha1": "38153246d68cc5bc3e0b357f05ecff3381068362"
+        }
+      ],
+      "qualification": "Exact upstream import, local intake version 0.1.0; no upstream version asserted. Scoped adaptation and acceptance in docs/adr/adr-018.md; no preference overlays or upstream feedback."
     }
   ]
 }

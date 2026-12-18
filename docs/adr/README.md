@@ -41,6 +41,7 @@
 | [ADR-015: Release qualification and decision-quality gates](adr-015.md) | [#18](https://github.com/Knapp-Kevin/c-suite/issues/18) | Open; cross-lane acceptance |
 | [ADR-016: Dual-delivery browser and Tauri v2 (Rust) desktop architecture](adr-016.md) | [#17](https://github.com/Knapp-Kevin/c-suite/issues/17) | Accepted; source scaffold, native qualification open |
 | [ADR-017: Portable persona Markdown integrity and manifest decoupling](adr-017.md) | [#2](https://github.com/Knapp-Kevin/c-suite/issues/2) | Implemented; #2 remains open |
+| [ADR-018: Selective interpretable executive context](adr-018.md) | [#2](https://github.com/Knapp-Kevin/c-suite/issues/2), [#18](https://github.com/Knapp-Kevin/c-suite/issues/18) | Evaluation-only Marcus forecast pilot; production promotion withheld |
 
 ## Historical implementation order (initial architecture)
 

@@ -48,3 +48,5 @@ The [crossover index](../agents/crossover.json) pins adjacent methods and role-f
 ### Absolute quality floor and package integrity
 
 See [whole-skill qualification](qualification/skill-packages.md) for the pinned-tree/file audit and native comparator regressions. All candidate protected and quality gates must pass before an improvement can be considered. A preference must additionally start from a passing canonical baseline. Identical output cannot substantiate an alleged improvement. No comparator disposition authorizes promotion.
+
+The [ICM Architect maintenance intake](../skills/maintenance/icm-architect/0.1.0/SKILL.md) is a whole, MIT-licensed, commit-pinned upstream package; not an officer skill. [ADR-018](adr/adr-018.md) documents the explicit C-Suite adaptation, canonical comparison needs and prohibition on routing preferences. No scripts execute in inference.

@@ -6,6 +6,7 @@ import {loadLibrary} from '../src/library.mjs';
 import {openRouter} from '../src/openrouter.mjs';
 import {compareCase,assessComparison,allowedModes,CRITERIA} from '../src/context-evaluation.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),data=JSON.parse(await readFile(new URL('../benchmarks/context-cases.json',import.meta.url),'utf8'));
+data.cases.push(JSON.parse(await readFile(new URL('../benchmarks/icm-case.json',import.meta.url),'utf8')));
 const [action,id,model,out,reps='1',...extra]=process.argv.slice(2);
 const local=resolve(root,'local');
 function localPath(value){if(!value)throw Error('Local output path required');const path=resolve(root,value),r=relative(local,path);if(!r||r==='..'||r.startsWith('..'+sep)||resolve(local,r)!==path)throw Error('Use an output directory under ignored local/');return path}

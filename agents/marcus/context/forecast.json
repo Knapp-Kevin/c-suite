@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "id": "marcus-forecast-v1",
+  "source": "agents/marcus/persona.md",
+  "sourceSha256": "9e90980ea5f800c15b235642beb33b2d3f58ca49d0be244fe0d535fad24ce2aa",
+  "sourceBytes": 75363,
+  "sections": [
+    {
+      "id": "identity-control-index",
+      "startLine": 1,
+      "endLine": 89,
+      "sha256": "37834d9a482bd5774353eac474c6504f3938b335de00ec6dda7d73edae363569"
+    },
+    {
+      "id": "forecast-method",
+      "startLine": 162,
+      "endLine": 185,
+      "sha256": "0a0df4c1895e7d2fe6ef8fe87d21257bdca3a23a94e4fae6a5d2021743717555"
+    },
+    {
+      "id": "revenue-foundations",
+      "startLine": 186,
+      "endLine": 206,
+      "sha256": "c030e05e4b2fd9fc5c9a262449d31266603f1731989900d55b564eab8fda3135"
+    },
+    {
+      "id": "cohorts-pipeline-ethics",
+      "startLine": 223,
+      "endLine": 256,
+      "sha256": "acf9d4d95b447ffee02c9f92dbf2d827016143965faa2123aa891e83868fbc05"
+    },
+    {
+      "id": "revenue-leadership-intake",
+      "startLine": 269,
+      "endLine": 286,
+      "sha256": "9c21946cd29b6d57b868ef25295fab649d520be4971ad754af609f1dffc2e1da"
+    },
+    {
+      "id": "opportunity-claim-decision-procedures",
+      "startLine": 307,
+      "endLine": 342,
+      "sha256": "9c8fad87578b64e09dbaa2a6da77d09a2842f0179e23becf76f5dc8b966060bd"
+    },
+    {
+      "id": "weekly-review",
+      "startLine": 343,
+      "endLine": 348,
+      "sha256": "0cce1c0ea2f82429132547061e824dde52b6dfc957f85e74aeca936e7bb8d1da"
+    },
+    {
+      "id": "forecast-renewal-playbooks",
+      "startLine": 361,
+      "endLine": 368,
+      "sha256": "cdee39a5b4d66ba4a5ef161fc160539dcb54082c08013a75776140e9075d3095"
+    },
+    {
+      "id": "council-control-outputs-lineage-license",
+      "startLine": 373,
+      "endLine": 440,
+      "sha256": "f1cba2ee38c8a0e162fe51b0eaebd9cca88534113f0609ae73360c4188e5a75d"
+    },
+    {
+      "id": "functional-ownership",
+      "startLine": 463,
+      "endLine": 467,
+      "sha256": "5546d62f032bfec56494dd8385128e04cfba7695feaa0315e9d1377868006789"
+    }
+  ]
+}

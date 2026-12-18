@@ -8,9 +8,11 @@ export const MODES=Object.freeze({
  indexed:{skillMode:'indexed',primerMode:false,broker:false},
  adaptive:{skillMode:'adaptive',primerMode:false,broker:false},
  primer:{skillMode:'core',primerMode:true,broker:false},
- broker:{skillMode:'core',primerMode:false,broker:true}
+ broker:{skillMode:'core',primerMode:false,broker:true},
+ icm:{skillMode:'core',primerMode:false,broker:false}
 });
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const ICM_CASE_SHA256='e9199e3e11b2eb276ea1db5a4bb88ea717e0cfd618d57a94a7f45527f5434729';
 const token=v=>Number.isSafeInteger(v)&&v>=0?v:null;
 const total=(rows,key)=>rows.length&&rows.every(r=>r[key]!==null)?rows.reduce((n,r)=>n+r[key],0):null;
 export function usageMetrics(u){
@@ -20,7 +22,7 @@ export function usageMetrics(u){
 export function summarizeCalls(rows){
  return {attempted:rows.length,returned:rows.filter(r=>r.status==='returned').length,promptBytes:rows.reduce((n,r)=>n+r.promptBytes,0),inputTokens:total(rows,'inputTokens'),outputTokens:total(rows,'outputTokens'),reportedCost:total(rows,'cost'),providerLatencyMs:rows.reduce((n,r)=>n+r.latencyMs,0),actualModels:[...new Set(rows.map(r=>r.actualModel).filter(Boolean))]};
 }
-export function allowedModes(c){return c.mode==='direct'?Object.keys(MODES):['full','primer','broker']}
+export function allowedModes(c){if(hash(c)===ICM_CASE_SHA256)return ['full','icm'];return c.mode==='direct'?Object.keys(MODES).filter(m=>m!=='icm'):['full','primer','broker']}
 // Preserve user-visible evidence disclosures without exporting private routing metadata.
 function reviewResponse(x,baselineRefs){
  const receipt=x.receipt??{};
@@ -45,9 +47,10 @@ export async function compareCase(c,{library,model,complete,run=runMeeting,clock
     try{const response=await complete(args);Object.assign(row,usageMetrics(response?.usage),{actualModel:response?.model??null,status:'rejected'});if(row.actualModel!==model.id||row.cost!==0)throw Error('Model or zero-price receipt mismatch');row.status='returned';return response}
     finally{row.latencyMs=Math.max(0,clock()-start)}
    };
-   try{result=await run(input,{library,models:[model],complete:wrapped,allowPaid:false,knowledge,broker})}catch{error='Runtime rejected trial'}
+   try{result=await run(input,{library,models:[model],complete:wrapped,allowPaid:false,knowledge,broker,personaPilot:mode==='icm'})}catch{error='Runtime rejected trial'}
    const id=randomUUID(),metrics=summarizeCalls(calls),elapsedMs=Math.max(0,clock()-started);
-   const valid=!!result&&!error&&!result.errors.length&&result.results.length>0&&result.calls===calls.length&&calls.length>0&&calls.every(x=>x.status==='returned'&&x.actualModel===model.id&&x.cost===0);
+   const projected=mode!=='icm'||!!result?.receipts?.some(r=>r.context?.persona?.id==='marcus-forecast-v1');
+   const valid=projected&&!!result&&!error&&!result.errors.length&&result.results.length>0&&result.calls===calls.length&&calls.length>0&&calls.every(x=>x.status==='returned'&&x.actualModel===model.id&&x.cost===0);
    trials.push({id,caseId:c.id,rep,mode,valid,metrics,elapsedMs,calls,result,error});
    mapping.push({id,caseId:c.id,rep,mode});
    blind.push({id,caseId:c.id,question:c.question,organization:c.organization,history:c.history,sourceInventory:c.records,rubric:c.rubric,responses:result?.results.map(x=>reviewResponse(x,knowledgeRefs(knowledge.records)))??[],failure:!valid});
