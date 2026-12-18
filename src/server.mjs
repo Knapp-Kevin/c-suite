@@ -13,6 +13,7 @@ import {selectProvider,providerInfo,PROVIDERS,inferencePlan,anthropicCatalogJson
 import {directCatalog} from './direct-provider.mjs';
 import {strictJson} from './strict-json.mjs';
 import {createContextBroker} from './context-broker.mjs';
+import {DEFAULT_SONIC_RIFT_URL,validateSonicRiftUrl,validateVoiceProfileJson,createSonicRiftClient} from './sonic-rift.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),port=Number(process.env.PORT??4173);
 if(!Number.isInteger(port)||(port!==0&&(port<1024||port>65535)))throw Error('Invalid port');
 let host='127.0.0.1:'+port,origin='http://'+host;
@@ -23,6 +24,8 @@ const inAppCredentials=sessionEnv.C_SUITE_IN_APP_CREDS==='1';
 const PROVIDER_KEY_VARS={openrouter:'OPENROUTER_API_KEY',openai:'OPENAI_API_KEY',anthropic:'ANTHROPIC_API_KEY'};
 const dbResolvedPath=resolve(root,sessionEnv.C_SUITE_DB_PATH??'local/workspace.sqlite');
 const profileFilePath=dbResolvedPath+'.inference-profile.json';
+const voiceProfileFilePath=dbResolvedPath+'.voice-profile.json';
+const sessionVoice={endpoint:sessionEnv.C_SUITE_SONIC_RIFT_URL?validateSonicRiftUrl(sessionEnv.C_SUITE_SONIC_RIFT_URL):DEFAULT_SONIC_RIFT_URL,token:typeof sessionEnv.C_SUITE_SONIC_RIFT_TOKEN==='string'?sessionEnv.C_SUITE_SONIC_RIFT_TOKEN.trim():''};
 const workspaceDbHash=createHash('sha256').update(dbResolvedPath.toLowerCase()).digest('hex').slice(0,16);
 function validateProfileJson(raw){
  if(typeof raw!=='string'||raw.length>16000)throw new BoardError('Invalid inference profile');
@@ -55,6 +58,7 @@ function redactSecrets(text){
   const secret=sessionEnv[k];
   if(typeof secret==='string'&&secret.length>=4)out=out.split(secret).join('[REDACTED]');
  }
+ if(sessionVoice.token&&sessionVoice.token.length>=4)out=out.split(sessionVoice.token).join('[REDACTED]');
  return out;
 }
 const readyProbe=typeof sessionEnv.C_SUITE_READY_PROBE==='string'&&sessionEnv.C_SUITE_READY_PROBE.length>0?sessionEnv.C_SUITE_READY_PROBE:null;
@@ -65,7 +69,7 @@ function readyMatch(header){
  return a.length===b.length&&timingSafeEqual(a,b);
 }
 const library=await loadLibrary(root),routerFor=(id,env=sessionEnv)=>selectProvider(id,env);
-const assets=new Map([['/',['public/index.html','text/html']],['/app.js',['public/app.js','text/javascript']],['/boardroom-3d.mjs',['public/boardroom-3d.mjs','text/javascript']],['/voice-queue.mjs',['public/voice-queue.mjs','text/javascript']],['/local-voice.mjs',['public/local-voice.mjs','text/javascript']],['/style.css',['public/style.css','text/css']],['/presentation/models/manifest.json',['presentation/models/manifest.json','application/json; charset=utf-8']],['/presentation/models/boardroom-environment.glb',['presentation/models/boardroom-environment.glb','model/gltf-binary']]]);
+const assets=new Map([['/',['public/index.html','text/html']],['/app.js',['public/app.js','text/javascript']],['/boardroom-3d.mjs',['public/boardroom-3d.mjs','text/javascript']],['/voice-queue.mjs',['public/voice-queue.mjs','text/javascript']],['/local-voice.mjs',['public/local-voice.mjs','text/javascript']],['/sonic-rift-voice.mjs',['public/sonic-rift-voice.mjs','text/javascript']],['/style.css',['public/style.css','text/css']],['/presentation/models/manifest.json',['presentation/models/manifest.json','application/json; charset=utf-8']],['/presentation/models/boardroom-environment.glb',['presentation/models/boardroom-environment.glb','model/gltf-binary']]]);
 for(const id of library.agents.keys()){assets.set('/portraits/'+id+'.png',['public/portraits/'+id+'.png','image/png']);assets.set('/presentation/models/'+id+'.glb',['presentation/models/'+id+'.glb','model/gltf-binary'])}
 const json=(r,s,b)=>{r.writeHead(s,{'Content-Type':'application/json; charset=utf-8'});r.end(JSON.stringify(b))};
 let busy=false,workspaceStore,activeMeeting=null;
@@ -73,14 +77,14 @@ const replay=meetingReplay();
 async function store(){if(!workspaceStore){const dbPath=resolve(root,process.env.C_SUITE_DB_PATH??'local/workspace.sqlite');await mkdir(dirname(dbPath),{recursive:true,mode:0o700});workspaceStore=new WorkspaceStore(dbPath)}return workspaceStore}
 async function body(req){let size=0,chunks=[];for await(const c of req){size+=c.length;if(size>400000)throw new BoardError('Request too large',413);chunks.push(c)}try{return strictJson(Buffer.concat(chunks).toString())}catch{throw new BoardError('Invalid JSON')}}
 const server=createServer(async(req,res)=>{
- res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+ res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',"default-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
  if(req.headers.host!==host)return json(res,403,{error:'Local host only'});
  const path=(req.url??'').split('?')[0];let emit=null,cancellation=null;
  try{
   if(req.method==='GET'&&assets.has(path)){const [p,m]=assets.get(path);let b;try{b=await readFile(resolve(root,p))}catch{return json(res,404,{error:'Not found'})}res.writeHead(200,{'Content-Type':m});return res.end(b)}
   if(req.method==='GET'&&path==='/api/ready'){if(!readyMatch(req.headers['x-csuite-ready-probe']))return json(res,404,{error:'Not found'});return json(res,200,{ok:true,pid:process.pid,readyToken})}
   if(req.method==='GET'&&path==='/api/instance')return json(res,200,{productId:'com.csuite.boardroom',pid:process.pid,workspaceDbHash,instanceNonce});
-  if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,inAppCredentials,hasRuntimeProfile:true,factoryDefault:{provider:'openrouter',model:'openrouter/free',allowPaid:false},localVoiceEnabled:sessionEnv.C_SUITE_LOCAL_VOICE==='1',meetingEvents:true,hasKey:!!sessionEnv.OPENROUTER_API_KEY,providers:providerInfo(sessionEnv),agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
+  if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,inAppCredentials,hasRuntimeProfile:true,sonicRiftSupported:true,factoryDefault:{provider:'openrouter',model:'openrouter/free',allowPaid:false},localVoiceEnabled:sessionEnv.C_SUITE_LOCAL_VOICE==='1',meetingEvents:true,hasKey:!!sessionEnv.OPENROUTER_API_KEY,providers:providerInfo(sessionEnv),agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
   if(req.method==='GET'&&path==='/api/models'){const envSnap={...sessionEnv},paidSnap=allowPaid;const id=new URL(req.url,origin).searchParams.get('provider')??'openrouter';if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');if(id!=='openrouter'&&!paidSnap)throw new BoardError('Paid models disabled',403);const models=await routerFor(id,envSnap).models();return json(res,200,{provider:id,models:models.filter(m=>textModel(m)&&knownPrice(m)&&(paidSnap||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:id==='openrouter'&&isFree(m),priceSource:m.priceSource??'provider-catalog'}))})}
   if(req.method==='POST'&&path==='/api/runtime/credentials'){
    if(!inAppCredentials)return json(res,404,{error:'Not found'});
@@ -152,6 +156,70 @@ const server=createServer(async(req,res)=>{
     return json(res,200,{ok:true});
    }
    throw new BoardError('Unknown profile action');
+  }
+  if(req.method==='GET'&&path==='/api/voice/profile'){
+   let profile=null;
+   try{
+    const raw=await readFile(voiceProfileFilePath,'utf8');
+    try{profile=validateVoiceProfileJson(raw,new Set(library.agents.keys()));sessionVoice.endpoint=JSON.parse(profile).endpoint}catch{profile=raw}
+   }catch(e){if(e?.code!=='ENOENT')throw new BoardError('Failed to read voice profile',500)}
+   return json(res,200,{profile,endpoint:sessionVoice.endpoint,hasToken:!!sessionVoice.token});
+  }
+  if(req.method==='POST'&&path==='/api/voice/profile'){
+   if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
+   if(busy)return json(res,409,{error:'Meeting or workspace operation already in progress'});
+   const input=await body(req);
+   if(!input||typeof input!=='object'||Array.isArray(input)||typeof input.action!=='string')throw new BoardError('Invalid voice profile action');
+   if(input.action==='save'){
+    const normalized=validateVoiceProfileJson(input.profileJson,new Set(library.agents.keys()));
+    sessionVoice.endpoint=JSON.parse(normalized).endpoint;
+    await mkdir(dirname(voiceProfileFilePath),{recursive:true,mode:0o700});
+    const tmp=voiceProfileFilePath+'.tmp-'+randomUUID();
+    await writeFile(tmp,normalized,{mode:0o600});
+    await rename(tmp,voiceProfileFilePath);
+    return json(res,200,{ok:true,profile:normalized,endpoint:sessionVoice.endpoint,hasToken:!!sessionVoice.token});
+   }
+   if(input.action==='delete'){
+    try{await unlink(voiceProfileFilePath)}catch(e){if(e?.code!=='ENOENT')throw new BoardError('Failed to delete voice profile',500)}
+    return json(res,200,{ok:true,endpoint:sessionVoice.endpoint,hasToken:!!sessionVoice.token});
+   }
+   if(input.action==='setConfig'){
+    if(input.endpoint!==undefined)sessionVoice.endpoint=validateSonicRiftUrl(input.endpoint);
+    if(input.token!==undefined){
+     if(typeof input.token!=='string'||input.token.length>512||/\s/.test(input.token))throw new BoardError('Sonic Rift token must not contain whitespace');
+     sessionVoice.token=input.token;
+    }
+    return json(res,200,{ok:true,endpoint:sessionVoice.endpoint,hasToken:!!sessionVoice.token});
+   }
+   if(input.action==='clearToken'){
+    sessionVoice.token='';
+    return json(res,200,{ok:true,endpoint:sessionVoice.endpoint,hasToken:false});
+   }
+   throw new BoardError('Unknown voice profile action');
+  }
+  if(req.method==='GET'&&path==='/api/voice/sonic-rift/health'){
+   const client=createSonicRiftClient({baseUrl:sessionVoice.endpoint,token:sessionVoice.token});
+   try{return json(res,200,{reachable:true,endpoint:client.origin,hasToken:!!sessionVoice.token,health:await client.health()})}
+   catch(e){return json(res,502,{reachable:false,endpoint:client.origin,hasToken:!!sessionVoice.token,error:redactSecrets(e.message)})}
+  }
+  if(req.method==='GET'&&path==='/api/voice/sonic-rift/models'){
+   const client=createSonicRiftClient({baseUrl:sessionVoice.endpoint,token:sessionVoice.token});
+   return json(res,200,{models:await client.models()});
+  }
+  if(req.method==='GET'&&path==='/api/voice/sonic-rift/voices'){
+   const client=createSonicRiftClient({baseUrl:sessionVoice.endpoint,token:sessionVoice.token});
+   return json(res,200,{voices:await client.voices()});
+  }
+  if(req.method==='POST'&&path==='/api/voice/sonic-rift/speech'){
+   if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
+   const input=await body(req);
+   if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['input','model','voice','speed'].includes(k)))throw new BoardError('Only speech text, model, voice, and speed are permitted');
+   const ctrl=new AbortController();
+   req.once('close',()=>{if(!res.writableEnded)ctrl.abort()});
+   const client=createSonicRiftClient({baseUrl:sessionVoice.endpoint,token:sessionVoice.token});
+   const result=await client.synthesize({input:input.input,model:input.model,voice:input.voice,speed:input.speed??1,signal:ctrl.signal});
+   res.writeHead(200,{'Content-Type':result.contentType,'Content-Length':String(result.audio.length),'X-Audio-Watermark':result.watermark,'Cache-Control':'no-store'});
+   return res.end(result.audio);
   }
   if(req.method==='POST'&&path==='/api/workspace'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});

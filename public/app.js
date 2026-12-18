@@ -4,10 +4,23 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.te
 const agent=id=>state.agents.find(a=>a.id===id);
 // Voice is optional and scoped to this browser session/organization. The
 // local preview must be explicitly enabled by the operator and the principal.
-let voiceQueue=null,voiceModules=null,voiceProfiles=[],voiceLoadEpoch=0,voiceLoading=false,voiceNotice='';
+let voiceQueue=null,voiceModules=null,sonicRiftModule=null,voiceProfiles=[],voiceLoadEpoch=0,voiceLoading=false,voiceNotice='';
+let voiceProviderChoice='none',sonicRiftCatalog=[],sonicRiftModels=[],sonicRiftSavedVoices={},sonicRiftLoaded=false,previewAbort=null;
+function syncVoiceSpeaker(status){
+ if(typeof meetingInFlight==='undefined'||meetingInFlight)return;
+ const speaking=status?.active&&status.activeOfficer?status.activeOfficer:null;
+ if(activeSpeaker!==speaking){
+  activeSpeaker=speaking;
+  for(const b of document.querySelectorAll('.officer'))b.setAttribute('aria-pressed',String(b.dataset.id===state.selected));
+  for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker',String(!!speaking&&b.dataset.id===speaking));
+  syncBoardroom3d();
+ }
+}
 function voiceControls(){
- const status=voiceQueue?.status(),available=state.localVoiceEnabled===true;
+ const status=voiceQueue?.status(),usingSonicRift=voiceProviderChoice==='sonic-rift-local';
+ const available=usingSonicRift?(state.sonicRiftSupported===true):(state.localVoiceEnabled===true);
  if(status?.fault)$('voiceConsent').checked=false;
+ syncVoiceSpeaker(status);
  const configured=!voiceLoading&&voiceProfiles.length===state.agents.length&&voiceProfiles.length===9&&voiceProfiles.every(p=>p.select.value);
  $('voiceLoad').disabled=!available||voiceLoading||state.busy||!!status?.enabled||!!status?.active;
  $('voiceConsent').disabled=!available||!configured||!!status?.enabled||!!status?.active||!!status?.fault||state.busy;
@@ -19,42 +32,75 @@ function voiceControls(){
  $('voiceMute').textContent=status?.muted?'Unmute':'Mute';
  $('voiceStop').disabled=!status?.active&&!status?.queued;
  $('voiceDisable').disabled=!status?.enabled&&!status?.active;
- $('voiceStatus').textContent=voiceNotice||(!available?'Voice preview disabled by operator. Text remains available.':status?.fault?'Local voice failed. Text remains available. Reload voices before retrying.':status?.active?(agent(status.activeOfficer)?.name??status.activeOfficer)+' · '+(status.enabled?'reading reply':'stopping')+' · '+status.queued+' queued':status?.enabled?(status.muted?'Voice muted':'Voice enabled for new completed replies'):'Voice off. Load local voices and consent to enable.');
+ $('voiceStatus').textContent=voiceNotice||(!available?'Voice preview disabled by operator. Text remains available.':status?.fault?'Local voice failed. Text remains available. Reload voices before retrying.':status?.active?(agent(status.activeOfficer)?.name??status.activeOfficer)+' · '+(status.enabled?'reading reply':'stopping')+' · '+status.queued+' queued':status?.enabled?(status.muted?'Voice muted':'Voice enabled for new completed replies'):usingSonicRift?'Voice off (Sonic Rift selected). Load local voices and consent to enable.':'Voice off. Load local voices and consent to enable.');
 }
 function disableVoice(){
  voiceLoadEpoch++;voiceLoading=false;voiceNotice='';
+ previewAbort?.abort();previewAbort=null;
  voiceQueue?.disable();$('voiceConsent').checked=false;voiceControls();
 }
+function populatePanelVoiceProfiles(voices,preferred){
+ voiceProfiles=[];$('voiceProfiles').replaceChildren();voiceQueue=null;$('voiceConsent').checked=false;
+ for(const [i,a] of state.agents.entries()){
+  const label=el('label',a.name+' voice'),select=el('select');
+  select.id='voice-'+a.id;select.setAttribute('aria-label',a.name+' voice');
+  for(const v of voices){const option=el('option',v.label);option.value=v.id;select.append(option)}
+  const wanted=preferred?.[a.id];
+  select.value=(wanted&&voices.some(v=>v.id===wanted))?wanted:voices[i%voices.length].id;
+  select.onchange=()=>{$('voiceConsent').checked=false;voiceControls()};
+  label.append(select);$('voiceProfiles').append(label);voiceProfiles.push({id:a.id,select});
+ }
+}
 $('voiceLoad').onclick=async()=>{
- if($('voiceLoad').disabled||state.localVoiceEnabled!==true)return;
- const epoch=++voiceLoadEpoch;voiceLoading=true;voiceProfiles=[];$('voiceProfiles').replaceChildren();$('voiceConsent').checked=false;voiceNotice='Loading local device voices…';voiceControls();
+ const usingSonicRift=voiceProviderChoice==='sonic-rift-local';
+ const available=usingSonicRift?(state.sonicRiftSupported===true):(state.localVoiceEnabled===true);
+ if($('voiceLoad').disabled||!available)return;
+ const epoch=++voiceLoadEpoch;voiceLoading=true;voiceProfiles=[];$('voiceProfiles').replaceChildren();$('voiceConsent').checked=false;voiceNotice=usingSonicRift?'Connecting to local Sonic Rift voices…':'Loading local device voices…';voiceControls();
  try{
-  const [local,queue]=await Promise.all([import('/local-voice.mjs'),import('/voice-queue.mjs')]);
-  if(epoch!==voiceLoadEpoch)return;
-  voiceModules={local,queue};
-  const voices=local.localVoices(globalThis.speechSynthesis);
-  if(!voices.length||typeof globalThis.SpeechSynthesisUtterance!=='function')throw Error('No local speech voice available. Text remains available.');
-  voiceProfiles=[];$('voiceProfiles').replaceChildren();voiceQueue=null;$('voiceConsent').checked=false;
-  for(const [i,a] of state.agents.entries()){
-   const label=el('label',a.name+' voice'),select=el('select');
-   select.id='voice-'+a.id;select.setAttribute('aria-label',a.name+' voice');
-   for(const v of voices){const option=el('option',v.name+' ('+v.lang+')');option.value=v.voiceURI;select.append(option)}
-   select.value=voices[i%voices.length].voiceURI;select.onchange=()=>{$('voiceConsent').checked=false;voiceControls()};
-   label.append(select);$('voiceProfiles').append(label);voiceProfiles.push({id:a.id,select});
+  if(usingSonicRift){
+   const [sr,queue]=await Promise.all([import('/sonic-rift-voice.mjs'),import('/voice-queue.mjs')]);
+   if(epoch!==voiceLoadEpoch)return;
+   sonicRiftModule=sr;voiceModules={local:null,queue};
+   const [h,v]=await Promise.all([api('/api/voice/sonic-rift/health'),api('/api/voice/sonic-rift/voices')]);
+   if(epoch!==voiceLoadEpoch)return;
+   if(!h?.reachable)throw Error('Sonic Rift local service unavailable. Text remains available.');
+   const rawVoices=Array.isArray(v?.voices)?v.voices:[];
+   if(!rawVoices.length)throw Error('Sonic Rift returned no voices. Text remains available.');
+   sonicRiftCatalog=rawVoices.map(x=>({id:x.id??x.name,label:(x.name??x.id)+(x.language?' ('+x.language+')':'')}));
+   sonicRiftLoaded=true;
+   const preferred=Object.keys(sonicRiftSavedVoices).length?sonicRiftSavedVoices:sr.DEFAULT_KOKORO_VOICES;
+   populatePanelVoiceProfiles(sonicRiftCatalog,preferred);
+   renderSonicRiftOfficerVoices();
+   voiceNotice=sonicRiftCatalog.length<9?'Sonic Rift loaded fewer than nine voices; review assignments before consenting.':'Sonic Rift voices loaded. Review the nine voice assignments, then consent.';
+  }else{
+   const [local,queue]=await Promise.all([import('/local-voice.mjs'),import('/voice-queue.mjs')]);
+   if(epoch!==voiceLoadEpoch)return;
+   voiceModules={local,queue};
+   const voices=local.localVoices(globalThis.speechSynthesis);
+   if(!voices.length||typeof globalThis.SpeechSynthesisUtterance!=='function')throw Error('No local speech voice available. Text remains available.');
+   populatePanelVoiceProfiles(voices.map(v=>({id:v.voiceURI,label:v.name+' ('+v.lang+')'})),null);
+   voiceNotice=voices.length<9?'Local voices loaded. Some executives share a device voice; review assignments before consenting.':'Review the nine voice assignments, then consent.';
   }
-  voiceNotice=voices.length<9?'Local voices loaded. Some executives share a device voice; review assignments before consenting.':'Review the nine voice assignments, then consent.';
  }catch(e){
   if(epoch===voiceLoadEpoch){voiceProfiles=[];$('voiceProfiles').replaceChildren();voiceNotice=e.message||'Local voice unavailable. Text remains available.'}
  }finally{if(epoch===voiceLoadEpoch){voiceLoading=false;voiceControls()}}
 };
 $('voiceConsent').onchange=()=>{voiceNotice='';voiceControls()};
 $('voiceEnable').onclick=()=>{
- if($('voiceEnable').disabled||!voiceModules||state.localVoiceEnabled!==true||voiceQueue?.status().active)return;
+ const usingSonicRift=voiceProviderChoice==='sonic-rift-local';
+ const available=usingSonicRift?(state.sonicRiftSupported===true):(state.localVoiceEnabled===true);
+ if($('voiceEnable').disabled||!voiceModules||!available||voiceQueue?.status().active)return;
  const profiles=Object.fromEntries(voiceProfiles.map(p=>[p.id,p.select.value]));
- const voices=voiceModules.local.localVoices(globalThis.speechSynthesis);
- if(Object.values(profiles).some(id=>!voices.some(v=>v.voiceURI===id))){voiceNotice='A selected local voice disappeared. Reload voices.';voiceControls();return}
- const adapter=voiceModules.local.createLocalVoiceAdapter({synth:globalThis.speechSynthesis,Utterance:globalThis.SpeechSynthesisUtterance});
- // Server preview flag is the operator admission; consent is session-specific.
+ let adapter;
+ if(usingSonicRift){
+  if(!sonicRiftModule||Object.values(profiles).some(id=>!sonicRiftCatalog.some(v=>v.id===id))){voiceNotice='Selected Sonic Rift voice unavailable. Reload voices.';voiceControls();return}
+  adapter=sonicRiftModule.createSonicRiftVoiceAdapter({model:$('sonicRiftModel').value||'hexgrad/Kokoro-82M'});
+ }else{
+  const voices=voiceModules.local.localVoices(globalThis.speechSynthesis);
+  if(Object.values(profiles).some(id=>!voices.some(v=>v.voiceURI===id))){voiceNotice='A selected local voice disappeared. Reload voices.';voiceControls();return}
+  adapter=voiceModules.local.createLocalVoiceAdapter({synth:globalThis.speechSynthesis,Utterance:globalThis.SpeechSynthesisUtterance});
+ }
+ // Server preview flag or local Sonic Rift loopback is the operator admission; consent is session-specific.
  voiceQueue=voiceModules.queue.createVoiceQueue({adapter,admission:{providerId:adapter.id,approved:true,dataHandling:'local-only',cost:'zero',remoteFallback:false},profiles,onStatus:voiceControls});
  voiceNotice='';voiceQueue.setRate(Number($('voiceRate').value)||1);if(voiceQueue.enable($('voiceConsent').checked===true)){$('voiceSetup').open=false;$('voiceSetup').querySelector?.('summary')?.focus()}voiceControls();
 };
@@ -373,7 +419,7 @@ function controls(){
  const eligible=state.models.some(m=>m.id===$('model').value&&(m.free||(state.allowPaid&&$('paid').checked)));
  const enabled=!!state.org&&(!state.guidedPin||guidedPinCurrent())&&!state.persistenceFailed&&!state.busy&&routeReadiness()&&(!needsConsent()||$('providerConsent').checked)&&state.org.name===$('org').value.trim()&&state.org.context===$('context').value.trim();
  $('send').disabled=!enabled;
- for(const id of ['apply','reset','refresh','resetInferenceDefaults','globalProvider','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace','modelSearch','routeOfficer','routeProvider','routeModel','routeSearch','loadRouteModels','saveRoute','saveAllRoutes','clearRoute','saveInferenceProfile','validateInferenceProfile','forgetInferenceProfile','providerConsent','evidenceMode','primerMode','brokerMode','refreshEvidence','clearReassessment','artifactType','artifactStatus','artifactSearch','clearArtifactFilters','talentParticipantLabel','talentConsent','talentEvidence','talentPreferences','talentObjectives','talentUncertain','desktopKeyProvider','desktopKeyValue','saveDesktopKey','deleteDesktopKey','sessionKeyProvider','sessionKeyValue','sessionExtraModels','sessionOpenaiModels','saveSessionKey','removeSessionKey','sessionAllowPaid'])$(id).disabled=state.busy;
+ for(const id of ['apply','reset','refresh','resetInferenceDefaults','globalProvider','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace','modelSearch','routeOfficer','routeProvider','routeModel','routeSearch','loadRouteModels','saveRoute','saveAllRoutes','clearRoute','saveInferenceProfile','validateInferenceProfile','forgetInferenceProfile','providerConsent','evidenceMode','primerMode','brokerMode','refreshEvidence','clearReassessment','artifactType','artifactStatus','artifactSearch','clearArtifactFilters','talentParticipantLabel','talentConsent','talentEvidence','talentPreferences','talentObjectives','talentUncertain','desktopKeyProvider','desktopKeyValue','saveDesktopKey','deleteDesktopKey','sessionKeyProvider','sessionKeyValue','sessionExtraModels','sessionOpenaiModels','saveSessionKey','removeSessionKey','sessionAllowPaid','voiceProvider','sonicRiftEndpoint','sonicRiftToken','saveSonicRiftConfig','clearSonicRiftToken','loadSonicRift','sonicRiftModel','applyKokoroDefaults','saveVoiceProfile','resetVoiceProfile'])$(id).disabled=state.busy;
  $('paid').disabled=state.busy||!state.allowPaid;
  $('model').disabled=state.busy||!state.models.length;
  document.querySelectorAll('.officer,#inviteList input,#preferences select,#skillChoice').forEach(e=>e.disabled=state.busy);
@@ -1031,6 +1077,108 @@ $('resetInferenceDefaults').onclick=()=>workspaceOperation(async()=>{
   $('model').replaceChildren(ph);
  }
 });
+function renderSonicRiftSettings(){
+ const show=voiceProviderChoice==='sonic-rift-local';
+ $('sonicRiftConfigBox').hidden=!show;
+ $('voiceProvider').value=voiceProviderChoice;
+}
+function renderSonicRiftOfficerVoices(){
+ const box=$('sonicRiftVoiceProfiles');box.replaceChildren();
+ const catalog=sonicRiftCatalog.length?sonicRiftCatalog:Object.entries(sonicRiftSavedVoices).map(([id,v])=>({id:v,label:v}));
+ for(const a of state.agents){
+  const row=el('div'),label=el('label',a.name+' voice'),select=el('select');
+  select.id='sr-voice-'+a.id;select.setAttribute('aria-label',a.name+' Sonic Rift voice');
+  for(const v of catalog){const o=el('option',v.label);o.value=v.id;select.append(o)}
+  const cur=sonicRiftSavedVoices[a.id];
+  if(cur&&!catalog.some(v=>v.id===cur)){const o=el('option',cur);o.value=cur;select.append(o)}
+  if(cur)select.value=cur;
+  select.onchange=()=>{sonicRiftSavedVoices[a.id]=select.value};
+  const previewBtn=el('button','Preview '+a.name.split(' ')[0],'secondary');
+  previewBtn.type='button';
+  previewBtn.onclick=async()=>{
+   previewAbort?.abort();previewAbort=new AbortController();
+   try{
+    const sr=sonicRiftModule??await import('/sonic-rift-voice.mjs');
+    sonicRiftModule=sr;
+    const adapter=sr.createSonicRiftVoiceAdapter({model:$('sonicRiftModel').value||'hexgrad/Kokoro-82M'});
+    await adapter.speak({officerId:a.id,voiceId:select.value,text:'Hello, this is '+a.name+', '+a.role+'.',rate:Number($('voiceRate').value)||1,signal:previewAbort.signal});
+   }catch(e){error(e.message)}
+  };
+  label.append(select);row.append(label,previewBtn);box.append(row);
+ }
+}
+async function restoreVoiceProfile(){
+ if(!state.hasRuntimeProfile)return;
+ try{
+  const d=await api('/api/voice/profile');
+  if(d?.endpoint)$('sonicRiftEndpoint').value=d.endpoint;
+  if(typeof d?.profile==='string'){
+   const p=JSON.parse(d.profile);
+   voiceProviderChoice=p.provider||'none';
+   if(p.endpoint)$('sonicRiftEndpoint').value=p.endpoint;
+   if(p.model)$('sonicRiftModel').value=p.model;
+   if(typeof p.rate==='number')$('voiceRate').value=String(p.rate);
+   sonicRiftSavedVoices=p.voices&&typeof p.voices==='object'?{...p.voices}:{};
+  }
+  renderSonicRiftSettings();renderSonicRiftOfficerVoices();voiceControls();
+ }catch{}
+}
+$('voiceProvider').onchange=()=>{
+ disableVoice();
+ voiceProviderChoice=$('voiceProvider').value||'none';
+ renderSonicRiftSettings();voiceControls();
+};
+$('saveSonicRiftConfig').onclick=()=>workspaceOperation(async()=>{
+ const endpoint=$('sonicRiftEndpoint').value.trim(),token=$('sonicRiftToken').value.trim();
+ const payload={action:'setConfig',endpoint,...(token?{token}:{})};
+ const d=await api('/api/voice/profile',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(payload)});
+ $('sonicRiftToken').value='';
+ $('sonicRiftStatus').textContent='Saved loopback endpoint '+d.endpoint+(d.hasToken?' (Bearer token held in server memory)':' (no token set)');
+});
+$('clearSonicRiftToken').onclick=()=>workspaceOperation(async()=>{
+ const d=await api('/api/voice/profile',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({action:'clearToken'})});
+ $('sonicRiftToken').value='';
+ $('sonicRiftStatus').textContent='Session token cleared for '+d.endpoint;
+});
+$('loadSonicRift').onclick=()=>workspaceOperation(async()=>{
+ const [h,m,v,sr]=await Promise.all([api('/api/voice/sonic-rift/health'),api('/api/voice/sonic-rift/models'),api('/api/voice/sonic-rift/voices'),import('/sonic-rift-voice.mjs')]);
+ sonicRiftModule=sr;
+ if(!h?.reachable)throw Error(h?.error||'Sonic Rift unreachable');
+ const models=Array.isArray(m?.models)?m.models:[];
+ const voices=Array.isArray(v?.voices)?v.voices:[];
+ sonicRiftModels=models;
+ const sel=$('sonicRiftModel'),oldModel=sel.value;
+ sel.replaceChildren();
+ for(const x of models){const o=el('option',(x.label||x.id)+(x.backend?' ('+x.backend+')':''));o.value=x.id;sel.append(o)}
+ if(oldModel&&models.some(x=>x.id===oldModel))sel.value=oldModel;
+ else if(models.some(x=>x.id==='hexgrad/Kokoro-82M'))sel.value='hexgrad/Kokoro-82M';
+ sonicRiftCatalog=voices.map(x=>({id:x.id??x.name,label:(x.name??x.id)+(x.language?' ('+x.language+')':'')}));
+ sonicRiftLoaded=true;
+ if(!Object.keys(sonicRiftSavedVoices).length){
+  for(const a of state.agents)sonicRiftSavedVoices[a.id]=sr.DEFAULT_KOKORO_VOICES[a.id]??sonicRiftCatalog[0]?.id??'';
+ }
+ renderSonicRiftOfficerVoices();
+ $('sonicRiftStatus').textContent='Connected · '+models.length+' model(s), '+voices.length+' voice(s) on '+h.endpoint;
+});
+$('applyKokoroDefaults').onclick=async()=>{
+ const sr=sonicRiftModule??await import('/sonic-rift-voice.mjs');
+ sonicRiftModule=sr;
+ sonicRiftSavedVoices={...sr.DEFAULT_KOKORO_VOICES};
+ renderSonicRiftOfficerVoices();
+ $('voiceProfileStatus').textContent='Applied 9 distinct Kokoro preset voices; save explicitly to persist.';
+};
+$('saveVoiceProfile').onclick=()=>workspaceOperation(async()=>{
+ const profileJson=JSON.stringify({schemaVersion:1,provider:voiceProviderChoice,endpoint:$('sonicRiftEndpoint').value.trim(),model:$('sonicRiftModel').value||'hexgrad/Kokoro-82M',rate:Number($('voiceRate').value)||1,voices:sonicRiftSavedVoices});
+ await api('/api/voice/profile',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({action:'save',profileJson})});
+ $('voiceProfileStatus').textContent='Voice profile saved to workspace (no tokens or consent saved).';
+});
+$('resetVoiceProfile').onclick=()=>workspaceOperation(async()=>{
+ disableVoice();
+ await api('/api/voice/profile',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({action:'delete'})});
+ voiceProviderChoice='none';sonicRiftSavedVoices={};sonicRiftCatalog=[];
+ renderSonicRiftSettings();renderSonicRiftOfficerVoices();voiceControls();
+ $('voiceProfileStatus').textContent='Voice profile deleted and reset to disabled.';
+});
 function modelLabel(id){
  const family=/^claude-(haiku|sonnet|opus)-/.exec(id)?.[1];
  if(family)return 'Claude '+family[0].toUpperCase()+family.slice(1)+' · '+id;
@@ -1421,4 +1569,4 @@ $('form').onsubmit=async e=>{e.preventDefault();if(state.busy||!state.org||state
  try{const r=await meetingRequest(request,submission);if(state.workspace){if(r.persistence?.status==='saved'){state.meetingId=r.persistence.meetingId;state.turn=r.persistence.turn;if(Array.isArray(r.evidenceRequirements)){state.evidenceRequirements=r.evidenceRequirements;renderEvidence()}}else state.persistenceFailed=true}state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment);for(const a of x.artifacts??[]){state.artifacts.push(a)}}renderArtifacts();speakCompleted(r);state.receipts.push({reassessment:r.reassessment,officerInference:r.officerInference,inferenceDestinations:r.inferenceDestinations,persistence:r.persistence,calls:r.calls,plan:r.plan,routing:r.routing,knowledge:r.knowledge,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';clearReassessment();clearGuidedPin();$('providerConsent').checked=false;if(r.errors.length||r.persistence?.status==='failed')error([...r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message),...(r.persistence?.status==='failed'?[r.persistence.error]:[])].join('\n'));$('status').textContent=r.calls+' inference calls attempted'+(r.knowledge?.algorithm==='pinned-v1'?' · exact selected source included; other sources not searched':r.knowledge?.algorithm==='lexical-v1'?' · '+r.knowledge.refs.length+' source revisions in turn lineage; '+r.knowledge.omitted+' initial matches omitted'+(r.knowledge.broker?' · '+r.knowledge.broker.lookups+' broker lookups':''):'');}catch(e){if(state.workspace&&!e.meetingCancelled&&(state.meetingEvents||stopRequested)){state.persistenceFailed=true;if(submission)state.recovery={organizationId:request.organizationId,organizationRevision:request.organizationRevision,submissionId:submission,turnId:activeTurnId};}$('providerConsent').checked=false;error(e.meetingCancelled?e.message:stopRequested?'Connection stopped; saved result may exist. Check archive before retrying. Provider charges may still occur.':e.message);$('status').textContent=e.meetingCancelled?'Meeting cancelled':stopRequested?'Connection stopped; outcome uncertain':'Request failed'}finally{meetingInFlight=false;activeTurnId=null;activeAbort=null;stopRequested=false;$('meetingProgress').textContent=$('status').textContent;activeSpeaker=null;for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker','false');syncBoardroom3d();state.busy=false;controls()}
 };
 showView('organization');renderArtifacts();
-try{const c=await api('/api/config');Object.assign(state,c);if(!state.providers.length)state.providers=[{id:'openrouter',label:'OpenRouter',hasKey:c.hasKey,paidOnly:false}];initProviderState();renderInAppCredentials();await refreshDesktopKeyring();buildBoard();routeSelectors();await restoreInferenceProfile();$('status').textContent=state.providers.some(p=>p.hasKey)?'Local runtime ready':'Local workspace ready · inference not configured';if(globalProviderHasKey())await loadGlobalModels();else{const ph=el('option',(state.providers.find(p=>p.id===state.globalProvider)?.label??state.globalProvider)+' key not configured');ph.value='';$('model').replaceChildren(ph)}controls()}catch(e){error(e.message);$('status').textContent='Runtime unavailable';controls()}
+try{const c=await api('/api/config');Object.assign(state,c);if(!state.providers.length)state.providers=[{id:'openrouter',label:'OpenRouter',hasKey:c.hasKey,paidOnly:false}];initProviderState();renderInAppCredentials();await refreshDesktopKeyring();buildBoard();routeSelectors();await restoreInferenceProfile();await restoreVoiceProfile();$('status').textContent=state.providers.some(p=>p.hasKey)?'Local runtime ready':'Local workspace ready · inference not configured';if(globalProviderHasKey())await loadGlobalModels();else{const ph=el('option',(state.providers.find(p=>p.id===state.globalProvider)?.label??state.globalProvider)+' key not configured');ph.value='';$('model').replaceChildren(ph)}controls()}catch(e){error(e.message);$('status').textContent='Runtime unavailable';controls()}

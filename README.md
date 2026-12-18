@@ -196,3 +196,7 @@ The runtime remains dependency-free. For development, the initial strict TypeScr
 ### Consolidated offline qualification
 
 From a clean checkout, run `npm run qualify:w1` to collect exact-commit native, type, README Architect mechanical and optional Chromium browser evidence. The README mechanical checks require Python 3.9+; actual reader first success and Gold acceptance are separate gates. See [offline qualification runner](docs/qualification/offline-runner.md) for optional Python/Playwright setup, receipt interpretation and remaining live/independent gates. The runner cannot approve a release or silently convert a blocked gate to a pass.
+
+### Optional Sonic Rift local voice
+
+If you run [Sonic Rift](https://github.com/Knapp-Kevin/sonic-rift) locally on `http://127.0.0.1:8765` (with `hexgrad/Kokoro-82M` and 9 preset voices), open **Runtime settings** -> **Local voice & Sonic Rift**, select **Sonic Rift (local neural API)**, click **Connect & load voices**, assign or apply the 9 Kokoro preset voices, and save your voice profile. In **Consult**, expand **Optional local voice**, load voices, and explicitly check the session consent box. Text remains authoritative whenever Sonic Rift is offline or disabled.

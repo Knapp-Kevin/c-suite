@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "scope": "synthetic Sonic Rift loopback API in headless Chromium; live RTX 5070 Ti audible run remains separate",
+  "results": [
+    {
+      "viewport": [
+        1280,
+        900
+      ],
+      "status": "PASS",
+      "externalRequests": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "status": "PASS",
+      "externalRequests": 0
+    }
+  ],
+  "speechCallsObserved": 6
+}
