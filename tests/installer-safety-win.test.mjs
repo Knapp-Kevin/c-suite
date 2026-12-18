@@ -119,6 +119,22 @@ test('Windows installer enforces ownership, reparse/path/overlap guards, full pa
   const unClean=JSON.parse(runInstaller(['-Action','uninstall','-InstallDir',cleanDir]));
   assert.equal(unClean.removedRoot,true);
   assert.ok(!existsSync(cleanDir));
+
+  // 11. Reject unexpected unmanifested extra file inside staged payload
+  const stageExtra=join(tmp,'stage-extra');
+  const extraInstall=join(tmp,'app-extra');
+  execFileSync(process.execPath,['tools/stage-tauri-bundle.mjs','--out',stageExtra],{cwd:root,encoding:'utf8'});
+  writeFileSync(join(stageExtra,'public','unexpected-extra.txt'),'rogue-file');
+  expectFail(['-Action','install','-SourceDir',stageExtra,'-InstallDir',extraInstall],/Unexpected unmanifested file/i);
+  assert.ok(!existsSync(extraInstall));
+
+  // 12. Preserve backup directory when rollback itself fails during upgrade
+  const rbInstall=join(tmp,'app-rb');
+  runInstaller(['-Action','install','-SourceDir',stageV1,'-InstallDir',rbInstall]);
+  expectFail(['-Action','upgrade','-SourceDir',stageV1,'-InstallDir',rbInstall,'-SimulateFailureAfterBackup','-SimulateRollbackFailure'],/backup preserved at:/i);
+  const backups=readdirSync(tmp).filter(n=>n.startsWith('.csuite-backup-'));
+  assert.equal(backups.length,1,'Backup directory must be preserved when rollback fails');
+  assert.ok(existsSync(join(tmp,backups[0],'src','server.mjs')));
  }finally{
   rmSync(tmp,{recursive:true,force:true});
  }

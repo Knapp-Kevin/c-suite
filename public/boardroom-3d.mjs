@@ -289,7 +289,7 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
 
  function resize(){
   const rect=container.getBoundingClientRect();
-  const w=Math.max(300,Math.min(Math.round(rect.width||920),1200));
+  const w=Math.max(300,Math.min(Math.round(rect.width||920),960));
   const h=Math.round(w*(w<500?0.68:0.52));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;scheduleDraw()}
  }
@@ -443,6 +443,11 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
   },
   async measure(n=30){
    if(disposed||lost)return null;
+   for(let i=0;i<2;i++){
+    await new Promise(requestAnimationFrame);
+    drawFrame();
+    gl.finish();
+   }
    const intervals=[],drawMs=[];
    let prev;
    for(let i=0;i<n;i++){

@@ -19,12 +19,12 @@ export function anthropicCatalogJson(extraIds=''){
  return JSON.stringify(list);
 }
 const definitions={openrouter:['OpenRouter','OPENROUTER_API_KEY'],openai:['OpenAI','OPENAI_API_KEY','OPENAI_MODELS_JSON'],anthropic:['Claude (Anthropic)','ANTHROPIC_API_KEY','ANTHROPIC_MODELS_JSON']};
-export function providerInfo(env){return PROVIDERS.map(id=>({id,label:definitions[id][0],hasKey:!!env[definitions[id][1]],paidOnly:id!=='openrouter',catalogConfigured:id==='openrouter'||!!env[definitions[id][2]]||(id==='anthropic'&&!!env.ANTHROPIC_MODEL_IDS)}))}
+export function providerInfo(env){return PROVIDERS.map(id=>({id,label:definitions[id][0],hasKey:!!env[definitions[id][1]],paidOnly:id!=='openrouter',catalogConfigured:id==='openrouter'||id==='anthropic'||!!env[definitions[id][2]]}))}
 export function selectProvider(id,env,fetcher=fetch){
  if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');
  const [,key,catalog]=definitions[id];
  if(id!=='openrouter'){
-  const rawCatalog=id==='anthropic'&&!env[catalog]&&env.ANTHROPIC_MODEL_IDS?anthropicCatalogJson(env.ANTHROPIC_MODEL_IDS):env[catalog];
+  const rawCatalog=id==='anthropic'&&!env[catalog]?anthropicCatalogJson(env.ANTHROPIC_MODEL_IDS??''):env[catalog];
   return directProvider(id,env[key],rawCatalog,fetcher);
  }
  const router=openRouter(env[key],fetcher);
@@ -46,6 +46,8 @@ export function selectProvider(id,env,fetcher=fetch){
 export function inferencePlan(input,agentIds,allowPaid){
  const fail=message=>{throw new BoardError(message)};
  if(!input||!['direct','chair','council'].includes(input.mode))fail('Invalid meeting mode');
+ const defaultProvider=input.defaultProvider??'openrouter';
+ if(!PROVIDERS.includes(defaultProvider))fail('Unknown inference provider');
  const ids=new Set(agentIds),mapping=input.officerInference;
  if(mapping!==undefined&&(!mapping||typeof mapping!=='object'||Array.isArray(mapping)||Object.keys(mapping).length>ids.size))fail('Invalid officer inference assignments');
  const overrides=Object.create(null);
@@ -55,7 +57,7 @@ export function inferencePlan(input,agentIds,allowPaid){
  }
  const candidateIds=input?.mode==='direct'?[input.agentId]:input?.mode==='council'?['alex',...(Array.isArray(input.participants)?input.participants:[])]:[...ids];
  if(candidateIds.some(id=>!ids.has(id)))fail('Unknown officer');
- const routes=Object.fromEntries(candidateIds.map(id=>[id,overrides[id]??{provider:'openrouter',model:input.model}]));
+ const routes=Object.fromEntries(candidateIds.map(id=>[id,overrides[id]??{provider:defaultProvider,model:input.model}]));
  for(const route of Object.values(routes)){
   if(typeof route.model!=='string'||!route.model.trim()||route.model.length>200)fail('Assign an inference model to every potential officer');
   if(route.provider!=='openrouter'&&(!allowPaid||input.paid!==true))fail('Direct provider requires paid inference opt-in');

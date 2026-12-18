@@ -5,7 +5,8 @@ param(
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'C-Suite-Desktop'),
     [string]$SourceDir = '',
     [switch]$PurgeData,
-    [switch]$SimulateFailureAfterBackup
+    [switch]$SimulateFailureAfterBackup,
+    [switch]$SimulateRollbackFailure
 )
 
 $ErrorActionPreference = 'Stop'
@@ -118,11 +119,14 @@ function Test-StagedPayload {
             throw "Missing required staged item '$req' in $Src"
         }
     }
+    $expectedPaths = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($entry in $manifest.files) {
         $rel = [string]$entry.path
         if ([string]::IsNullOrWhiteSpace($rel) -or $rel.StartsWith('/') -or $rel.StartsWith('\') -or $rel.Contains('..') -or $rel.Contains(':')) {
             throw "Unsafe relative path in runtime-manifest.json: $rel"
         }
+        $normRel = ($rel -replace '\\', '/').TrimStart('/')
+        $null = $expectedPaths.Add($normRel)
         $filePath = Join-Path $Src ($rel -replace '/', '\')
         if (-not (Test-Path -LiteralPath $filePath -PathType Leaf)) {
             throw "Missing staged file listed in manifest: $rel"
@@ -135,6 +139,26 @@ function Test-StagedPayload {
         $actualHash = Get-Sha256 -Path $filePath
         if ($actualHash -ne ([string]$entry.sha256).ToLowerInvariant()) {
             throw "Staged file SHA-256 mismatch for $rel"
+        }
+    }
+    $srcPrefix = $Src.TrimEnd('\') + '\'
+    foreach ($itemName in ($REQUIRED_ITEMS + @('c-suite.exe', 'c-suite'))) {
+        $itemPath = Join-Path $Src $itemName
+        if (-not (Test-Path -LiteralPath $itemPath)) { continue }
+        $itemObj = Get-Item -LiteralPath $itemPath -Force
+        if ($itemObj.PSIsContainer) {
+            $files = Get-ChildItem -LiteralPath $itemPath -Recurse -File -Force
+            foreach ($f in $files) {
+                $relActual = ($f.FullName.Substring($srcPrefix.Length) -replace '\\', '/')
+                if (-not $expectedPaths.Contains($relActual)) {
+                    throw "Unexpected unmanifested file in staged payload: $relActual"
+                }
+            }
+        } else {
+            $relActual = ($itemObj.FullName.Substring($srcPrefix.Length) -replace '\\', '/')
+            if (-not $expectedPaths.Contains($relActual)) {
+                throw "Unexpected unmanifested file in staged payload: $relActual"
+            }
         }
     }
     return $manifest
@@ -268,6 +292,8 @@ switch ($Action) {
         $backup = Join-Path $parent (".csuite-backup-$id")
         $movedOld = New-Object System.Collections.Generic.List[string]
         $movedNew = New-Object System.Collections.Generic.List[string]
+        $rollbackFailed = $false
+        $rollbackErrors = New-Object System.Collections.Generic.List[string]
         try {
             $newManaged = Copy-VerifiedToStaging -Src $safeSource -StagingDir $staging -Manifest $manifest
             New-Item -ItemType Directory -Force -Path $backup | Out-Null
@@ -291,19 +317,32 @@ switch ($Action) {
         } catch {
             foreach ($name in $movedNew) {
                 $p = Join-Path $safeInstall $name
-                if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue }
+                if (Test-Path -LiteralPath $p) {
+                    try { Remove-Item -LiteralPath $p -Recurse -Force } catch { $rollbackFailed = $true; $rollbackErrors.Add("remove ${name}: $($_.Exception.Message)") }
+                }
             }
             foreach ($name in $movedOld) {
                 $b = Join-Path $backup $name
                 $dst = Join-Path $safeInstall $name
                 if ((Test-Path -LiteralPath $b) -and -not (Test-Path -LiteralPath $dst)) {
-                    Move-Item -LiteralPath $b -Destination $dst -Force -ErrorAction SilentlyContinue
+                    try {
+                        if ($SimulateRollbackFailure) {
+                            throw 'Simulated rollback failure'
+                        }
+                        Move-Item -LiteralPath $b -Destination $dst -Force
+                    } catch {
+                        $rollbackFailed = $true
+                        $rollbackErrors.Add("restore ${name}: $($_.Exception.Message)")
+                    }
                 }
+            }
+            if ($rollbackFailed) {
+                throw "Upgrade failed ($($_.Exception.Message)) and rollback could not restore all items; backup preserved at: $backup ($($rollbackErrors -join '; '))"
             }
             throw
         } finally {
             if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue }
-            if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue }
+            if (-not $rollbackFailed -and (Test-Path -LiteralPath $backup)) { Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue }
         }
     }
     'uninstall' {
