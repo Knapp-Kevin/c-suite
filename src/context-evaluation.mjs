@@ -12,7 +12,13 @@ export const MODES=Object.freeze({
  icm:{skillMode:'core',primerMode:false,broker:false}
 });
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
-const ICM_CASE_SHA256='e9199e3e11b2eb276ea1db5a4bb88ea717e0cfd618d57a94a7f45527f5434729';
+const ICM_CASE_SHA256=new Set([
+ 'e9199e3e11b2eb276ea1db5a4bb88ea717e0cfd618d57a94a7f45527f5434729',
+ 'ceb2569d39dbdd8cc157d6d47bce3cb2ba3f2fd21ea12089f557ead76966ea24',
+ '90eb33cea87716972d5816f6580a50d11f83538a39a055b5ccf2abc0ff6b6e76',
+ '81662aeee635d790c0bd23fb63d2efc210d58c079499c159b2a124e1429d16a0',
+ 'e88b903102158656cba7f79aa021046849240862aac91930a960a2bd161abb7a'
+]);
 const token=v=>Number.isSafeInteger(v)&&v>=0?v:null;
 const total=(rows,key)=>rows.length&&rows.every(r=>r[key]!==null)?rows.reduce((n,r)=>n+r[key],0):null;
 export function usageMetrics(u){
@@ -22,7 +28,7 @@ export function usageMetrics(u){
 export function summarizeCalls(rows){
  return {attempted:rows.length,returned:rows.filter(r=>r.status==='returned').length,promptBytes:rows.reduce((n,r)=>n+r.promptBytes,0),inputTokens:total(rows,'inputTokens'),outputTokens:total(rows,'outputTokens'),reportedCost:total(rows,'cost'),providerLatencyMs:rows.reduce((n,r)=>n+r.latencyMs,0),actualModels:[...new Set(rows.map(r=>r.actualModel).filter(Boolean))]};
 }
-export function allowedModes(c){if(hash(c)===ICM_CASE_SHA256)return ['full','icm'];return c.mode==='direct'?Object.keys(MODES).filter(m=>m!=='icm'):['full','primer','broker']}
+export function allowedModes(c){if(ICM_CASE_SHA256.has(hash(c)))return ['full','icm'];return c.mode==='direct'?Object.keys(MODES).filter(m=>m!=='icm'):['full','primer','broker']}
 // Preserve user-visible evidence disclosures without exporting private routing metadata.
 function reviewResponse(x,baselineRefs){
  const receipt=x.receipt??{};

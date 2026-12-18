@@ -5,7 +5,7 @@
 ## Inputs
 
 - Reference: [canonical persona](../persona.md), [forecast section manifest](forecast.json), [pinned executive skills](../../stacks.json).
-- Working: [fictional forecast fixture](../../../benchmarks/icm-case.json). The actual request, history and organization-scoped source packet remain in the meeting runtime; no persistent data is read by this context contract.
+- Working: [fictional forecast fixture](../../../benchmarks/icm-case.json) and [adversarial forecast fixtures](../../../benchmarks/icm-adversarial-cases.json). The actual request, history and organization-scoped source packet remain in the meeting runtime; no persistent data is read by this context contract.
 - Do not generalize the route to a real request, another officer, or a broader commercial task.
 
 ## Process
@@ -14,7 +14,7 @@
 2. Verify the complete source digest and every selected contiguous range before assembling exact text.
 3. Apply the existing host policy, mandate, evidence and artifact contracts, and the same complete pinned skills without change.
 4. On changed source or unsupported route use the original full persona. A fallback is not valid evidence of a successful projection.
-5. Record the source/section/projection digests and byte counts privately; retain the ordinary evidence and artifact receipts.
+5. Record source/section/projection digests, selected and deferred exact range coverage and byte counts privately; retain the ordinary evidence and artifact receipts.
 
 ## Outputs and check
 
