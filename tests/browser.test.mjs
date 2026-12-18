@@ -452,3 +452,24 @@ test('unsaved text edits survive artifact filtering and export but cannot be app
  editor().value='Second unsaved A';editor().oninput();allowed=false;$('discardArtifactEdits').onclick();assert.equal(state.artifactEdits.size,1);allowed=true;$('discardArtifactEdits').onclick();assert.equal(state.artifactEdits.size,0);assert.equal(editor().value,'Unsaved A edit');
  editor().value='Do not leak A';editor().oninput();enterWorkspace({...records,organization:{...records.organization,id:'org-B'},artifacts:[{...artifact,organizationId:'org-B',body:'B record'}]});assert.equal(state.artifactEdits.size,0);assert.equal(editor().value,'B record');assert.ok(!exportTranscript().includes('Do not leak A'));
 });
+
+test('executive briefing reports consultation records without data entry',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element('div'));return ids.get(id)};
+ const document={getElementById:$,createElement:t=>new Element(t),createElementNS:(ns,t)=>new Element(t),querySelectorAll:()=>[]};
+ const fetch=async()=>({ok:true,json:async()=>({agents:[{id:'alex',name:'Alex',role:'CEO',skills:[],crossoverSkills:[]},{id:'morgan',name:'Morgan',role:'CPO',skills:[],crossoverSkills:[]}],hasKey:false})}),AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {state,renderBriefing,controls}=await new AF('document','fetch','confirm',source+'\nreturn {state,renderBriefing,controls};')(document,fetch,()=>true);
+ renderBriefing();assert.match($('briefingSummary').textContent,/Select or create/);assert.equal($('briefingReport').children.length,0);
+ state.org={name:'Fictional Co',context:''};
+ const common={evidenceStatus:'hypothetical',sources:[],revision:1};
+ state.artifacts=[{...common,officerId:'alex',type:'decision',title:'Enter market B',status:'draft'},{...common,officerId:'morgan',type:'document',title:'Hiring plan',status:'draft'},{...common,officerId:'alex',type:'decision',title:'Freeze budget',status:'principal-approved'}];
+ state.evidenceRequirements=[{id:'r1',revision:1,officerId:'morgan',status:'pending',request:{need:'Current headcount',priority:'required'}}];
+ state.knowledge=[{id:'k1',title:'Board memo',revision:1,active:1},{id:'k2',title:'Old memo',revision:2,active:0}];
+ controls();
+ assert.match($('briefingSummary').textContent,/^1 decision awaiting you · 1 open evidence request · 0 overdue follow-ups · 1 work product/);
+ const sections=$('briefingReport').children,titles=sections.map(s=>s.children[0].textContent);
+ assert.deepEqual(titles,['Decisions awaiting you (1)','Evidence the team still needs (1)','Latest work products (1)','Executive contributions (2)','Scheduled follow-ups (0)','Approved decisions (1)','Documents on file (1)']);
+ assert.equal(sections[0].children[1].children[0].textContent,'Enter market B');assert.match(sections[0].children[1].children[1].textContent,/^Alex · draft/);
+ assert.match(sections[1].children[1].children[1].textContent,/^Morgan · required · pending/);
+ const review=sections[0].children[2];review.onclick();assert.equal(state.view,'artifacts');assert.deepEqual(state.artifactFilter,{type:'decision',status:'draft',search:''});assert.equal($('artifactList').children.length,1);
+ const before=$('briefingReport').children;controls();assert.equal($('briefingReport').children,before,'unchanged records do not re-render the report');
+});

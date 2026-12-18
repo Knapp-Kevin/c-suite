@@ -191,7 +191,7 @@ $('recoverMeeting').onclick=()=>workspaceOperation(async()=>{
  else throw Error('Invalid recovery response');
  view.append(el('p',message));
 });
-const VIEWS=['consult','artifacts','knowledge','archive','organization','settings'];
+const VIEWS=['consult','briefing','artifacts','knowledge','archive','organization','settings'];
 function focusViewHeading(view){
  const heading=$('view-'+view).querySelector?.('h1');
  if(heading){heading.tabIndex=-1;heading.focus()}
@@ -287,7 +287,55 @@ function updateOverview(){
  for(const [key,value] of Object.entries(counts))$(key).textContent=String(value);
  $('activeOrganization').textContent=state.org?.name??'No organization selected';
  $('workspaceIdentity').textContent=state.org?state.org.name+' · '+(state.workspace?'saved workspace':'unsaved session'):'Select or create an organization to begin.';
+ renderBriefing();
  syncBoardroom3d();
+}
+let briefingKey='';
+function briefingRecords(){
+ const orgId=state.workspace?.id??null;
+ const artifacts=state.artifacts.filter(a=>orgId?a.organizationId===orgId:!a.organizationId);
+ const {rows,gaps,overdue}=agenda();
+ return {artifacts,rows,gaps,overdue,knowledge:state.knowledge.filter(k=>k.active)};
+}
+function reviewArtifacts(type,status){
+ if(state.busy)return;
+ state.artifactFilter={type,status,search:''};$('artifactType').value=type;$('artifactStatus').value=status;$('artifactSearch').value='';
+ renderArtifacts();showView('artifacts');
+}
+function briefingSection(title,count,empty){
+ const s=el('section',null,'artifactPanel briefing-section'),h=el('h2',title+' ('+count+')');s.append(h);
+ if(!count)s.append(el('p',empty,'briefing-empty'));
+ return s;
+}
+function renderBriefing(){
+ const root=$('briefingReport');if(!root)return;
+ const r=briefingRecords(),officer=id=>agent(id)?.name??id;
+ const key=JSON.stringify([state.workspace?.id,state.busy,r.artifacts.map(a=>[a.artifactId??a.id,a.revision,a.status]),r.rows.map(x=>x.label),r.gaps.map(g=>[g.id,g.revision,g.status]),r.knowledge.map(k=>[k.id,k.revision])]);
+ if(key===briefingKey)return;briefingKey=key;
+ root.replaceChildren();
+ if(!state.org){$('briefingSummary').textContent='Select or create an organization; the briefing fills in as you consult the executive team.';return}
+ const drafts=r.artifacts.filter(a=>a.type==='decision'&&a.status==='draft'),approved=r.artifacts.filter(a=>a.type==='decision'&&a.status==='principal-approved'),work=r.artifacts.filter(a=>a.type!=='decision');
+ $('briefingSummary').textContent=drafts.length+' decision'+(drafts.length===1?'':'s')+' awaiting you · '+r.gaps.length+' open evidence request'+(r.gaps.length===1?'':'s')+' · '+r.overdue+' overdue follow-up'+(r.overdue===1?'':'s')+' · '+work.length+' work product'+(work.length===1?'':'s')+(state.workspace?'':' · unsaved session: records clear when you leave');
+ const pending=briefingSection('Decisions awaiting you',drafts.length,'No decision drafts are waiting. Ask an executive for a recommendation in Consult.');
+ for(const a of drafts){const b=el('article',null,'artifact');b.append(el('h3',a.title),el('small',officer(a.officerId)+' · draft'+(a.approvalBlocked?' · needs reassessment before approval':'')));pending.append(b)}
+ if(drafts.length){const go=el('button','Review decision drafts','secondary');go.type='button';go.disabled=state.busy;go.onclick=()=>reviewArtifacts('decision','draft');pending.append(go)}
+ const team=briefingSection('Executive contributions',new Set(r.artifacts.map(a=>a.officerId)).size,'No executive work products yet.');
+ const byOfficer=new Map();for(const a of r.artifacts){const list=byOfficer.get(a.officerId)??[];list.push(a);byOfficer.set(a.officerId,list)}
+ for(const [id,list] of byOfficer){const b=el('article',null,'artifact'),n=t=>list.filter(a=>a.type===t).length,latest=list[list.length-1];b.append(el('h3',officer(id)),el('small',n('document')+' document(s) · '+n('chart')+' chart(s) · '+n('decision')+' decision(s)'),el('p','Latest: '+latest.title+' ('+latest.type+')'));team.append(b)}
+ const products=briefingSection('Latest work products',work.length,'Documents and charts the executives produce appear here.');
+ for(const a of work.slice(-6).reverse()){const b=el('article',null,'artifact');b.append(el('h3',a.title),el('small',officer(a.officerId)+' · '+a.type+(a.evidenceStatus?' · '+a.evidenceStatus:'')));products.append(b)}
+ if(work.length){const go=el('button','Open all work products','secondary');go.type='button';go.disabled=state.busy;go.onclick=()=>reviewArtifacts('','');products.append(go)}
+ const gaps=briefingSection('Evidence the team still needs',r.gaps.length,'No open evidence requests.');
+ for(const g of r.gaps){const b=el('article',null,'artifact');b.append(el('h3',g.request.need),el('small',officer(g.officerId)+' · '+g.request.priority+' · '+g.status));gaps.append(b)}
+ if(r.gaps.length){const go=el('button','Answer with a document','secondary');go.type='button';go.disabled=state.busy;go.onclick=()=>showView('knowledge');gaps.append(go)}
+ const follow=r.rows.filter(x=>x.open);
+ const plan=briefingSection('Scheduled follow-ups',follow.length,'No follow-ups scheduled.');
+ for(const x of follow){const b=el('article',null,'artifact');b.append(el('h3',x.a.title),el('small',officer(x.a.officerId)+' · '+x.label));plan.append(b)}
+ const log=briefingSection('Approved decisions',approved.length,'No decisions approved yet.');
+ for(const a of approved.slice(-6).reverse()){const b=el('article',null,'artifact');b.append(el('h3',a.title),el('small',officer(a.officerId)+' · approved by you'));log.append(b)}
+ const docs=briefingSection('Documents on file',r.knowledge.length,'No documents added. Add one under Knowledge when the team asks for evidence.');
+ if(r.knowledge.length){const ul=el('ul');for(const k of r.knowledge)ul.append(el('li',k.title));docs.append(ul)}
+ root.append(pending,gaps,products,team,plan,log,docs);
 }
 function candidateOfficers(){const mode=$('mode').value;return mode==='direct'?[state.selected]:mode==='council'?['alex',...Array.from(document.querySelectorAll('#inviteList input:checked')).map(x=>x.value)]:state.agents.map(a=>a.id)}
 function globalProviderHasKey(){const p=state.providers.find(x=>x.id===state.globalProvider);return p?!!p.hasKey:(state.globalProvider==='openrouter'&&state.hasKey)}
@@ -426,7 +474,7 @@ function controls(){
  $('skillChoice').disabled=state.busy||$('mode').value!=='direct';
  $('updateWorkspace').disabled=state.busy||!state.workspace;
  $('previewDeletion').disabled=state.busy||!state.workspace;$('deleteWorkspace').disabled=state.busy||!state.workspace||!state.deletionPreview||$('deletionConfirmation').value!==state.workspace.id;
- $('refreshEvidence').disabled=state.busy||!state.workspace;$('includeKnowledge').disabled=state.busy||!state.workspace||!!state.guidedPin;$('brokerMode').disabled=state.busy||!state.workspace||!!state.guidedPin||!$('includeKnowledge').checked||!$('evidenceMode').checked;$('addKnowledge').disabled=state.busy||!state.workspace;$('listMeetings').disabled=state.busy||!state.workspace;$('meetingArchive').disabled=state.busy||!state.workspace;$('openMeetingArchive').disabled=state.busy||!state.workspace||!$('meetingArchive').value;
+ $('refreshEvidence').disabled=state.busy||!state.workspace;$('includeKnowledge').disabled=state.busy||!state.workspace||!!state.guidedPin;$('brokerMode').disabled=state.busy||!state.workspace||!!state.guidedPin||!$('includeKnowledge').checked||!$('evidenceMode').checked;$('addKnowledge').disabled=state.busy||!state.workspace;$('knowledgeFile').disabled=state.busy||!state.workspace;$('listMeetings').disabled=state.busy||!state.workspace;$('meetingArchive').disabled=state.busy||!state.workspace;$('openMeetingArchive').disabled=state.busy||!state.workspace||!$('meetingArchive').value;
  $('openWorkspace').disabled=state.busy||!$('savedWorkspaces').value;
  document.querySelectorAll('.decision-action').forEach(e=>e.disabled=state.busy);
 }
@@ -1428,6 +1476,23 @@ $('clearReassessment').onclick=()=>{clearReassessment();controls()};
 function renderEvidence(){const list=$('evidenceList');list.replaceChildren();$('evidenceCount').textContent=state.evidenceRequirements.length+' recorded requirements · '+state.evidenceRequirements.filter(x=>['pending','review-required'].includes(x.status)).length+' awaiting review';for(const r of state.evidenceRequirements){const b=el('article',null,'artifact');b.append(el('h3',r.request.need),el('small',(agent(r.officerId)?.name??r.officerId)+' · '+r.request.priority+' · '+r.status+' · revision '+r.revision),el('p',r.request.reason),el('small','Meeting '+r.meetingId+' / turn '+r.turnOrdinal+' · '+(r.skillPin?r.skillPin.id+'@'+r.skillPin.version:'General executive requirement')+(r.originCurrent?'':' · historical context or sources changed')));for(const e of r.history)b.append(el('p','Disposition '+e.revision+' · '+e.action+' · '+e.note+' · '+e.sourceRefs.map(x=>x.sourceId+'@'+x.revision).join(', ')));const note=el('textarea');note.maxLength=1000;note.rows=2;const label=el('label','Principal rationale');label.append(note);b.append(label);const source=el('select'),none=el('option','Select supporting local document');none.value='';source.append(none);for(const k of state.knowledge.filter(k=>k.active)){const option=el('option',k.title+' · revision '+k.revision);option.value=k.id;source.append(option)}const sourceLabel=el('label','Supporting document');sourceLabel.append(source);const pending=['pending','review-required'].includes(r.status);if(pending)b.append(sourceLabel);const action=(name,disposition)=>{const button=el('button',name,'secondary decision-action');button.type='button';button.onclick=()=>{if(state.busy||state.workspace?.id!==r.organizationId)return;const text=note.value.trim();if(!text)return error('Enter a disposition rationale.');const k=state.knowledge.find(k=>k.id===source.value&&k.active);if(disposition==='accepted'&&!k)return error('Select an active supporting document.');if(!confirm('Record this principal disposition? It does not approve a decision or independently verify a fact.'))return;return workspaceOperation(async()=>refreshRecords(await workspaceCommand({action:'disposeEvidence',organizationId:r.organizationId,requirementId:r.id,revision:r.revision,contextRevision:state.workspace.revision,disposition,note:text,sourceRefs:disposition==='accepted'?[{kind:'document',sourceId:k.id,revision:k.revision}]:[]})))};b.append(button)};if(pending){action('Accept evidence for reassessment','accepted');action('Dismiss requirement','dismissed')}else action('Reopen requirement','reopened');const prepare=el('button','Prepare reassessment','secondary');prepare.type='button';prepare.onclick=()=>{if(state.busy||state.workspace?.id!==r.organizationId)return;if(($('prompt').value.trim()||state.guidedPin)&&!confirm('Replace the unsent question?'))return;clearGuidedPin();selectOfficer(r.officerId);$('mode').value='direct';updateMode();$('evidenceMode').checked=true;$('includeKnowledge').checked=true;state.reassessment={id:r.id,revision:r.revision};$('reassessmentLabel').textContent='Selected requirement: '+r.request.need+' · revision '+r.revision+' · supporting documents will be shared';$('clearReassessment').hidden=false;$('prompt').value='Reassess evidence requirement '+r.id+': '+r.request.need+'. Original reason: '+r.request.reason+'. Current register status: '+r.status+'. Assess current authorized evidence, disclose remaining gaps, and do not treat prior disposition as independent verification.';showView('consult');controls()};b.append(prepare);list.append(b)}}
 $('refreshEvidence').onclick=()=>{if(!state.workspace)return;return workspaceOperation(async()=>{const r=await workspaceCommand({action:'evidenceRegister',organizationId:state.workspace.id});state.evidenceRequirements=r.evidenceRequirements;renderEvidence()})};
 function refreshRecords(r){state.followUps=r.followUps??[];const unsaved=state.artifacts.filter(a=>!a.organizationId);state.artifacts=[...r.artifacts,...unsaved];state.decisionEvents=r.decisions;state.supersessions=r.supersessions??[];state.knowledge=r.knowledge??[];state.evidenceRequirements=r.evidenceRequirements??[];renderArtifacts();renderKnowledge();renderEvidence()}
+const KNOWLEDGE_FILE_TYPES=/\.(txt|md|markdown|csv|json)$/i;
+$('knowledgeFile').onchange=()=>{
+ const input=$('knowledgeFile'),file=input.files?.[0],status=$('knowledgeFileStatus');
+ if(!file||!state.workspace||state.busy){input.value='';return}
+ if(!KNOWLEDGE_FILE_TYPES.test(file.name)){input.value='';status.textContent='Choose a text document (.txt, .md, .csv or .json).';return}
+ if(file.size>64000){input.value='';status.textContent=file.name+' is too large; documents are limited to 6,000 characters.';return}
+ const orgId=state.workspace.id,revision=state.workspace.revision;
+ return workspaceOperation(async()=>{
+  const body=(await file.text()).replace(/^﻿/,'').trim();input.value='';
+  if(!body){status.textContent=file.name+' is empty.';return}
+  if(body.length>6000){status.textContent=file.name+' has '+body.length.toLocaleString()+' characters; the limit is 6,000. Split it into smaller documents.';return}
+  if(state.workspace?.id!==orgId||state.workspace.revision!==revision){status.textContent='Workspace changed; choose the document again.';return}
+  const title=file.name.replace(/\.[^.]+$/,'').slice(0,160)||'Untitled document';
+  refreshRecords(await workspaceCommand({action:'addKnowledge',organizationId:orgId,revision,title,body}));
+  status.textContent='Added '+title+'. The executives can now read it when knowledge retrieval is on.';
+ });
+};
 $('addKnowledge').onclick=()=>{if(!state.workspace||state.busy)return;const title=$('knowledgeTitle').value.trim(),body=$('knowledgeBody').value.trim();if(!title||!body)return error('Enter a knowledge title and content.');return workspaceOperation(async()=>{refreshRecords(await workspaceCommand({action:'addKnowledge',organizationId:state.workspace.id,revision:state.workspace.revision,title,body}));$('knowledgeTitle').value='';$('knowledgeBody').value=''})};
 $('meetingArchive').onchange=controls;
 $('listMeetings').onclick=()=>{if(!state.workspace)return;return workspaceOperation(async()=>{const r=await workspaceCommand({action:'listMeetings',organizationId:state.workspace.id});const list=$('meetingArchive');list.replaceChildren();$('archiveView').replaceChildren();const none=el('option','Select archived meeting');none.value='';list.append(none);for(const x of r.meetings){const option=el('option',x.updatedAt+' · '+x.turns+' turns · '+x.id.slice(0,8));option.value=x.id;list.append(option)}list.value=''})};

@@ -71,3 +71,6 @@ main.workspace-shell{display:grid;grid-template-columns:230px minmax(0,1fr);alig
 .commercial-review fieldset{min-inline-size:0;margin:12px 0;padding:12px}.commercial-review legend{white-space:normal;overflow-wrap:anywhere}
 
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important;scroll-behavior:auto!important}}
+.briefing-report{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;align-items:start}
+.briefing-section h2{margin-top:0}
+.briefing-empty{opacity:.75}

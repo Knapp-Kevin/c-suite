@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parent.parent
 NODE = os.environ.get('C_SUITE_NODE', 'node')
-VIEWS = ['organization', 'consult', 'artifacts', 'knowledge', 'archive', 'settings']
+VIEWS = ['organization', 'consult', 'briefing', 'artifacts', 'knowledge', 'archive', 'settings']
 
 SEED_JS = """import {WorkspaceStore} from './src/workspace-store.mjs';
 import {randomUUID} from 'node:crypto';
@@ -175,6 +175,8 @@ def main():
 
                         # Keyboard Tab + Enter navigation check
                         page.locator('#nav-consult').focus()
+                        page.keyboard.press('Tab')
+                        expect(page.locator('#nav-briefing')).to_be_focused()
                         page.keyboard.press('Tab')
                         expect(page.locator('#nav-artifacts')).to_be_focused()
                         page.keyboard.press('Enter')

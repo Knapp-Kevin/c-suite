@@ -111,7 +111,9 @@ def main(capture=False):
                             assert len(config['agents'])==9 and config['allowPaid'] is False and config['hasKey'] is False
                             expect(page.locator('#view-organization')).to_be_visible()
                             expect(page.locator('#send')).to_be_disabled()
-                            page.locator('#nav-consult').focus(); page.keyboard.press('Tab'); expect(page.locator('#nav-artifacts')).to_be_focused()
+                            page.locator('#nav-consult').focus(); page.keyboard.press('Tab'); expect(page.locator('#nav-briefing')).to_be_focused()
+                            page.keyboard.press('Enter'); expect(page.locator('#view-briefing')).to_be_visible(); expect(page.locator('#briefingSummary')).to_contain_text('Select or create')
+                            page.keyboard.press('Tab'); expect(page.locator('#nav-artifacts')).to_be_focused()
                             page.keyboard.press('Enter'); expect(page.locator('#view-artifacts')).to_be_visible()
                             def open_workspace(org):
                                 page.locator('#nav-organization').click(); page.locator('#listWorkspaces').click(); page.locator('#savedWorkspaces').select_option(org['id']); page.locator('#openWorkspace').click(); expect(page.locator('#view-consult')).to_be_visible()
@@ -281,13 +283,20 @@ def main(capture=False):
                             page.locator('#nav-consult').focus()
                             page.keyboard.press('Enter')
                             expect(page.locator('#nav-consult')).to_be_focused()
-                            for view in ['consult','artifacts','knowledge','archive','organization','settings']:
+                            for view in ['consult','briefing','artifacts','knowledge','archive','organization','settings']:
                                 page.locator('#nav-'+view).click(); expect(page.locator('#view-'+view)).to_be_visible(); expect(page.locator('#nav-'+view)).to_have_attribute('aria-pressed','true')
                                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2'),f'Horizontal overflow in {view} at {width}px'
                                 if evidence is not None:
                                     if view == 'artifacts': expect(page.get_by_role('heading',name='Fixture document',exact=True)).to_be_visible()
                                     if view == 'knowledge': expect(page.locator('#knowledgeList')).to_contain_text('A private fixture')
+                                    if view == 'briefing': expect(page.locator('#briefingReport')).to_contain_text('Decisions awaiting you (1)'); expect(page.locator('#briefingReport')).to_contain_text('Fixture decision'); expect(page.locator('#briefingReport')).to_contain_text('Fixture document')
                                     page.screenshot(path=str(evidence / f'{width}x{height}-{view}.png'), animations='disabled')
+                            page.locator('#nav-knowledge').click()
+                            page.locator('#knowledgeFile').set_input_files({'name':'Board memo.md','mimeType':'text/markdown','buffer':'Fictional board memo for upload qualification.'.encode()})
+                            expect(page.locator('#knowledgeFileStatus')).to_contain_text('Added Board memo'); expect(page.locator('#knowledgeList')).to_contain_text('Fictional board memo')
+                            page.locator('#knowledgeFile').set_input_files({'name':'too-long.txt','mimeType':'text/plain','buffer':('x'*6001).encode()})
+                            expect(page.locator('#knowledgeFileStatus')).to_contain_text('limit is 6,000')
+                            page.locator('#nav-briefing').click(); expect(page.locator('#briefingReport')).to_contain_text('Board memo')
                             page.locator('#nav-artifacts').click()
                             doc=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture document',exact=True))
                             doc.locator('summary').filter(has_text='Edit or view versions').click(); doc.locator('textarea').fill('A revised document'); page.locator('#artifactSearch').fill('not present'); page.locator('#clearArtifactFilters').click(); expect(doc.locator('textarea')).to_have_value('A revised document')
