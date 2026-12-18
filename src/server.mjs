@@ -3,7 +3,7 @@ import {createHash,randomUUID,timingSafeEqual} from 'node:crypto';
 import {meetingEvents} from './meeting-events.mjs';
 import {meetingReplay,submissionId} from './meeting-replay.mjs';
 import {assertActive,meetingCancellation} from './meeting-cancellation.mjs';
-import {readFile,mkdir} from 'node:fs/promises';
+import {readFile,writeFile,rename,unlink,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,dirname} from 'node:path';
 import {WorkspaceStore,StoreError} from './workspace-store.mjs';
@@ -22,7 +22,32 @@ let sessionEpoch=0;
 const inAppCredentials=sessionEnv.C_SUITE_IN_APP_CREDS==='1';
 const PROVIDER_KEY_VARS={openrouter:'OPENROUTER_API_KEY',openai:'OPENAI_API_KEY',anthropic:'ANTHROPIC_API_KEY'};
 const dbResolvedPath=resolve(root,sessionEnv.C_SUITE_DB_PATH??'local/workspace.sqlite');
+const profileFilePath=dbResolvedPath+'.inference-profile.json';
 const workspaceDbHash=createHash('sha256').update(dbResolvedPath.toLowerCase()).digest('hex').slice(0,16);
+function validateProfileJson(raw){
+ if(typeof raw!=='string'||raw.length>16000)throw new BoardError('Invalid inference profile');
+ let p;try{p=strictJson(raw)}catch{throw new BoardError('Invalid inference profile')}
+ if(!p||Array.isArray(p)||![1,2].includes(p.schemaVersion))throw new BoardError('Invalid inference profile');
+ const checkRoute=(r,label)=>{
+  if(!r||Array.isArray(r)||Object.keys(r).length!==2||!PROVIDERS.includes(r.provider)||typeof r.model!=='string'||!r.model.trim()||r.model!==r.model.trim()||r.model.length>200||/[\u0000-\u001f]/.test(r.model))throw new BoardError('Invalid '+label);
+  return {provider:r.provider,model:r.model};
+ };
+ let globalDefault;
+ if(p.schemaVersion===1){
+  if(Object.keys(p).length!==2||!p.assignments||Array.isArray(p.assignments)||typeof p.assignments!=='object')throw new BoardError('Invalid inference profile');
+  globalDefault={provider:'openrouter',model:'openrouter/free'};
+ }else{
+  if(Object.keys(p).length!==3||!p.globalDefault||!p.assignments||Array.isArray(p.assignments)||typeof p.assignments!=='object')throw new BoardError('Invalid inference profile');
+  globalDefault=checkRoute(p.globalDefault,'globalDefault');
+ }
+ if(Object.keys(p.assignments).length>library.agents.size)throw new BoardError('Invalid inference profile');
+ const assignments={};
+ for(const [id,r] of Object.entries(p.assignments)){
+  if(!library.agents.has(id))throw new BoardError('Invalid saved officer assignment');
+  assignments[id]=checkRoute(r,'saved officer assignment');
+ }
+ return JSON.stringify({schemaVersion:2,globalDefault,assignments});
+}
 const instanceNonce=typeof sessionEnv.C_SUITE_INSTANCE_NONCE==='string'&&sessionEnv.C_SUITE_INSTANCE_NONCE.length>0?sessionEnv.C_SUITE_INSTANCE_NONCE:randomUUID();
 function redactSecrets(text){
  let out=String(text??'');
@@ -55,7 +80,7 @@ const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&assets.has(path)){const [p,m]=assets.get(path);let b;try{b=await readFile(resolve(root,p))}catch{return json(res,404,{error:'Not found'})}res.writeHead(200,{'Content-Type':m});return res.end(b)}
   if(req.method==='GET'&&path==='/api/ready'){if(!readyMatch(req.headers['x-csuite-ready-probe']))return json(res,404,{error:'Not found'});return json(res,200,{ok:true,pid:process.pid,readyToken})}
   if(req.method==='GET'&&path==='/api/instance')return json(res,200,{productId:'com.csuite.boardroom',pid:process.pid,workspaceDbHash,instanceNonce});
-  if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,inAppCredentials,factoryDefault:{provider:'openrouter',model:'openrouter/free',allowPaid:false},localVoiceEnabled:sessionEnv.C_SUITE_LOCAL_VOICE==='1',meetingEvents:true,hasKey:!!sessionEnv.OPENROUTER_API_KEY,providers:providerInfo(sessionEnv),agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
+  if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,inAppCredentials,hasRuntimeProfile:true,factoryDefault:{provider:'openrouter',model:'openrouter/free',allowPaid:false},localVoiceEnabled:sessionEnv.C_SUITE_LOCAL_VOICE==='1',meetingEvents:true,hasKey:!!sessionEnv.OPENROUTER_API_KEY,providers:providerInfo(sessionEnv),agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
   if(req.method==='GET'&&path==='/api/models'){const envSnap={...sessionEnv},paidSnap=allowPaid;const id=new URL(req.url,origin).searchParams.get('provider')??'openrouter';if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');if(id!=='openrouter'&&!paidSnap)throw new BoardError('Paid models disabled',403);const models=await routerFor(id,envSnap).models();return json(res,200,{provider:id,models:models.filter(m=>textModel(m)&&knownPrice(m)&&(paidSnap||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:id==='openrouter'&&isFree(m),priceSource:m.priceSource??'provider-catalog'}))})}
   if(req.method==='POST'&&path==='/api/runtime/credentials'){
    if(!inAppCredentials)return json(res,404,{error:'Not found'});
@@ -99,6 +124,34 @@ const server=createServer(async(req,res)=>{
     throw new BoardError('Unknown credential action');
    }
    return json(res,200,{ok:true,sessionEpoch,allowPaid,hasKey:!!sessionEnv.OPENROUTER_API_KEY,providers:providerInfo(sessionEnv)});
+  }
+  if(req.method==='GET'&&path==='/api/runtime/profile'){
+   try{
+    const raw=await readFile(profileFilePath,'utf8');
+    try{return json(res,200,{profile:validateProfileJson(raw)})}catch{return json(res,200,{profile:raw})}
+   }catch(e){
+    if(e?.code==='ENOENT')return json(res,200,{profile:null});
+    throw new BoardError('Failed to read workspace inference profile',500);
+   }
+  }
+  if(req.method==='POST'&&path==='/api/runtime/profile'){
+   if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
+   if(busy)return json(res,409,{error:'Meeting or workspace operation already in progress'});
+   const input=await body(req);
+   if(!input||typeof input!=='object'||Array.isArray(input)||typeof input.action!=='string')throw new BoardError('Invalid profile action');
+   if(input.action==='save'){
+    const normalized=validateProfileJson(input.profileJson);
+    await mkdir(dirname(profileFilePath),{recursive:true,mode:0o700});
+    const tmp=profileFilePath+'.tmp-'+randomUUID();
+    await writeFile(tmp,normalized,{mode:0o600});
+    await rename(tmp,profileFilePath);
+    return json(res,200,{ok:true,profile:normalized});
+   }
+   if(input.action==='delete'){
+    try{await unlink(profileFilePath)}catch(e){if(e?.code!=='ENOENT')throw new BoardError('Failed to delete workspace inference profile',500)}
+    return json(res,200,{ok:true});
+   }
+   throw new BoardError('Unknown profile action');
   }
   if(req.method==='POST'&&path==='/api/workspace'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});

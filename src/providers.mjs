@@ -4,6 +4,16 @@ import {isFree,knownPrice,parsePrice} from './pricing.mjs';
 import {openRouter} from './openrouter.mjs';
 import {directProvider} from './direct-provider.mjs';
 export const PROVIDERS=['openrouter','openai','anthropic'];
+export function parseLoopbackMockUrl(raw){
+ if(!raw||process.env.C_SUITE_ALLOW_LOOPBACK_MOCKS!=='1')return null;
+ let u;
+ try{u=new URL(raw)}catch{throw new BoardError('Invalid loopback mock URL',400)}
+ const port=Number(u.port);
+ if(raw.includes('..')||u.protocol!=='http:'||u.hostname!=='127.0.0.1'||!u.port||!Number.isInteger(port)||port<1024||port>65535||u.username||u.password||u.search||u.hash){
+  throw new BoardError('Invalid loopback mock URL',400);
+ }
+ return u.toString().replace(/\/+$/,'');
+}
 export const DEFAULT_ANTHROPIC_MODELS=JSON.parse(readFileSync(new URL('./anthropic-models.json',import.meta.url),'utf8'));
 export function anthropicCatalogJson(extraIds=''){
  const list=DEFAULT_ANTHROPIC_MODELS.map(m=>({...m,pricing:{...m.pricing}}));

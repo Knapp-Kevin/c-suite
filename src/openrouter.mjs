@@ -1,11 +1,10 @@
 import {BoardError} from './errors.mjs';
 import {parsePrice} from './pricing.mjs';
 import {assertActive,providerSignal} from './meeting-cancellation.mjs';
+import {parseLoopbackMockUrl} from './providers.mjs';
 export function openRouter(key,fetcher=fetch){
  if(!key)throw new BoardError('Set OPENROUTER_API_KEY in .env',503);
- const overrideBase=process.env.C_SUITE_OPENROUTER_BASE_URL;
- if(overrideBase&&!overrideBase.startsWith('http://127.0.0.1:'))throw new BoardError('Invalid loopback OpenRouter base URL',400);
- const baseUrl=(overrideBase||'https://openrouter.ai/api/v1').replace(/\/+$/,'');
+ const baseUrl=parseLoopbackMockUrl(process.env.C_SUITE_OPENROUTER_BASE_URL)??'https://openrouter.ai/api/v1';
  async function req(path,init={},signal){
   assertActive(signal);
   let r;try{r=await fetcher(baseUrl+path,{...init,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},redirect:'error',signal:providerSignal(signal)})}catch{assertActive(signal);throw new BoardError('OpenRouter unavailable or timed out',502)}

@@ -256,6 +256,37 @@ pub fn parse_ready_line(line: &str) -> Option<(u16, u32)> {
     Some((parsed.port, parsed.pid))
 }
 
+fn validate_route_obj(
+    val: &serde_json::Value,
+    context: &str,
+) -> Result<(String, String), String> {
+    let route = val
+        .as_object()
+        .ok_or_else(|| format!("{context} must be an object"))?;
+    if route.len() != 2 {
+        return Err(format!("{context} must contain only provider and model"));
+    }
+    let provider = route
+        .get("provider")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| format!("Missing {context} provider"))?;
+    if !matches!(provider, "openrouter" | "openai" | "anthropic") {
+        return Err(format!("Unsupported {context} provider"));
+    }
+    let model = route
+        .get("model")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| format!("Missing {context} model"))?;
+    if model.trim().is_empty()
+        || model != model.trim()
+        || model.len() > 200
+        || model.chars().any(char::is_control)
+    {
+        return Err(format!("Invalid {context} model identifier"));
+    }
+    Ok((provider.to_string(), model.to_string()))
+}
+
 pub fn validate_inference_profile_json(raw: &str) -> Result<String, String> {
     if raw.len() > PROFILE_MAX_BYTES {
         return Err("Inference profile exceeds size limit".to_string());
@@ -265,12 +296,39 @@ pub fn validate_inference_profile_json(raw: &str) -> Result<String, String> {
     let obj = value
         .as_object()
         .ok_or_else(|| "Inference profile must be a JSON object".to_string())?;
-    if obj.len() != 2
-        || obj.get("schemaVersion").and_then(|v| v.as_u64()) != Some(1)
-        || !obj.contains_key("assignments")
-    {
-        return Err("Inference profile must contain only schemaVersion: 1 and assignments".to_string());
-    }
+    let version = obj
+        .get("schemaVersion")
+        .and_then(|v| v.as_u64())
+        .ok_or_else(|| "Inference profile schemaVersion is required".to_string())?;
+    let (global_provider, global_model) = match version {
+        1 => {
+            if obj.len() != 2 || !obj.contains_key("assignments") {
+                return Err(
+                    "Inference profile v1 must contain only schemaVersion: 1 and assignments"
+                        .to_string(),
+                );
+            }
+            ("openrouter".to_string(), "openrouter/free".to_string())
+        }
+        2 => {
+            if obj.len() != 3
+                || !obj.contains_key("globalDefault")
+                || !obj.contains_key("assignments")
+            {
+                return Err(
+                    "Inference profile v2 must contain only schemaVersion: 2, globalDefault, and assignments"
+                        .to_string(),
+                );
+            }
+            validate_route_obj(
+                obj.get("globalDefault").unwrap(),
+                "globalDefault",
+            )?
+        }
+        _ => {
+            return Err("Unsupported inference profile schemaVersion".to_string());
+        }
+    };
     let assignments = obj
         .get("assignments")
         .and_then(|v| v.as_object())
@@ -278,36 +336,23 @@ pub fn validate_inference_profile_json(raw: &str) -> Result<String, String> {
     if assignments.len() > 9 {
         return Err("Too many officer assignments".to_string());
     }
+    let mut normalized_assignments = serde_json::Map::new();
     for (officer, route_val) in assignments {
         if officer.trim().is_empty() || officer.len() > 64 {
             return Err("Invalid officer identifier".to_string());
         }
-        let route = route_val
-            .as_object()
-            .ok_or_else(|| "Officer route must be an object".to_string())?;
-        if route.len() != 2 {
-            return Err("Officer route must contain only provider and model".to_string());
-        }
-        let provider = route
-            .get("provider")
-            .and_then(|v| v.as_str())
-            .ok_or_else(|| "Missing route provider".to_string())?;
-        if !matches!(provider, "openrouter" | "openai" | "anthropic") {
-            return Err("Unsupported route provider".to_string());
-        }
-        let model = route
-            .get("model")
-            .and_then(|v| v.as_str())
-            .ok_or_else(|| "Missing route model".to_string())?;
-        if model.trim().is_empty()
-            || model != model.trim()
-            || model.len() > 200
-            || model.chars().any(char::is_control)
-        {
-            return Err("Invalid route model identifier".to_string());
-        }
+        let (provider, model) = validate_route_obj(route_val, "Officer route")?;
+        normalized_assignments.insert(
+            officer.clone(),
+            serde_json::json!({ "provider": provider, "model": model }),
+        );
     }
-    serde_json::to_string(&value).map_err(|_| "Failed to serialize profile".to_string())
+    let normalized = serde_json::json!({
+        "schemaVersion": 2,
+        "globalDefault": { "provider": global_provider, "model": global_model },
+        "assignments": normalized_assignments,
+    });
+    serde_json::to_string(&normalized).map_err(|_| "Failed to serialize profile".to_string())
 }
 
 fn generate_random_hex_128() -> String {
@@ -952,10 +997,25 @@ mod tests {
 
     #[test]
     fn validates_inference_profile_and_rejects_secrets_or_consent() {
-        let ok = r#"{"schemaVersion":1,"assignments":{"alex":{"provider":"openrouter","model":"openrouter/free"}}}"#;
-        assert!(validate_inference_profile_json(ok).is_ok());
+        let ok_v1 = r#"{"schemaVersion":1,"assignments":{"alex":{"provider":"openrouter","model":"openrouter/free"}}}"#;
+        let migrated = validate_inference_profile_json(ok_v1).expect("v1 migrates to v2");
+        let parsed_v1: serde_json::Value = serde_json::from_str(&migrated).unwrap();
+        assert_eq!(parsed_v1["schemaVersion"], 2);
+        assert_eq!(parsed_v1["globalDefault"]["provider"], "openrouter");
+        assert_eq!(parsed_v1["globalDefault"]["model"], "openrouter/free");
+        assert_eq!(parsed_v1["assignments"]["alex"]["model"], "openrouter/free");
 
-        let with_consent = r#"{"schemaVersion":1,"assignments":{"alex":{"provider":"openrouter","model":"openrouter/free"}},"paid":true}"#;
+        let ok_v2 = r#"{"schemaVersion":2,"globalDefault":{"provider":"anthropic","model":"claude-sonnet-5-5"},"assignments":{"daniel":{"provider":"openrouter","model":"openrouter/free"}}}"#;
+        let validated_v2 = validate_inference_profile_json(ok_v2).expect("v2 valid");
+        let parsed_v2: serde_json::Value = serde_json::from_str(&validated_v2).unwrap();
+        assert_eq!(parsed_v2["schemaVersion"], 2);
+        assert_eq!(parsed_v2["globalDefault"]["provider"], "anthropic");
+        assert_eq!(parsed_v2["globalDefault"]["model"], "claude-sonnet-5-5");
+
+        let bad_global = r#"{"schemaVersion":2,"globalDefault":{"provider":"unknown","model":"x"},"assignments":{}}"#;
+        assert!(validate_inference_profile_json(bad_global).is_err());
+
+        let with_consent = r#"{"schemaVersion":2,"globalDefault":{"provider":"openrouter","model":"openrouter/free"},"assignments":{"alex":{"provider":"openrouter","model":"openrouter/free"}},"paid":true}"#;
         assert!(validate_inference_profile_json(with_consent).is_err());
 
         let with_extra_route = r#"{"schemaVersion":1,"assignments":{"alex":{"provider":"openrouter","model":"openrouter/free","apiKey":"secret"}}}"#;

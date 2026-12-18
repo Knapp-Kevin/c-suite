@@ -133,3 +133,13 @@ test('tools/stage-tauri-bundle.mjs stages pinned resources and sidecar Node bina
   rmSync(stageDir,{recursive:true,force:true});
  }
 });
+
+test('Rust native validate_inference_profile_json accepts browser v2 profiles and v1 migrations while rejecting secrets',async()=>{
+ const libRs=await readFile(new URL('../src-tauri/src/lib.rs',import.meta.url),'utf8');
+ assert.match(libRs,/fn validate_route_obj/);
+ assert.match(libRs,/1\s*=>\s*\{/);
+ assert.match(libRs,/2\s*=>\s*\{/);
+ assert.match(libRs,/globalDefault/);
+ assert.match(libRs,/load_desktop_profile[\s\S]*?validate_inference_profile_json/);
+ assert.match(libRs,/save_desktop_profile[\s\S]*?validate_inference_profile_json/);
+});

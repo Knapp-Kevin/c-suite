@@ -790,8 +790,23 @@ function parseInferenceProfile(raw){
 async function restoreInferenceProfile(){
  const invoke=tauriInvoke();
  let raw=null;
- try{raw=invoke?await invoke('load_desktop_profile'):profileStorage().getItem(PROFILE_KEY)}catch{$('inferenceProfileStatus').textContent=(invoke?'Desktop profile':'Browser storage')+' unavailable; assignments are session-only.';return}
- if(raw===null||raw===undefined){$('inferenceProfileStatus').textContent='No saved '+(invoke?'desktop':'browser')+' profile. Save explicitly to retain assignments.';return}
+ try{
+  if(invoke){
+   raw=await invoke('load_desktop_profile');
+  }else{
+   let serverRaw=null;
+   if(state.hasRuntimeProfile){try{const r=await api('/api/runtime/profile');if(typeof r?.profile==='string')serverRaw=r.profile}catch{}}
+   if(serverRaw!==null){
+    raw=serverRaw;
+   }else{
+    try{raw=profileStorage().getItem(PROFILE_KEY)}catch{}
+    if(typeof raw==='string'&&state.hasRuntimeProfile){
+     try{parseInferenceProfile(raw);await api('/api/runtime/profile',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({action:'save',profileJson:raw})})}catch{}
+    }
+   }
+  }
+ }catch{$('inferenceProfileStatus').textContent=(invoke?'Desktop profile':'Workspace profile')+' unavailable; assignments are session-only.';return}
+ if(raw===null||raw===undefined){$('inferenceProfileStatus').textContent='No saved '+(invoke?'desktop':'workspace')+' profile. Save explicitly to retain assignments.';return}
  try{
   const parsed=parseInferenceProfile(raw);
   state.globalProvider=parsed.globalDefault.provider;
@@ -825,8 +840,9 @@ $('saveInferenceProfile').onclick=async()=>{
    await invoke('save_desktop_profile',{profileJson:raw});
    $('inferenceProfileStatus').textContent='Assignments saved to local desktop profile. Paid consent and credentials are not saved.';
   }else{
-   const storage=profileStorage();storage.setItem(PROFILE_KEY,raw);if(storage.getItem(PROFILE_KEY)!==raw)throw Error('Saved profile readback failed');
-   $('inferenceProfileStatus').textContent='Assignments saved in this browser. Paid consent and credentials are not saved.';
+   if(state.hasRuntimeProfile)await api('/api/runtime/profile',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({action:'save',profileJson:raw})});
+   try{const storage=profileStorage();storage.setItem(PROFILE_KEY,raw)}catch{}
+   $('inferenceProfileStatus').textContent='Assignments saved to '+(state.hasRuntimeProfile?'workspace profile':'this browser')+'. Paid consent and credentials are not saved.';
   }
   state.profileBlocked=false;$('providerConsent').checked=false;controls();
  }catch(e){error(e.message)}
@@ -838,7 +854,8 @@ $('forgetInferenceProfile').onclick=async()=>{
   if(invoke){
    await invoke('delete_desktop_profile');
   }else{
-   const storage=profileStorage();storage.removeItem(PROFILE_KEY);if(storage.getItem(PROFILE_KEY)!==null)throw Error('Profile removal not confirmed');
+   if(state.hasRuntimeProfile)await api('/api/runtime/profile',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({action:'delete'})});
+   try{const storage=profileStorage();storage.removeItem(PROFILE_KEY)}catch{}
   }
   state.officerInference=Object.create(null);state.profileBlocked=false;$('paid').checked=false;$('providerConsent').checked=false;$('inferenceProfileStatus').textContent='Saved profile removed; assignments reset.';renderRouteAssignments();renderModels();
  }catch(e){error(e.message)}
@@ -996,6 +1013,7 @@ $('resetInferenceDefaults').onclick=()=>workspaceOperation(async()=>{
  if(invoke){
   try{await invoke('delete_desktop_profile')}catch{}
  }else{
+  if(state.hasRuntimeProfile){try{await api('/api/runtime/profile',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({action:'delete'})})}catch{}}
   try{profileStorage().removeItem(PROFILE_KEY)}catch{}
  }
  if(state.inAppCredentials&&state.allowPaid){

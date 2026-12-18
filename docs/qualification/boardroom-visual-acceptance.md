@@ -23,3 +23,12 @@ Renderer: Browser-native WebGL2 glTF 2.0 (`public/boardroom-3d.mjs`, zero extern
 
 - **Owner visual acceptance:** Kevin's direct visual review of the 3D boardroom aesthetics and identity fidelity above.
 - **Native embedded WebView2:** Standalone Microsoft Edge (`159.0.4402.70`) passed on `RTX 5070 Ti`; embedded Tauri WebView2 verification remains blocked on this host by Windows Application Control (`os error 4551`) until a signed/WDAC-exempted build environment is available.
+
+## 4. Two-Minute Owner Review Sequence
+
+1. Double-click `Start-C-Suite.cmd` (or `Start-C-Suite-Offline.cmd` for credential-free review).
+2. In **Organization**, enter a name (e.g., `Review Workspace`) and click **Start unsaved session**.
+3. In **Consult**, click **3D Boardroom** in the presentation bar.
+4. Confirm all nine executives appear around the table and match the portraits below (`Alex`, `Marcus`, `Priya`, `Elena`, `Nadia`, `Adrian`, `Morgan`, `Daniel`, `Samira`).
+5. Click **Overview**, **Focus executive**, and **Head of table** to verify camera transitions and live presentation-screen legibility.
+6. Click **Conference view** and **Workspace view** to confirm zero-cost switching without losing your draft or roster selection.

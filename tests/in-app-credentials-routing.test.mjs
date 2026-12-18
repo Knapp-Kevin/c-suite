@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {once} from 'node:events';
-import {inferencePlan} from '../src/providers.mjs';
+import {inferencePlan,parseLoopbackMockUrl} from '../src/providers.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 
@@ -198,4 +198,55 @@ test('inferencePlan supports global defaultProvider while enforcing paid opt-in 
  assert.equal(plan.routes.daniel.provider,'anthropic');
  assert.equal(plan.routes.elena.provider,'openrouter');
  assert.deepEqual(plan.destinations,['anthropic','openrouter']);
+});
+
+test('workspace-scoped inference profile survives server restarts on different loopback ports and isolates separate workspaces',{timeout:15000},async()=>{
+ const dir1=mkdtempSync(join(tmpdir(),'cs-prof-1-'));
+ const dir2=mkdtempSync(join(tmpdir(),'cs-prof-2-'));
+ const db1=join(dir1,'w.sqlite'),db2=join(dir2,'w.sqlite');
+ const startSrv=dbPath=>spawn(process.execPath,['src/server.mjs'],{cwd:root,env:{...process.env,PORT:'0',C_SUITE_DB_PATH:dbPath},stdio:['ignore','pipe','pipe']});
+ const waitOrigin=c=>new Promise((resolve,reject)=>{
+  let out='';const t=setTimeout(()=>reject(Error('timeout '+out)),8000);
+  c.stdout.on('data',d=>{out+=d;const m=/C-Suite boardroom: (http:\/\/127\.0\.0\.1:\d+)/.exec(out);if(m){clearTimeout(t);resolve(m[1])}});
+ });
+ const s1=startSrv(db1);
+ try{
+  const o1=await waitOrigin(s1);
+  const v2=JSON.stringify({schemaVersion:2,globalDefault:{provider:'anthropic',model:'claude-sonnet-5-5'},assignments:{daniel:{provider:'openrouter',model:'openrouter/free'}}});
+  const saveRes=await fetch(o1+'/api/runtime/profile',{method:'POST',headers:{origin:o1,'x-boardroom-request':'1','Content-Type':'application/json'},body:JSON.stringify({action:'save',profileJson:v2})});
+  assert.equal(saveRes.status,200);
+ }finally{if(s1.exitCode===null){const d=once(s1,'exit');s1.kill();await d}}
+
+ const s2=startSrv(db1),sOther=startSrv(db2);
+ try{
+  const [o2,oOther]=await Promise.all([waitOrigin(s2),waitOrigin(sOther)]);
+  assert.notEqual(o2,oOther);
+  const got2=await (await fetch(o2+'/api/runtime/profile')).json();
+  assert.equal(JSON.parse(got2.profile).globalDefault.model,'claude-sonnet-5-5');
+  const gotOther=await (await fetch(oOther+'/api/runtime/profile')).json();
+  assert.equal(gotOther.profile,null,'Separate workspace must not see saved profile');
+  const delRes=await fetch(o2+'/api/runtime/profile',{method:'POST',headers:{origin:o2,'x-boardroom-request':'1','Content-Type':'application/json'},body:JSON.stringify({action:'delete'})});
+  assert.equal(delRes.status,200);
+  const afterDel=await (await fetch(o2+'/api/runtime/profile')).json();
+  assert.equal(afterDel.profile,null);
+ }finally{
+  for(const c of [s2,sOther])if(c.exitCode===null){const d=once(c,'exit');c.kill();await d}
+  rmSync(dir1,{recursive:true,force:true});rmSync(dir2,{recursive:true,force:true});
+ }
+});
+
+test('parseLoopbackMockUrl requires explicit test opt-in and rejects malformed or non-loopback endpoints',()=>{
+ const prev=process.env.C_SUITE_ALLOW_LOOPBACK_MOCKS;
+ try{
+  delete process.env.C_SUITE_ALLOW_LOOPBACK_MOCKS;
+  assert.equal(parseLoopbackMockUrl('http://127.0.0.1:9000/or'),null);
+  process.env.C_SUITE_ALLOW_LOOPBACK_MOCKS='1';
+  assert.equal(parseLoopbackMockUrl('http://127.0.0.1:9000/or/'),'http://127.0.0.1:9000/or');
+  for(const bad of ['http://127.0.0.1.evil.com:9000','http://u:p@127.0.0.1:9000','https://127.0.0.1:9000','http://127.0.0.1:80','http://127.0.0.1:9000/a/../b','http://127.0.0.1:9000?q=1','not-a-url']){
+   assert.throws(()=>parseLoopbackMockUrl(bad),/Invalid loopback mock URL/);
+  }
+ }finally{
+  if(prev===undefined)delete process.env.C_SUITE_ALLOW_LOOPBACK_MOCKS;
+  else process.env.C_SUITE_ALLOW_LOOPBACK_MOCKS=prev;
+ }
 });

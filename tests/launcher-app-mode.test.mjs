@@ -91,9 +91,46 @@ test('app launcher enforces workspace-scoped instance identity across duplicate,
   });
   assert.equal(dupB.status,0,dupB.stderr);
   assert.ok(dupB.stdout.includes('C-Suite is already running for this workspace at '+resB.boundUrl));
+
+  // 4b. Canonical path case alias on Windows attaches to the same workspace
+  if(process.platform==='win32'){
+   const dupAlias=spawnSync(process.execPath,['tools/start-api.mjs','--app'],{
+    cwd:root,
+    env:{...process.env,C_SUITE_PROFILE_DIR:profileB.toUpperCase(),C_SUITE_NO_BROWSER:'1',C_SUITE_APP_PORT:testPort},
+    encoding:'utf8',
+    timeout:8000
+   });
+   assert.equal(dupAlias.status,0,dupAlias.stderr);
+   assert.ok(dupAlias.stdout.includes('C-Suite is already running for this workspace at '+resB.boundUrl));
+  }
  }finally{
   if(childB&&childB.exitCode===null){const done=once(childB,'exit');childB.kill();await done}
   if(childA.exitCode===null){const done=once(childA,'exit');childA.kill();await done}
+ }
+
+ // 4c. Simultaneous concurrent launches for the same workspace: atomic lock ensures 1 owner + 1 attach
+ const profileRace=mkdtempSync(join(tmpdir(),'cs-app-race-'));
+ const race1=spawn(process.execPath,['tools/start-api.mjs','--app'],{cwd:root,env:{...process.env,C_SUITE_PROFILE_DIR:profileRace,C_SUITE_NO_BROWSER:'1',C_SUITE_APP_PORT:testPort},stdio:['ignore','pipe','pipe']});
+ const race2=spawn(process.execPath,['tools/start-api.mjs','--app'],{cwd:root,env:{...process.env,C_SUITE_PROFILE_DIR:profileRace,C_SUITE_NO_BROWSER:'1',C_SUITE_APP_PORT:testPort},stdio:['ignore','pipe','pipe']});
+ try{
+  const collect=c=>new Promise((resolve,reject)=>{
+   let out='',err='';
+   c.stdout.on('data',d=>{
+    out+=d;
+    if(out.includes('Open http://127.0.0.1:'))resolve({kind:'owner',out,child:c});
+   });
+   c.stderr.on('data',d=>{err+=d});
+   c.once('exit',code=>{
+    if(code===0&&out.includes('C-Suite is already running for this workspace'))resolve({kind:'attached',out,child:c});
+    else reject(Error('Concurrent launcher exited '+code+': '+out+' '+err));
+   });
+  });
+  const [r1,r2]=await Promise.all([collect(race1),collect(race2)]);
+  const kinds=[r1.kind,r2.kind].sort();
+  assert.deepEqual(kinds,['attached','owner'],'Exactly one concurrent launch owns and one attaches');
+ }finally{
+  for(const c of [race1,race2]){if(c.exitCode===null){const done=once(c,'exit');c.kill();await done}}
+  rmSync(profileRace,{recursive:true,force:true});
  }
 
  // 5. Spoofed /api/config server with 9 agents + providers on primary port -> NOT mistaken for C-Suite!

@@ -1,5 +1,13 @@
 {
+  "schemaVersion": 2,
   "status": "PASS",
+  "sourceCommit": "dc27e4e90216e8d987b2f518e49e0967d06d5a8b",
+  "scope": "synthetic first-use browser qualification via Start-C-Suite.cmd; does not establish live model quality or provider compatibility",
+  "os": {
+    "system": "Windows",
+    "release": "10",
+    "machine": "AMD64"
+  },
   "viewports": [
     [
       1280,
@@ -10,5 +18,134 @@
       844
     ]
   ],
-  "mockCalls": 6
+  "results": [
+    {
+      "viewport": [
+        1280,
+        900
+      ],
+      "workflows": [
+        {
+          "step": "create-workspace",
+          "status": "PASS"
+        },
+        {
+          "step": "openrouter-default-free",
+          "status": "PASS"
+        },
+        {
+          "step": "multi-provider-assignments",
+          "status": "PASS"
+        },
+        {
+          "step": "direct-and-mixed-council",
+          "status": "PASS"
+        },
+        {
+          "step": "credential-removal-fail-closed",
+          "status": "PASS"
+        },
+        {
+          "step": "cross-port-restart-persistence",
+          "initialPort": 65493,
+          "restartPort": 65518,
+          "status": "PASS"
+        },
+        {
+          "step": "factory-reset-durability",
+          "status": "PASS"
+        }
+      ],
+      "screenshots": [
+        "docs/qualification/evidence/first-use/1280x900-settings-configured.png",
+        "docs/qualification/evidence/first-use/1280x900-consult-mixed.png"
+      ],
+      "unauthorizedRequests": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "workflows": [
+        {
+          "step": "create-workspace",
+          "status": "PASS"
+        },
+        {
+          "step": "openrouter-default-free",
+          "status": "PASS"
+        },
+        {
+          "step": "multi-provider-assignments",
+          "status": "PASS"
+        },
+        {
+          "step": "direct-and-mixed-council",
+          "status": "PASS"
+        },
+        {
+          "step": "credential-removal-fail-closed",
+          "status": "PASS"
+        },
+        {
+          "step": "cross-port-restart-persistence",
+          "initialPort": 65526,
+          "restartPort": 49168,
+          "status": "PASS"
+        },
+        {
+          "step": "factory-reset-durability",
+          "status": "PASS"
+        }
+      ],
+      "screenshots": [
+        "docs/qualification/evidence/first-use/390x844-mobile-consult.png"
+      ],
+      "unauthorizedRequests": 0
+    }
+  ],
+  "expectedCalls": 6,
+  "observedCalls": 6,
+  "models": [
+    {
+      "provider": "openrouter",
+      "requestedModel": "openrouter/free",
+      "actualModel": "meta/llama-3.3:free"
+    },
+    {
+      "provider": "openrouter",
+      "requestedModel": "openrouter/free",
+      "actualModel": "meta/llama-3.3:free"
+    },
+    {
+      "provider": "anthropic",
+      "requestedModel": "claude-opus-5-5",
+      "actualModel": "claude-opus-5-5"
+    },
+    {
+      "provider": "openrouter",
+      "requestedModel": "openrouter/free",
+      "actualModel": "meta/llama-3.3:free"
+    },
+    {
+      "provider": "openrouter",
+      "requestedModel": "openrouter/free",
+      "actualModel": "meta/llama-3.3:free"
+    },
+    {
+      "provider": "anthropic",
+      "requestedModel": "claude-opus-5-5",
+      "actualModel": "claude-opus-5-5"
+    }
+  ],
+  "persistence": {
+    "crossPortRestartPreserved": true,
+    "resetClearedProfile": true
+  },
+  "credentialAndPaidIsolation": {
+    "credentialsClearedOnRestart": true,
+    "paidCapabilitySeparateFromTurnConsent": true
+  },
+  "unauthorizedRequests": 0
 }
