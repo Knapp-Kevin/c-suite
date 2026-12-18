@@ -711,9 +711,11 @@ function parseInferenceProfile(raw){
  }
  return routes;
 }
-function restoreInferenceProfile(){
- let raw;try{raw=profileStorage().getItem(PROFILE_KEY)}catch{$('inferenceProfileStatus').textContent='Browser storage unavailable; assignments are session-only.';return}
- if(raw===null){$('inferenceProfileStatus').textContent='No saved browser profile. Save explicitly to retain assignments.';return}
+async function restoreInferenceProfile(){
+ const invoke=tauriInvoke();
+ let raw=null;
+ try{raw=invoke?await invoke('load_desktop_profile'):profileStorage().getItem(PROFILE_KEY)}catch{$('inferenceProfileStatus').textContent=(invoke?'Desktop profile':'Browser storage')+' unavailable; assignments are session-only.';return}
+ if(raw===null||raw===undefined){$('inferenceProfileStatus').textContent='No saved '+(invoke?'desktop':'browser')+' profile. Save explicitly to retain assignments.';return}
  try{state.officerInference=parseInferenceProfile(raw);state.profileBlocked=false;$('inferenceProfileStatus').textContent='Saved assignments restored; validate current provider catalogs before consulting.'}
  catch{state.profileBlocked=true;$('inferenceProfileStatus').textContent='Saved profile invalid. Forget it or explicitly replace it; consultation is blocked.'}
  $('paid').checked=false;$('providerConsent').checked=false;renderRouteAssignments();
@@ -725,18 +727,33 @@ function recheckAssignments(provider,models){
  }
  renderRouteAssignments();
 }
-$('saveInferenceProfile').onclick=()=>{
+$('saveInferenceProfile').onclick=async()=>{
  if(state.busy)return;
  try{
   const raw=JSON.stringify({schemaVersion:1,assignments:Object.fromEntries(Object.entries(state.officerInference).map(([id,{provider,model}])=>[id,{provider,model}]))});
-  parseInferenceProfile(raw);const storage=profileStorage();storage.setItem(PROFILE_KEY,raw);if(storage.getItem(PROFILE_KEY)!==raw)throw Error('Saved profile readback failed');
-  state.profileBlocked=false;$('inferenceProfileStatus').textContent='Assignments saved in this browser. Paid consent and credentials are not saved.';$('providerConsent').checked=false;controls();
+  parseInferenceProfile(raw);
+  const invoke=tauriInvoke();
+  if(invoke){
+   await invoke('save_desktop_profile',{profileJson:raw});
+   $('inferenceProfileStatus').textContent='Assignments saved to local desktop profile. Paid consent and credentials are not saved.';
+  }else{
+   const storage=profileStorage();storage.setItem(PROFILE_KEY,raw);if(storage.getItem(PROFILE_KEY)!==raw)throw Error('Saved profile readback failed');
+   $('inferenceProfileStatus').textContent='Assignments saved in this browser. Paid consent and credentials are not saved.';
+  }
+  state.profileBlocked=false;$('providerConsent').checked=false;controls();
  }catch(e){error(e.message)}
 };
-$('forgetInferenceProfile').onclick=()=>{
+$('forgetInferenceProfile').onclick=async()=>{
  if(state.busy||!confirm('Forget saved assignments and reset current executive routes to the OpenRouter default?'))return;
- try{const storage=profileStorage();storage.removeItem(PROFILE_KEY);if(storage.getItem(PROFILE_KEY)!==null)throw Error('Profile removal not confirmed');state.officerInference=Object.create(null);state.profileBlocked=false;$('paid').checked=false;$('providerConsent').checked=false;$('inferenceProfileStatus').textContent='Saved profile removed; assignments reset.';renderRouteAssignments();renderModels()}
- catch(e){error(e.message)}
+ try{
+  const invoke=tauriInvoke();
+  if(invoke){
+   await invoke('delete_desktop_profile');
+  }else{
+   const storage=profileStorage();storage.removeItem(PROFILE_KEY);if(storage.getItem(PROFILE_KEY)!==null)throw Error('Profile removal not confirmed');
+  }
+  state.officerInference=Object.create(null);state.profileBlocked=false;$('paid').checked=false;$('providerConsent').checked=false;$('inferenceProfileStatus').textContent='Saved profile removed; assignments reset.';renderRouteAssignments();renderModels();
+ }catch(e){error(e.message)}
 };
 $('validateInferenceProfile').onclick=()=>workspaceOperation(async()=>{
  $('providerConsent').checked=false;
@@ -764,16 +781,28 @@ function renderProviderStatus(){
  }
 }
 function tauriInvoke(){return typeof window!=='undefined'&&typeof window.__TAURI__?.core?.invoke==='function'?window.__TAURI__.core.invoke:null}
+function describeKeyState(label,saved,active){
+ if(saved)return label+': saved'+(active===false?' (restart to activate)':'');
+ if(active)return label+': not saved (still active in current session until restart)';
+ return label+': not saved';
+}
 async function refreshDesktopKeyring(note=''){
  const invoke=tauriInvoke();
  if(!invoke){$('desktopKeyringSection').hidden=true;return}
  $('desktopKeyringSection').hidden=false;
  try{
   const s=await invoke('desktop_status');
-  const summary='OpenRouter: '+(s.openrouterSaved?'saved':'not saved')+' · Claude (Anthropic): '+(s.anthropicSaved?'saved':'not saved');
+  $('desktopAllowPaid').checked=!!s.allowPaidPolicy;
+  const paidNote='Paid policy: '+(s.allowPaidPolicy?'allowed':'denied')+(s.runtimeAllowPaid!==undefined&&s.runtimeAllowPaid!==s.allowPaidPolicy?' (restart to apply)':'');
+  const summary=describeKeyState('OpenRouter',s.openrouterSaved,s.runtimeOpenrouterActive)+' · '+describeKeyState('Claude (Anthropic)',s.anthropicSaved,s.runtimeAnthropicActive)+' · '+paidNote;
   $('desktopKeyringInfo').textContent=note?summary+' · '+note:summary;
  }catch(e){$('desktopKeyringInfo').textContent='Desktop keyring unavailable: '+e}
 }
+$('desktopAllowPaid').onchange=()=>workspaceOperation(async()=>{
+ const invoke=tauriInvoke();if(!invoke)return;
+ await invoke('set_paid_models_policy',{allow:$('desktopAllowPaid').checked});
+ await refreshDesktopKeyring('Paid-provider policy updated; restart C-Suite to apply.');
+});
 $('saveDesktopKey').onclick=()=>workspaceOperation(async()=>{
  const invoke=tauriInvoke();if(!invoke)return;
  const key=$('desktopKeyValue').value.trim();
@@ -1137,4 +1166,4 @@ $('form').onsubmit=async e=>{e.preventDefault();if(state.busy||!state.org||state
  try{const r=await meetingRequest(request,submission);if(state.workspace){if(r.persistence?.status==='saved'){state.meetingId=r.persistence.meetingId;state.turn=r.persistence.turn;if(Array.isArray(r.evidenceRequirements)){state.evidenceRequirements=r.evidenceRequirements;renderEvidence()}}else state.persistenceFailed=true}state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment);for(const a of x.artifacts??[]){state.artifacts.push(a)}}renderArtifacts();speakCompleted(r);state.receipts.push({reassessment:r.reassessment,officerInference:r.officerInference,inferenceDestinations:r.inferenceDestinations,persistence:r.persistence,calls:r.calls,plan:r.plan,routing:r.routing,knowledge:r.knowledge,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';clearReassessment();clearGuidedPin();$('providerConsent').checked=false;if(r.errors.length||r.persistence?.status==='failed')error([...r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message),...(r.persistence?.status==='failed'?[r.persistence.error]:[])].join('\n'));$('status').textContent=r.calls+' inference calls attempted'+(r.knowledge?.algorithm==='pinned-v1'?' · exact selected source included; other sources not searched':r.knowledge?.algorithm==='lexical-v1'?' · '+r.knowledge.refs.length+' source revisions in turn lineage; '+r.knowledge.omitted+' initial matches omitted'+(r.knowledge.broker?' · '+r.knowledge.broker.lookups+' broker lookups':''):'');}catch(e){if(state.workspace&&!e.meetingCancelled&&(state.meetingEvents||stopRequested)){state.persistenceFailed=true;if(submission)state.recovery={organizationId:request.organizationId,organizationRevision:request.organizationRevision,submissionId:submission,turnId:activeTurnId};}$('providerConsent').checked=false;error(e.meetingCancelled?e.message:stopRequested?'Connection stopped; saved result may exist. Check archive before retrying. Provider charges may still occur.':e.message);$('status').textContent=e.meetingCancelled?'Meeting cancelled':stopRequested?'Connection stopped; outcome uncertain':'Request failed'}finally{meetingInFlight=false;activeTurnId=null;activeAbort=null;stopRequested=false;$('meetingProgress').textContent=$('status').textContent;for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker','false');state.busy=false;controls()}
 };
 showView('organization');renderArtifacts();
-try{const c=await api('/api/config');Object.assign(state,c);if(!state.providers.length)state.providers=[{id:'openrouter',label:'OpenRouter',hasKey:c.hasKey,paidOnly:false}];initProviderState();await refreshDesktopKeyring();buildBoard();routeSelectors();restoreInferenceProfile();$('status').textContent=state.providers.some(p=>p.hasKey)?'Local runtime ready':'Local workspace ready · inference not configured';if(c.hasKey)await refresh();else $('model').replaceChildren(el('option','OpenRouter key not configured'));controls()}catch(e){error(e.message);$('status').textContent='Runtime unavailable';controls()}
+try{const c=await api('/api/config');Object.assign(state,c);if(!state.providers.length)state.providers=[{id:'openrouter',label:'OpenRouter',hasKey:c.hasKey,paidOnly:false}];initProviderState();await refreshDesktopKeyring();buildBoard();routeSelectors();await restoreInferenceProfile();$('status').textContent=state.providers.some(p=>p.hasKey)?'Local runtime ready':'Local workspace ready · inference not configured';if(c.hasKey)await refresh();else $('model').replaceChildren(el('option','OpenRouter key not configured'));controls()}catch(e){error(e.message);$('status').textContent='Runtime unavailable';controls()}

@@ -1,8 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Least-privilege default capability for the main C-Suite window",
+  "description": "Least-privilege static capability for the local C-Suite window; the runtime loopback origin is granted per-launch after readiness authentication",
   "windows": ["main"],
-  "remote": { "urls": ["http://127.0.0.1:*"] },
   "permissions": ["core:default"]
 }

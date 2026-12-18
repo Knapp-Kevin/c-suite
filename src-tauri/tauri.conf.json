@@ -26,6 +26,14 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "resources": [
+      "../src",
+      "../public",
+      "../agents",
+      "../skills",
+      "../presentation",
+      "../package.json"
+    ],
     "icon": [
       "icons/icon.ico",
       "icons/icon.png"

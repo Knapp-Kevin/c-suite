@@ -1,17 +1,21 @@
 # Stage 1 Tauri v2 (Rust) Desktop Shell (#17)
 
-Status: **Source scaffolded; native Windows compilation BLOCKED by host Application Control (`os error 4551`).**
+Status: **Stage 1 source hardened; native Windows compilation BLOCKED by host Application Control (`os error 4551`).**
 
-## Architecture
+## Architecture & Stage 1 Hardening
 
-- [src-tauri/Cargo.toml](../../src-tauri/Cargo.toml): Tauri v2 (`tauri = "2"`, `keyring = "3"` with `windows-native` feature, `serde`, `serde_json`).
-- [src-tauri/tauri.conf.json](../../src-tauri/tauri.conf.json): `1280×900` main window (`390×700` minimum), loopback CSP, `withGlobalTauri: true` for progressive IPC detection.
-- [src-tauri/capabilities/default.json](../../src-tauri/capabilities/default.json): `core:default` capability (no shell plugin); currently grants wildcard loopback origin scope, pending hardening.
-- [src-tauri/src/lib.rs](../../src-tauri/src/lib.rs):
-  - Reserve/release ephemeral loopback port then hidden Node backend spawn (`CREATE_NO_WINDOW` on Windows, zero terminal window).
-  - Windows Credential Manager secret storage (`c-suite-boardroom` service for `openrouter` and `anthropic` keys) via scoped IPC commands (`desktop_status`, `save_provider_key`, `delete_provider_key`).
-  - Dedicated persistent SQLite profile under `app_local_data_dir()` (`workspace.sqlite`), or `C_SUITE_DB_PATH` override.
-  - Normal-exit child process teardown on `RunEvent::Exit`; abnormal exit not verified.
+- [src/anthropic-models.json](../../src/anthropic-models.json): single canonical default Claude catalog shared by [src/providers.mjs](../../src/providers.mjs) and [src-tauri/src/lib.rs](../../src-tauri/src/lib.rs) (`include_str!`).
+- [src-tauri/Cargo.toml](../../src-tauri/Cargo.toml): Tauri v2 (`tauri = { version = "2", features = ["dynamic-acl"] }`, `keyring = "3"` with `windows-native` feature, `serde`, `serde_json`).
+- [src-tauri/tauri.conf.json](../../src-tauri/tauri.conf.json): `1280×900` main window (`390×700` minimum), loopback CSP, `withGlobalTauri: true`, and pinned `bundle.resources` (`../src`, `../public`, `../agents`, `../skills`, `../presentation`, `../package.json`).
+- [src-tauri/capabilities/default.json](../../src-tauri/capabilities/default.json): static `core:default` capability only (no wildcard `remote.urls` loopback grant; exact single-port `http://127.0.0.1:<bound_port>` capability is registered at runtime via `CapabilityBuilder` only after authenticated readiness).
+- [src/server.mjs](../../src/server.mjs) & [src-tauri/src/lib.rs](../../src-tauri/src/lib.rs):
+  - Child-owned ephemeral port binding (`PORT=0`), eliminating the reserve/release/rebind race.
+  - Mutually authenticated readiness handshake: Node prints `C_SUITE_READY {"port":...,"pid":...}` and verifies `x-csuite-ready-probe` in constant time (`timingSafeEqual`) on `GET /api/ready`, returning `{ ok: true, pid, readyToken }` for Rust verification.
+  - Every IPC command (`desktop_status`, `save_provider_key`, `delete_provider_key`, `set_paid_models_policy`, `desktop_diagnostics`, `load_desktop_profile`, `save_desktop_profile`, `delete_desktop_profile`) validates `window.label() == "main"` and exact single-port origin `is_authorized_origin(window.url(), bound_port)`.
+  - Explicit paid-provider policy (`app_local_data_dir()/desktop-policy.json`, default `allowPaidModels: false`): saving an Anthropic key in Windows Credential Manager never implicitly enables `ALLOW_PAID_MODELS`.
+  - Ephemeral-origin profile continuity: non-secret officer assignments persist in `app_local_data_dir()/inference-profile.json` via strict schema validation (`validate_inference_profile_json`), never storing credentials or paid/sharing consent.
+  - Bundled resource/sidecar resolution (`resolve_backend_runtime`) preferring `resource_dir/src/server.mjs` and `resource_dir/runtime/node.exe`, with `C_SUITE_NODE_BIN` override and dev-checkout fallback.
+  - Redacted stdout/stderr diagnostics ring buffer (`redact_secrets`) and Windows Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) + `RunEvent::ExitRequested` / `RunEvent::Exit` cleanup.
 
 ## Local build & run commands
 
@@ -20,17 +24,8 @@ cargo test --manifest-path src-tauri/Cargo.toml
 cargo run --manifest-path src-tauri/Cargo.toml
 ```
 
-## Observed host block (2026-12-17)
+## Observed host block
 
-On Windows (`rustc 1.99.1`, `cargo 1.99.1`, `stable-x86_64-pc-windows-msvc`), `cargo test --manifest-path src-tauri/Cargo.toml` compiled 150+ crates cleanly and then failed on `tauri-runtime v2.13.1` with:
+On Windows (`rustc 1.99.1`, `cargo 1.99.1`, `stable-x86_64-pc-windows-msvc`), `cargo test --manifest-path src-tauri/Cargo.toml` is blocked by Windows Application Control (`os error 4551`) when executing `tauri-runtime` `build-script-build.exe`.
 
-```text
-could not execute process `C:\dev\personal\c-suite\src-tauri\target\debug\build\tauri-runtime-...\build-script-build` (never executed)
-Caused by: An Application Control policy has blocked this file. (os error 4551)
-```
-
-Rust compilation, unit tests, and desktop window execution therefore remain **BLOCKED / NOT_RUN** on this host. A code-signing workflow or an Application Control–exempted build directory/host is required before compiling and distributing native Windows `.exe`/`.msi` binaries.
-
-## Current hardening work
-
-See [ADR-016's Stage 1 hardening and acceptance](../adr/adr-016.md#stage-1-hardening-and-acceptance-17) for the retained issue #17 requirements: explicit paid authorization, process/origin identity, standalone sidecar packaging, single catalog, profile continuity and crash teardown. Source review only; no Cargo, native Windows or live API run was performed in the 2026-12-18 architecture reconciliation. Do not infer IPC or installed lifecycle behavior from Node contract tests.
+Rust compilation, native unit tests, and installed Windows lifecycle (`install`, `launch`, `restart`, `upgrade`, `uninstall`) therefore remain **BLOCKED / NOT_RUN** on this host until executed in an authorized signing or Application Control–exempted build environment. Do not infer native IPC or installer behavior from Node contract tests.

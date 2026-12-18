@@ -1,5 +1,5 @@
 import {createServer} from 'node:http';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,timingSafeEqual} from 'node:crypto';
 import {meetingEvents} from './meeting-events.mjs';
 import {meetingReplay,submissionId} from './meeting-replay.mjs';
 import {assertActive,meetingCancellation} from './meeting-cancellation.mjs';
@@ -13,8 +13,16 @@ import {selectProvider,providerInfo,PROVIDERS,inferencePlan} from './providers.m
 import {strictJson} from './strict-json.mjs';
 import {createContextBroker} from './context-broker.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),port=Number(process.env.PORT??4173);
-if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Invalid port');
-const host='127.0.0.1:'+port,origin='http://'+host,allowPaid=process.env.ALLOW_PAID_MODELS==='1';
+if(!Number.isInteger(port)||(port!==0&&(port<1024||port>65535)))throw Error('Invalid port');
+let host='127.0.0.1:'+port,origin='http://'+host;
+const allowPaid=process.env.ALLOW_PAID_MODELS==='1';
+const readyProbe=typeof process.env.C_SUITE_READY_PROBE==='string'&&process.env.C_SUITE_READY_PROBE.length>0?process.env.C_SUITE_READY_PROBE:null;
+const readyToken=typeof process.env.C_SUITE_READY_TOKEN==='string'&&process.env.C_SUITE_READY_TOKEN.length>0?process.env.C_SUITE_READY_TOKEN:null;
+function readyMatch(header){
+ if(!readyProbe||!readyToken||typeof header!=='string')return false;
+ const a=Buffer.from(header,'utf8'),b=Buffer.from(readyProbe,'utf8');
+ return a.length===b.length&&timingSafeEqual(a,b);
+}
 const library=await loadLibrary(root),router=id=>selectProvider(id,process.env);
 const assets=new Map([['/',['public/index.html','text/html']],['/app.js',['public/app.js','text/javascript']],['/voice-queue.mjs',['public/voice-queue.mjs','text/javascript']],['/local-voice.mjs',['public/local-voice.mjs','text/javascript']],['/style.css',['public/style.css','text/css']]]);
 for(const id of library.agents.keys())assets.set('/portraits/'+id+'.png',['public/portraits/'+id+'.png','image/png']);
@@ -29,6 +37,7 @@ const server=createServer(async(req,res)=>{
  const path=(req.url??'').split('?')[0];let emit=null,cancellation=null;
  try{
   if(req.method==='GET'&&assets.has(path)){const [p,m]=assets.get(path);let b;try{b=await readFile(resolve(root,p))}catch{return json(res,404,{error:'Not found'})}res.writeHead(200,{'Content-Type':m});return res.end(b)}
+  if(req.method==='GET'&&path==='/api/ready'){if(!readyMatch(req.headers['x-csuite-ready-probe']))return json(res,404,{error:'Not found'});return json(res,200,{ok:true,pid:process.pid,readyToken})}
   if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,localVoiceEnabled:process.env.C_SUITE_LOCAL_VOICE==='1',meetingEvents:true,hasKey:!!process.env.OPENROUTER_API_KEY,providers:providerInfo(process.env),agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
   if(req.method==='GET'&&path==='/api/models'){const id=new URL(req.url,origin).searchParams.get('provider')??'openrouter';if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');if(id!=='openrouter'&&!allowPaid)throw new BoardError('Paid models disabled',403);const models=await router(id).models();return json(res,200,{provider:id,models:models.filter(m=>textModel(m)&&knownPrice(m)&&(allowPaid||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:id==='openrouter'&&isFree(m),priceSource:m.priceSource??'provider-catalog'}))})}
   if(req.method==='POST'&&path==='/api/workspace'){
@@ -126,4 +135,4 @@ const server=createServer(async(req,res)=>{
  }catch(e){const cancelled=!!cancellation?.signal.aborted;const error=cancelled?'Meeting cancelled before local commit; provider work or charges may still occur':(e instanceof BoardError||e instanceof StoreError)?e.message:'Local server error';if(emit){emit(cancelled?'turn.cancelled':'turn.failed',{error});if(!res.destroyed)return res.end();return}if(res.destroyed)return;if(res.headersSent){res.destroy();return}return json(res,cancelled?409:(e instanceof BoardError||e instanceof StoreError)?e.status:500,{error,...(cancelled?{cancelled:true}:{})})}
 });
 server.requestTimeout=30000;server.headersTimeout=15000;
-server.listen(port,'127.0.0.1',()=>console.log('C-Suite boardroom: '+origin));
+server.listen(port,'127.0.0.1',()=>{const addr=server.address();const bound=addr&&typeof addr==='object'?addr.port:port;host='127.0.0.1:'+bound;origin='http://'+host;console.log('C-Suite boardroom: '+origin);if(readyProbe&&readyToken)console.log('C_SUITE_READY '+JSON.stringify({port:bound,pid:process.pid}))});

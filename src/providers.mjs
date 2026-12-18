@@ -1,13 +1,10 @@
+import {readFileSync} from 'node:fs';
 import {BoardError} from './errors.mjs';
 import {isFree,knownPrice,parsePrice} from './pricing.mjs';
 import {openRouter} from './openrouter.mjs';
 import {directProvider} from './direct-provider.mjs';
 export const PROVIDERS=['openrouter','openai','anthropic'];
-export const DEFAULT_ANTHROPIC_MODELS=[
- {id:'claude-sonnet-5-5',context_length:1000000,pricing:{prompt:'0.000002',completion:'0.000010'}},
- {id:'claude-haiku-5-5',context_length:1000000,pricing:{prompt:'0.0000005',completion:'0.0000025'}},
- {id:'claude-opus-5-5',context_length:1000000,pricing:{prompt:'0.000004',completion:'0.000020'}}
-];
+export const DEFAULT_ANTHROPIC_MODELS=JSON.parse(readFileSync(new URL('./anthropic-models.json',import.meta.url),'utf8'));
 export function anthropicCatalogJson(extraIds=''){
  const list=DEFAULT_ANTHROPIC_MODELS.map(m=>({...m,pricing:{...m.pricing}}));
  const seen=new Set(list.map(m=>m.id));
