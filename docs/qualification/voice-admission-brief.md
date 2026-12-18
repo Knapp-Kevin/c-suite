@@ -15,6 +15,15 @@ Status: **Preview implemented (`C_SUITE_LOCAL_VOICE=0` by default); provider adm
 | Piper ONNX local TTS sidecar | Local MIT-licensed neural TTS process over loopback | Verify binary provenance, voice model licenses, CPU/memory footprint, and explicit process lifecycle. |
 | Whisper.cpp local STT (future push-to-talk) | Local MIT-licensed speech-to-text | Requires separate microphone permission UX, explicit draft review before sending, and zero background recording. |
 
+## Observed Windows host voice inventory (2026-12-18)
+
+Direct `System.Speech.Synthesis.SpeechSynthesizer` inspection on this Windows host reported only **2** installed offline SAPI voices:
+
+- `Microsoft David Desktop` (`en-US`, Male, `enabled=True`)
+- `Microsoft Zira Desktop` (`en-US`, Female, `enabled=True`)
+
+Because [public/local-voice.mjs](../../public/local-voice.mjs) requires 9 distinct `voiceURI` mappings (one per executive) with `localService === true`, out-of-the-box Windows SAPI voices cannot satisfy unique 9-officer voice mapping without installing additional OS offline voice packs or admitting a local neural TTS sidecar (e.g., Piper ONNX). Actual audible playback, Stop-silence timing, and Narrator/NVDA coexistence remain open.
+
 ## Required owner admission gates before enabling by default
 
 1. Exact named engine, version, and license/voice rights recorded.

@@ -14,8 +14,8 @@ Status: **Stage 1 source hardened; native Windows compilation BLOCKED by host Ap
   - Every IPC command (`desktop_status`, `save_provider_key`, `delete_provider_key`, `set_paid_models_policy`, `desktop_diagnostics`, `load_desktop_profile`, `save_desktop_profile`, `delete_desktop_profile`) validates `window.label() == "main"` and exact single-port origin `is_authorized_origin(window.url(), bound_port)`.
   - Explicit paid-provider policy (`app_local_data_dir()/desktop-policy.json`, default `allowPaidModels: false`): saving an Anthropic key in Windows Credential Manager never implicitly enables `ALLOW_PAID_MODELS`.
   - Ephemeral-origin profile continuity: non-secret officer assignments persist in `app_local_data_dir()/inference-profile.json` via strict schema validation (`validate_inference_profile_json`), never storing credentials or paid/sharing consent.
-  - Bundled resource/sidecar resolution (`resolve_backend_runtime`) preferring `resource_dir/src/server.mjs` and `resource_dir/runtime/node.exe`, with `C_SUITE_NODE_BIN` override and dev-checkout fallback.
-  - Redacted stdout/stderr diagnostics ring buffer (`redact_secrets`) and Windows Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) + `RunEvent::ExitRequested` / `RunEvent::Exit` cleanup.
+  - Bundled resource/sidecar resolution (`resolve_backend_runtime`) preferring `resource_dir/src/server.mjs` and `resource_dir/runtime/node.exe`, with `C_SUITE_NODE_BIN` override and dev-checkout fallback; staged deterministically with [tools/stage-tauri-bundle.mjs](../../tools/stage-tauri-bundle.mjs) (`runtime-manifest.json` SHA-256).
+  - Redacted stdout/stderr diagnostics ring buffer (`redact_secrets`), surfaced progressively in `#desktopDiagnosticsPanel` (`#refreshDesktopDiagnostics`), and Windows Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) + `RunEvent::ExitRequested` / `RunEvent::Exit` cleanup.
 
 ## Local build & run commands
 

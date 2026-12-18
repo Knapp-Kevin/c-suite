@@ -14,26 +14,26 @@
         "renderer": "WebKit WebGL",
         "loadedAssets": 10,
         "drawCount": 2,
-        "startMs": 163.40000000596046,
-        "lastFrameMs": 0.19999998807907104,
+        "startMs": 134.79999999701977,
+        "lastFrameMs": 0.20000000298023224,
         "lost": false,
         "reducedMotion": false,
         "glError": 0
       },
       "idle": {
-        "before": 10,
-        "after": 10
+        "before": 12,
+        "after": 12
       },
       "metrics": {
         "frameIntervalMs": {
           "n": 29,
-          "p50": 16.699999999999818,
-          "p95": 16.700000000000045
+          "p50": 16.700000000000045,
+          "p95": 16.799999999999955
         },
         "drawMs": {
           "n": 30,
           "p50": 0.19999998807907104,
-          "p95": 0.29999999701976776
+          "p95": 0.30000001192092896
         }
       },
       "contextLossFallback": true,
@@ -51,25 +51,25 @@
         "renderer": "WebKit WebGL",
         "loadedAssets": 10,
         "drawCount": 2,
-        "startMs": 157.20000000298023,
-        "lastFrameMs": 0.19999998807907104,
+        "startMs": 130.09999999403954,
+        "lastFrameMs": 0.09999999403953552,
         "lost": false,
         "reducedMotion": false,
         "glError": 0
       },
       "idle": {
-        "before": 11,
-        "after": 11
+        "before": 12,
+        "after": 12
       },
       "metrics": {
         "frameIntervalMs": {
           "n": 29,
           "p50": 16.699999999999818,
-          "p95": 16.800000000000068
+          "p95": 16.700000000000045
         },
         "drawMs": {
           "n": 30,
-          "p50": 0.19999998807907104,
+          "p50": 0.10000000894069672,
           "p95": 0.20000000298023224
         }
       },

@@ -39,10 +39,16 @@ void main(){
  vec3 N=normalize(vWorldNorm);
  vec3 V=normalize(uCamPos-vWorldPos);
  vec3 albedo=uBaseColor.rgb;
- if(uUseFaceTex>0.5){
+ float hlMask=1.0;
+ if(uUseFaceTex>1.5){
+  vec3 scr=texture(uFaceTex,vec2(vUv.x,1.0-vUv.y)).rgb;
+  outColor=vec4(scr,1.0);
+  return;
+ }else if(uUseFaceTex>0.5){
   vec3 tex=texture(uFaceTex,vUv).rgb;
   float front=smoothstep(0.18,0.68,vLocalNorm.z);
   albedo=mix(albedo,tex,front*0.92);
+  hlMask=1.0-front*0.92;
  }
  vec3 L1=normalize(vec3(1.8,4.6,2.8)-vWorldPos);
  vec3 L2=normalize(vec3(-3.6,2.4,2.2)-vWorldPos);
@@ -56,7 +62,7 @@ void main(){
  float fresnel=pow(1.0-max(dot(N,V),0.0),3.0);
  vec3 lit=albedo*(vec3(0.24,0.25,0.28)+d1*vec3(0.84,0.80,0.75)+d2*vec3(0.28,0.34,0.42)+d3*vec3(0.18,0.22,0.30));
  lit+=spec*mix(vec3(1.0,0.97,0.92),albedo,uMetallic);
- lit+=uEmissive+uHighlight*(0.35+0.65*fresnel);
+ lit+=uEmissive+uHighlight*(0.12+0.88*fresnel)*hlMask;
  outColor=vec4(pow(clamp(lit,0.0,1.0),vec3(0.94)),uBaseColor.a);
 }`;
 
@@ -249,6 +255,38 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
  }));
  const loadedAssets=1+seatModels.length;
 
+ const screenCanvas=document.createElement('canvas');
+ screenCanvas.width=512;screenCanvas.height=256;
+ const screenCtx=screenCanvas.getContext('2d');
+ const screenTex=gl.createTexture();
+ gl.bindTexture(gl.TEXTURE_2D,screenTex);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ function updateScreenTexture(){
+  if(!screenCtx)return;
+  const g=screenCtx.createLinearGradient(0,0,512,256);
+  g.addColorStop(0,'#0d192b');g.addColorStop(1,'#142842');
+  screenCtx.fillStyle=g;screenCtx.fillRect(0,0,512,256);
+  screenCtx.strokeStyle='#c99b49';screenCtx.lineWidth=3;screenCtx.strokeRect(10,10,492,236);
+  screenCtx.fillStyle='#c99b49';screenCtx.font='bold 16px system-ui,sans-serif';
+  screenCtx.fillText('C-SUITE EXECUTIVE BRIEFING',28,44);
+  screenCtx.fillStyle='#f4f7fb';screenCtx.font='bold 26px system-ui,sans-serif';
+  screenCtx.fillText(String(state.orgName||'No organization selected').slice(0,32),28,88);
+  const selObj=state.officers.find(o=>o.id===state.selected);
+  const spkObj=state.officers.find(o=>o.id===state.speaker);
+  screenCtx.fillStyle='#9cc2e6';screenCtx.font='18px system-ui,sans-serif';
+  screenCtx.fillText('Selected: '+(selObj?selObj.name+' · '+selObj.role:state.selected).slice(0,42),28,134);
+  screenCtx.fillStyle=spkObj?'#3be0ce':'#7a90ab';
+  screenCtx.fillText(spkObj?'Active speaker: '+spkObj.name:'Standby · Principal chairs the board',28,170);
+  screenCtx.fillStyle='#d2deee';screenCtx.font='16px system-ui,sans-serif';
+  screenCtx.fillText('Shared artifact: '+String(state.artifactSummary||'0 artifact(s)').slice(0,44),28,214);
+  gl.bindTexture(gl.TEXTURE_2D,screenTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,screenCanvas);
+ }
+ updateScreenTexture();
+
  function resize(){
   const rect=container.getBoundingClientRect();
   const w=Math.max(300,Math.min(Math.round(rect.width||920),1200));
@@ -257,18 +295,23 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
  }
 
  function activeCamera(){
-  if(cameraMode==='closeup'&&cameraTargetId){
-   const seat=seatModels.find(s=>s.officerId===cameraTargetId);
+  if(cameraMode==='head'){
+   return {eye:[0,1.92,2.20],target:[0,1.52,-2.55],fov:Math.PI/3.3};
+  }
+  if(cameraMode==='focus'||cameraMode==='closeup'){
+   const targetId=cameraTargetId||state.selected;
+   const seat=seatModels.find(s=>s.officerId===targetId);
    if(seat){
     const [px,py,pz]=seat.seatTransform.position;
     const ry=seat.seatTransform.rotationY;
     const fx=Math.sin(ry),fz=Math.cos(ry);
-    const eye=[px+fx*0.62,py+1.26,pz+fz*0.62];
-    const target=[px,py+1.16,pz];
-    return {eye,target,fov:Math.PI/4.6};
+    if(cameraMode==='closeup'){
+     return {eye:[px+fx*0.62,py+1.26,pz+fz*0.62],target:[px,py+1.16,pz],fov:Math.PI/4.6};
+    }
+    return {eye:[px+fx*1.75+0.25,py+1.65,pz+fz*1.75+0.25],target:[px,py+1.02,pz],fov:Math.PI/3.5};
    }
   }
-  return {eye:[0,2.95,6.15],target:[0,0.92,-0.45],fov:Math.PI/3.1};
+  return {eye:[0,3.15,6.35],target:[0,0.96,-0.45],fov:Math.PI/3.1};
  }
 
  let lastMvp=mat4Identity();
@@ -296,6 +339,14 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
    gl.uniform1f(loc.uMetallic,part.metallic);
    gl.uniform1f(loc.uRoughness,part.roughness);
    gl.uniform3fv(loc.uEmissive,part.emissive);
+   if(part.meshName==='PresentationScreenMesh'){
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,screenTex);
+    gl.uniform1i(loc.uFaceTex,0);
+    gl.uniform1f(loc.uUseFaceTex,2.0);
+   }else{
+    gl.uniform1f(loc.uUseFaceTex,0.0);
+   }
    gl.bindVertexArray(part.vao);
    gl.drawElements(gl.TRIANGLES,part.count,part.indexType,0);
   }
@@ -381,6 +432,7 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
  return {
   setState(next){
    Object.assign(state,next);
+   updateScreenTexture();
    updateLabels();
    scheduleDraw();
   },

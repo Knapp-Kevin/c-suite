@@ -159,7 +159,20 @@ function showView(view){
  if(moveFocus)focusViewHeading(view);
 }
 for(const id of VIEWS)$('nav-'+id).onclick=()=>showView(id);
-let boardroom3d=null,boardroom3dLoading=null,activeSpeaker=null;
+let boardroom3d=null,boardroom3dLoading=null,activeSpeaker=null,cameraPreset='overview';
+function setCameraPreset(preset){
+ if(!['overview','focus','head'].includes(preset))return;
+ cameraPreset=preset;
+ $('camOverview').setAttribute('aria-pressed',String(preset==='overview'));
+ $('camFocus').setAttribute('aria-pressed',String(preset==='focus'));
+ $('camHead').setAttribute('aria-pressed',String(preset==='head'));
+ if(boardroom3d){
+  boardroom3d.focusCamera(preset==='overview'?'boardroom':preset,preset==='focus'?state.selected:null);
+ }
+}
+$('camOverview').onclick=()=>setCameraPreset('overview');
+$('camFocus').onclick=()=>setCameraPreset('focus');
+$('camHead').onclick=()=>setCameraPreset('head');
 function boardroom3dPayload(){
  const latest=state.artifacts[0];
  const artifactSummary=latest?latest.title+' ('+latest.type+')':state.artifacts.length+' artifact(s)';
@@ -850,10 +863,16 @@ async function refreshDesktopKeyring(note=''){
   const s=await invoke('desktop_status');
   $('desktopAllowPaid').checked=!!s.allowPaidPolicy;
   const paidNote='Paid policy: '+(s.allowPaidPolicy?'allowed':'denied')+(s.runtimeAllowPaid!==undefined&&s.runtimeAllowPaid!==s.allowPaidPolicy?' (restart to apply)':'');
-  const summary=describeKeyState('OpenRouter',s.openrouterSaved,s.runtimeOpenrouterActive)+' · '+describeKeyState('Claude (Anthropic)',s.anthropicSaved,s.runtimeAnthropicActive)+' · '+paidNote;
+  const runtimeNote=s.launchMode&&s.nodeSource?' · Runtime: '+s.launchMode+' ('+s.nodeSource+')':'';
+  const summary=describeKeyState('OpenRouter',s.openrouterSaved,s.runtimeOpenrouterActive)+' · '+describeKeyState('Claude (Anthropic)',s.anthropicSaved,s.runtimeAnthropicActive)+' · '+paidNote+runtimeNote;
   $('desktopKeyringInfo').textContent=note?summary+' · '+note:summary;
  }catch(e){$('desktopKeyringInfo').textContent='Desktop keyring unavailable: '+e}
 }
+$('refreshDesktopDiagnostics').onclick=()=>workspaceOperation(async()=>{
+ const invoke=tauriInvoke();if(!invoke)return;
+ const lines=await invoke('desktop_diagnostics');
+ $('desktopDiagnosticsLog').textContent=Array.isArray(lines)&&lines.length?lines.join('\n'):'No diagnostic lines recorded.';
+});
 $('desktopAllowPaid').onchange=()=>workspaceOperation(async()=>{
  const invoke=tauriInvoke();if(!invoke)return;
  await invoke('set_paid_models_policy',{allow:$('desktopAllowPaid').checked});

@@ -53,8 +53,11 @@ test('Tauri desktop mode separates keyring credentials from paid policy, persist
      allowPaidPolicy,
      runtimeAllowPaid:false,
      runtimeOpenrouterActive:runtimeActive.openrouter,
-     runtimeAnthropicActive:runtimeActive.anthropic
+     runtimeAnthropicActive:runtimeActive.anthropic,
+     launchMode:'dev-checkout',
+     nodeSource:'system-path'
     };
+    if(cmd==='desktop_diagnostics')return ['C_SUITE_READY {"port":51234,"pid":4321}','auth header [REDACTED]'];
     if(cmd==='save_provider_key'){saved[args.provider]=true;return null}
     if(cmd==='delete_provider_key'){saved[args.provider]=false;return null}
     if(cmd==='set_paid_models_policy'){allowPaidPolicy=!!args.allow;return null}
@@ -108,6 +111,11 @@ test('Tauri desktop mode separates keyring credentials from paid policy, persist
   await $('deleteDesktopKey').onclick();
   assert.equal(saved.anthropic,false);
   assert.ok($('desktopKeyringInfo').textContent.includes('Claude (Anthropic): not saved (still active in current session until restart)'));
+  assert.ok($('desktopKeyringInfo').textContent.includes('Runtime: dev-checkout (system-path)'));
+
+  // Desktop diagnostics panel renders redacted lines
+  await $('refreshDesktopDiagnostics').onclick();
+  assert.ok($('desktopDiagnosticsLog').textContent.includes('[REDACTED]'));
  }finally{
   globalThis.window=undefined;
  }

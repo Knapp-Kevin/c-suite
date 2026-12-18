@@ -206,6 +206,17 @@ def main():
                                 for officer_name in ('Alex Mercer', 'Daniel', 'Morgan'):
                                     if not any(officer_name in b for b in btn_names):
                                         all_issues.append(f'{width}x{height} [consult-conference]: missing AX button for {officer_name}')
+                                page.locator('#presentation3d').click()
+                                expect(page.locator('#view-consult')).to_have_attribute('data-presentation', 'immersive3d')
+                                expect(page.locator('#presentation3d')).to_have_attribute('aria-pressed', 'true')
+                                expect(page.locator('#boardroom3dCanvas')).to_have_attribute('aria-hidden', 'true')
+                                expect(page.locator('#camOverview')).to_have_attribute('aria-pressed', 'true')
+                                page.locator('#camFocus').click()
+                                expect(page.locator('#camFocus')).to_have_attribute('aria-pressed', 'true')
+                                for issue in page.evaluate(AUDIT_JS, 'consult'):
+                                    all_issues.append(f'{width}x{height} [consult-3d]: {issue}')
+                                nodes_3d = ax_nodes(cdp)
+                                check_ax_common(nodes_3d, f'{width}x{height} [consult-3d]', all_issues)
                                 page.locator('#presentationWorkspace').click()
                                 expect(page.locator('#presentationWorkspace')).to_have_attribute('aria-pressed', 'true')
                             for issue in page.evaluate(AUDIT_JS, view):

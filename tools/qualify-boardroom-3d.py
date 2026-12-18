@@ -83,6 +83,10 @@ def main():
 
                     page.route("**/*", handle_route)
                     page.goto(origin)
+                    page.locator("#org").fill("Northstar Advisory")
+                    page.locator("#context").fill("B2B SaaS boardroom review")
+                    page.locator("#apply").click()
+                    expect(page.locator("#activeOrganization")).to_contain_text("Northstar Advisory")
                     page.locator("#nav-consult").click()
                     # Ensure 3D module is NOT loaded before switching to 3D Boardroom
                     assert page.evaluate("!window.__CSUITE_BOARDROOM_3D__")
@@ -99,6 +103,14 @@ def main():
                     # Verify zero horizontal overflow
                     overflow = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
                     assert not overflow, f"Horizontal overflow at {width}x{height}"
+
+                    # Exercise camera presets without extra inference calls
+                    page.locator("#camFocus").click()
+                    expect(page.locator("#camFocus")).to_have_attribute("aria-pressed", "true")
+                    page.locator("#camHead").click()
+                    expect(page.locator("#camHead")).to_have_attribute("aria-pressed", "true")
+                    page.locator("#camOverview").click()
+                    expect(page.locator("#camOverview")).to_have_attribute("aria-pressed", "true")
 
                     # Keyboard seat selection across all 9 executives
                     for oid in OFFICERS:

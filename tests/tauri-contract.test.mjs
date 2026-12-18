@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {mkdtempSync,rmSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
-import {spawn} from 'node:child_process';
+import {execFileSync,spawn} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('ADR-016 Tauri v2 configuration, capability, Cargo, and icons enforce loopback-only least privilege',async()=>{
@@ -107,5 +111,25 @@ test('src/server.mjs supports PORT=0 with mutually authenticated /api/ready hand
  }finally{
   child.kill();
   await new Promise(resolve=>child.once('exit',resolve));
+ }
+});
+
+test('tools/stage-tauri-bundle.mjs stages pinned resources and sidecar Node binary with matching SHA-256',async()=>{
+ const root=fileURLToPath(new URL('../',import.meta.url));
+ const stageDir=mkdtempSync(join(tmpdir(),'csuite-stage-'));
+ try{
+  execFileSync(process.execPath,['tools/stage-tauri-bundle.mjs','--out',stageDir],{cwd:root,encoding:'utf8'});
+  const manifest=JSON.parse(await readFile(join(stageDir,'runtime-manifest.json'),'utf8'));
+  assert.equal(manifest.nodeVersion,process.version);
+  const hostNodeBytes=await readFile(process.execPath);
+  const stagedNodeBytes=await readFile(join(stageDir,manifest.sidecar.path));
+  const hostHash=createHash('sha256').update(hostNodeBytes).digest('hex');
+  const stagedHash=createHash('sha256').update(stagedNodeBytes).digest('hex');
+  assert.equal(manifest.sidecar.sha256,hostHash);
+  assert.equal(stagedHash,hostHash);
+  assert.ok(manifest.pinnedFiles['src/server.mjs'].bytes>0);
+  assert.ok(manifest.pinnedFiles['src/anthropic-models.json'].bytes>0);
+ }finally{
+  rmSync(stageDir,{recursive:true,force:true});
  }
 });
