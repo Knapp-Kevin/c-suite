@@ -43,9 +43,8 @@ def journey(browser, origin, log, width, height):
     q('#createWorkspace').click()
     expect(q('#roomName')).to_have_text(f'Harbor {width} workspace')
     q('#nav-knowledge').click()
-    q('#knowledgeTitle').fill('Harbor forecast')
-    q('#knowledgeBody').fill('Fictional harbor forecast for planning')
-    q('#addKnowledge').click()
+    q('#knowledgeFile').set_input_files({'name':'Harbor forecast.txt','mimeType':'text/plain','buffer':b'Fictional harbor forecast for planning'})
+    expect(q('#knowledgeFileStatus')).to_contain_text('Added Harbor forecast')
     expect(q('#knowledgeList')).to_contain_text('Principal-supplied')
     q('#nav-consult').click()
 
