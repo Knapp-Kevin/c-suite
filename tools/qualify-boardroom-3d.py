@@ -172,6 +172,43 @@ def main():
                     })
                     page.close()
 
+                # Missing & corrupt GLB asset fallback checks (#14, #15)
+                fallback_checks = {}
+                for kind, status_code, body_bytes in (
+                    ("missingAssetFallback", 404, b"Not found"),
+                    ("corruptAssetFallback", 200, b"BADGLB"),
+                ):
+                    fb_page = browser.new_page(viewport={"width": 1280, "height": 900}, service_workers="block")
+                    fb_errors = []
+                    fb_meeting = []
+                    fb_page.on("pageerror", lambda e: fb_errors.append(str(e)))
+
+                    def make_route(sc, bb):
+                        def _route(route):
+                            url = route.request.url
+                            if not url.startswith(origin + "/"):
+                                route.abort()
+                                return
+                            if url.startswith(origin + "/api/meeting"):
+                                fb_meeting.append(url)
+                            if url.endswith("/presentation/models/alex.glb"):
+                                route.fulfill(status=sc, content_type="model/gltf-binary", body=bb)
+                                return
+                            route.continue_()
+                        return _route
+
+                    fb_page.route("**/*", make_route(status_code, body_bytes))
+                    fb_page.goto(origin)
+                    fb_page.locator("#nav-consult").click()
+                    fb_page.locator("#presentation3d").click()
+                    expect(fb_page.locator("#presentationConference")).to_have_attribute("aria-pressed", "true")
+                    expect(fb_page.locator("#boardroom3dStage")).to_be_hidden()
+                    expect(fb_page.locator("#presentationDescription")).to_contain_text("using still portraits")
+                    assert not fb_errors, f"Unhandled pageerror on {kind}: {fb_errors}"
+                    assert not fb_meeting, f"Unexpected /api/meeting call on {kind}: {fb_meeting}"
+                    fallback_checks[kind] = True
+                    fb_page.close()
+
                 # Render 9-executive visual identity comparison sheet (3D closeup vs canonical portrait)
                 comp = browser.new_page(viewport={"width": 1200, "height": 1180})
                 cards_html = []
@@ -200,11 +237,13 @@ def main():
                 browser.close()
 
             receipt = {
-                "status": "PASS" if all(r["frameGate"]["status"] == "PASS" for r in results) else "FAIL",
+                "status": "PASS" if all(r["frameGate"]["status"] == "PASS" for r in results) and all(fallback_checks.values()) else "FAIL",
                 "scope": "browser technical qualification only; owner and native WebView2 acceptance not established",
                 "device": device,
                 "renderer": "browser-native-webgl2-gltf",
                 "assets": 10,
+                "missingAssetFallback": fallback_checks["missingAssetFallback"],
+                "corruptAssetFallback": fallback_checks["corruptAssetFallback"],
                 "results": results,
             }
             (args.out / "boardroom-3d-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")

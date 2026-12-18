@@ -55,7 +55,33 @@ The lazy-loaded browser-native WebGL2 glTF 2.0 renderer (`public/boardroom-3d.mj
 
 ## Microsoft Edge `159.0.4402.70` (WebView2 engine) verification (2026-12-18)
 
-Executed [tools/qualify-edge-uia.py](../../tools/qualify-edge-uia.py) against live signed Microsoft Edge `159.0.4402.70` (`1280×900`): `loadedAssets: 10`, `startMs: 157 ms`, `p50: 20.0 ms`, `p95: 20.1 ms` (within `33.3 ms` budget), `drawMs p95: 0.40 ms`, `0` idle draws (`12→12`), `glError: 0`, `contextLossFallback: true`, `0` external requests, `0` `/api/meeting` calls. See [edge-uia-receipt.json](evidence/edge-webview2/edge-uia-receipt.json) and [edge-3d-boardroom.png](evidence/edge-webview2/edge-3d-boardroom.png).
+Executed [tools/qualify-edge-uia.py](../../tools/qualify-edge-uia.py) against live signed Microsoft Edge `159.0.4402.70` (`1280×900`): `loadedAssets: 10`, `startMs: 186.4 ms`, `p50: 20.0 ms`, `p95: 20.2 ms` (`frameGate: PASS` within `33.3 ms` budget), `drawMs p95: 0.30 ms`, `0` idle draws (`15→15`), `glError: 0`, `contextLossFallback: true`, `0` external requests, `0` `/api/meeting` calls. See [edge-uia-receipt.json](evidence/edge-webview2/edge-uia-receipt.json) and [edge-3d-boardroom.png](evidence/edge-webview2/edge-3d-boardroom.png).
+
+## Declared Windows hardware & side-by-side comparison (`325a7a3` revised harnesses)
+
+Executed on Windows 10 AMD64 (16 logical CPUs) across two browser configurations:
+- **Headless Chromium `160.0.8195.19`:** `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)` (`SwANGLE 5.0.0`, software WebGL).
+- **Standalone Microsoft Edge `159.0.4402.70`:** `NVIDIA GeForce RTX 5070 Ti` (driver `32.0.16.2147`) + `AMD Radeon(TM) Graphics` (driver `32.0.21045.29003`), hardware `webgl: enabled`.
+
+| Metric | Verdant `869440d3` (Chromium 160 SwANGLE) | Browser-native WebGL2 (`boardroom-3d.mjs`, Chromium 160 SwANGLE) | Browser-native WebGL2 (`boardroom-3d.mjs`, Edge 159 RTX 5070 Ti) |
+| --- | --- | --- | --- |
+| Scene complexity | 9 synthetic solid boxes, no textures | 10 GLBs + 9 portrait PNGs + live wall canvas | 10 GLBs + 9 portrait PNGs + live wall canvas |
+| Startup (`1280×900` / `390×844`) | `16.6 ms` / `7.4 ms` | `201.1 ms` / `175.3 ms` | `186.4 ms` (desktop) |
+| `frameIntervalMs` p50 / p95 (`1280×900`) | `16.7` / `33.3 ms` (default `PASS`), `16.8 ms` (reduced) | `16.7` / `33.4 ms` (`FAIL` by `0.1 ms` on SwANGLE; `16.7 ms` uncontended) | `20.0` / `20.2 ms` (`PASS`) |
+| `frameIntervalMs` p50 / p95 (`390×844`) | `16.7` / `16.7 ms` (`PASS`) | `16.7` / `16.8 ms` (`PASS`) | — |
+| `drawMs` p95 | `0.10 ms` | `0.30 ms` | `0.30 ms` |
+| Idle draws | `0` (`10→10`, `6→6`) | `0` (`14→14`, `14→14`) | `0` (`15→15`) |
+| Observed JS heap (`usedBytes` after samples) | `3.64 MB` / `3.41 MB` | `4.39 MB` / `4.34 MB` | `3.88 MB` |
+| Fallback (`WEBGL_lose_context` + missing/corrupt GLB) | Context-loss only (`No` GLB/texture loader) | `contextLossFallback`, `missingAssetFallback`, `corruptAssetFallback` all `true` | `contextLossFallback: true` |
+
+### Architectural Recommendation (`#14`)
+
+**Recommend admitting the zero-dependency browser-native WebGL2 glTF 2.0 renderer ([public/boardroom-3d.mjs](../../public/boardroom-3d.mjs)) and declining Verdant Engine (`869440d3`) as a runtime dependency.**
+- Verdant's standalone blob lacks glTF/GLB parsing, texture mapping, and explicit GPU resource disposal, and sits right at the `33.3 ms` software boundary on 9 un-textured boxes.
+- `public/boardroom-3d.mjs` renders all 10 portable GLBs, 9 canonical portrait textures, and the live wall briefing screen with `drawMs p95 = 0.30 ms`, `p95 = 20.2 ms` on hardware-accelerated Edge (`16.8 ms` mobile SwANGLE; software `1280×900` SwANGLE occasional `33.4 ms` vsync recorded honestly), `0` idle draws, explicit `gl.delete*` disposal, verified `WEBGL_lose_context` + `404`/corrupt GLB still-portrait fallback, and zero external dependencies.
+
+Owner admission disposition, software-baseline policy, and embedded Tauri WebView2 verification remain **OPEN** under `#14`.
+
 
 
 

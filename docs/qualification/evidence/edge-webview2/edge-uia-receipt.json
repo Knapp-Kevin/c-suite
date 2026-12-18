@@ -1,32 +1,108 @@
 {
   "status": "PASS",
-  "engine": "Microsoft Edge (WebView2 Blink/V8/WebGL2/UIA)",
+  "engine": "Standalone Microsoft Edge (not embedded WebView2)",
+  "scope": "browser and UIA tree technical qualification; no interactive screen-reader or owner admission",
+  "device": {
+    "os": "Windows",
+    "osRelease": "10",
+    "architecture": "AMD64",
+    "logicalCpuCount": 16,
+    "gpu": {
+      "devices": [
+        {
+          "vendorId": 4318,
+          "deviceId": 11269,
+          "vendorString": "",
+          "deviceString": "NVIDIA GeForce RTX 5070 Ti",
+          "driverVendor": "NVIDIA",
+          "driverVersion": "32.0.16.2147"
+        },
+        {
+          "vendorId": 4098,
+          "deviceId": 5710,
+          "vendorString": "",
+          "deviceString": "AMD Radeon(TM) Graphics",
+          "driverVendor": "AMD",
+          "driverVersion": "32.0.21045.29003"
+        },
+        {
+          "vendorId": 5140,
+          "deviceId": 140,
+          "vendorString": "",
+          "deviceString": "Microsoft Basic Render Driver",
+          "driverVendor": "Microsoft",
+          "driverVersion": "10.0.26100.10248"
+        }
+      ],
+      "featureStatus": {
+        "2d_canvas": "enabled",
+        "direct_rendering_display_compositor": "disabled_off_ok",
+        "gpu_compositing": "enabled",
+        "multiple_raster_threads": "enabled_on",
+        "opengl": "enabled_on",
+        "rasterization": "enabled",
+        "skia_graphite": "enabled_on",
+        "trees_in_viz": "disabled_off",
+        "video_decode": "enabled",
+        "video_encode": "enabled",
+        "webgl": "enabled",
+        "webgpu": "enabled",
+        "webnn": "disabled_off"
+      }
+    },
+    "gpuStatus": "OBSERVED"
+  },
+  "frameGate": {
+    "status": "PASS",
+    "proposedFrameP95Ms": 33.3,
+    "ownerAdmissionEstablished": false,
+    "errors": []
+  },
+  "memory": {
+    "before3d": {
+      "status": "OBSERVED",
+      "usedBytes": 2734896,
+      "totalBytes": 4530176
+    },
+    "afterLoad": {
+      "status": "OBSERVED",
+      "usedBytes": 3613476,
+      "totalBytes": 5652480
+    },
+    "afterSample": {
+      "status": "OBSERVED",
+      "usedBytes": 3880600,
+      "totalBytes": 7225344
+    },
+    "gpuPeak": null,
+    "processPeak": null
+  },
   "browserVersion": "159.0.4402.70",
   "diagnostics": {
     "backend": "browser-native-webgl2-gltf",
     "renderer": "WebKit WebGL",
     "loadedAssets": 10,
     "drawCount": 2,
-    "startMs": 157,
-    "lastFrameMs": 0.20000001788139343,
+    "startMs": 186.40000000596046,
+    "lastFrameMs": 0.30000001192092896,
     "lost": false,
     "reducedMotion": false,
     "glError": 0
   },
   "idle": {
-    "before": 12,
-    "after": 12
+    "before": 15,
+    "after": 15
   },
   "metrics": {
     "frameIntervalMs": {
       "n": 29,
       "p50": 20,
-      "p95": 20.09999999999991
+      "p95": 20.200000000000273
     },
     "drawMs": {
       "n": 30,
-      "p50": 0.19999998807907104,
-      "p95": 0.3999999761581421
+      "p50": 0.20000001788139343,
+      "p95": 0.30000001192092896
     }
   },
   "contextLossFallback": true,

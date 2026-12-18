@@ -13,7 +13,7 @@ Status: **10 portable GLB assets generated and visually qualified in Chromium 16
 ## Verification & visual identity comparison
 
 - Contract suite: `node --test tests/boardroom-assets.test.mjs tests/presentation-manifest.test.mjs` PASS (verifies glTF 2.0 binary headers, 4-byte chunk alignment, `TEXCOORD_0` presence on `HeadMesh_<id>`, stable node names, SHA-256, and Git blob SHA-1 integrity).
-- Integrated Chromium `160.0.8195.19` qualification (`python -B tools/qualify-boardroom-3d.py --out docs/qualification/evidence/boardroom-3d`): **PASS** at both `1280×900` and `390×844` (10/10 assets loaded, `glError === 0`, 0 external requests, 0 extra `/api/meeting` calls, keyboard seat selection across all 9 officers, and `WEBGL_lose_context` still-portrait fallback).
+- Integrated Chromium `160.0.8195.19` qualification (`python -B tools/qualify-boardroom-3d.py --out docs/qualification/evidence/boardroom-3d`): verified all 10 GLBs + 9 canonical portrait textures load (`glError === 0`, `0` external requests, `0` extra `/api/meeting` calls, keyboard seat selection across all 9 officers), plus `WEBGL_lose_context`, missing-GLB (`404` on `alex.glb`), and corrupt-GLB (`BADGLB`) still-portrait fallback (`missingAssetFallback: true`, `corruptAssetFallback: true`). SwANGLE software `1280×900` recorded `frameIntervalMs p95 = 33.4 ms` (`FAIL` vs `33.3 ms` target on software SwiftShader) and `390×844` `p95 = 16.8 ms` (`PASS`); hardware-accelerated Edge 159 (`NVIDIA GeForce RTX 5070 Ti`) recorded `p95 = 20.2 ms` (`PASS`).
 - Visual evidence:
   - [1280×900 3D Boardroom](evidence/boardroom-3d/1280x900-3d-boardroom.png)
   - [390×844 3D Boardroom](evidence/boardroom-3d/390x844-3d-boardroom.png)
