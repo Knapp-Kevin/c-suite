@@ -37,11 +37,11 @@ function reviewResponse(x,baselineRefs){
  const request=({need,reason,priority,source})=>({need,reason,priority,source});
  return {officer:x.id,assignment:x.assignment??null,text:x.text,artifacts:(x.artifacts??[]).map(({artifactId,organizationId,officerId,revision,status,...a})=>a),missingEvidence:x.missingEvidence??receipt.missingEvidence??[],evidenceRequests:(x.evidenceRequests??receipt.evidenceRequests??[]).map(request),inheritedRequiredEvidence:(receipt.inheritedRequiredEvidence??[]).map(r=>({officerId:r.officerId,...request(r)})),incompleteSpecialists:receipt.incompleteSpecialists??[],withheldDecisionDrafts:receipt.withheldDecisionDrafts??0,suppliedSourceRefs:receipt.sourceRefs??baselineRefs};
 }
-export async function compareCase(c,{library,model,complete,run=runMeeting,clock=()=>performance.now(),repetitions=1,shuffle=true,includeTaskCandidate=false}){
+export async function compareCase(c,{library,model,complete,run=runMeeting,clock=()=>performance.now(),repetitions=1,shuffle=true,includeTaskCandidate=false,stopOnInvalid=false}){
  if(!textModel(model)||!isFree(model)||model.id==='openrouter/free')throw Error('Benchmark requires one exact zero-price :free model, not a router alias');
  if(!Number.isSafeInteger(repetitions)||repetitions<1||repetitions>3)throw Error('Repetitions must be 1–3');
  const trials=[],blind=[],mapping=[],order=[];
- for(let rep=1;rep<=repetitions;rep++){
+ trialsLoop: for(let rep=1;rep<=repetitions;rep++){
   const modes=allowedModes(c,{includeTaskCandidate});
   if(shuffle)for(let i=modes.length-1;i>0;i--){const j=randomInt(i+1);[modes[i],modes[j]]=[modes[j],modes[i]]}
   for(const mode of modes){
@@ -50,7 +50,7 @@ export async function compareCase(c,{library,model,complete,run=runMeeting,clock
    const input={mode:c.mode,agentId:c.officer,model:model.id,paid:false,organization:c.organization,message:c.question,history:c.history,artifactMode:true,evidenceMode:true,skillMode:config.skillMode,primerMode:config.primerMode};
    let result=null,error=null;
    const wrapped=async args=>{
-    if(calls.length>=MAX_CALLS||args.model!==model.id||args.freeOnly!==true)throw Error('Benchmark inference boundary denied');
+    if((stopOnInvalid&&calls.some(x=>x.status!=='returned'))||calls.length>=(stopOnInvalid&&ICM_CASE_SHA256.has(hash(c))?(mode==='full'?1:2):MAX_CALLS)||args.model!==model.id||args.freeOnly!==true)throw Error('Benchmark inference boundary denied');
     const row={ordinal:calls.length+1,requestedModel:args.model,promptBytes:args.messages.reduce((n,m)=>n+Buffer.byteLength(m.content),0),status:'failed',actualModel:null,inputTokens:null,outputTokens:null,cost:null,latencyMs:0},start=clock();calls.push(row);
     try{const response=await complete(args);Object.assign(row,usageMetrics(response?.usage),{actualModel:response?.model??null,status:'rejected'});if(row.actualModel!==model.id||row.cost!==0)throw Error('Model or zero-price receipt mismatch');row.status='returned';return response}
     finally{row.latencyMs=Math.max(0,clock()-start)}
@@ -66,6 +66,7 @@ export async function compareCase(c,{library,model,complete,run=runMeeting,clock
    trials.push({id,caseId:c.id,rep,mode,valid,metrics,elapsedMs,calls,result,error,...(isIcm(mode)?{personaOutcome}:{})});
    mapping.push({id,caseId:c.id,rep,mode});
    blind.push({id,caseId:c.id,question:c.question,organization:c.organization,history:c.history,sourceInventory:c.records,rubric:c.rubric,responses:result?.results.map(x=>reviewResponse(x,knowledgeRefs(knowledge.records)))??[],failure:!valid});
+   if(stopOnInvalid&&!valid)break trialsLoop;
   }
  }
  // Blind review order is independent of execution order. Text can still reveal method choice.
@@ -96,4 +97,32 @@ export function assessComparison(run,reviews){
   comparisons.push({rep:t.rep,mode:t.mode,comparable,qualityPreserved,baselineAdequate,candidateAdequate,baselineTokens:bt,candidateTokens:ct,tokenDelta:bt===null||ct===null?null:ct-bt,...(isIcm(t.mode)?{personaOutcome:t.personaOutcome??'UNKNOWN',projectionSufficient:t.personaOutcome==='PROJECTED_RESPONSE'}:{}),promptByteDelta:Number.isSafeInteger(b.metrics.promptBytes)&&Number.isSafeInteger(t.metrics.promptBytes)?t.metrics.promptBytes-b.metrics.promptBytes:null,eligibleForFurtherReview:(!isIcm(t.mode)||t.personaOutcome==='PROJECTED_RESPONSE')&&qualityPreserved&&baselineAdequate&&candidateAdequate&&bt!==null&&ct!==null&&ct<bt});
  }
  return {schemaVersion:1,caseId:run.caseId,caseDigest:run.caseDigest,comparisons,disposition:'REVIEW_REQUIRED',note:'Paired case evidence only; not statistical equivalence, independent reviewer authentication or release approval.'};
+}
+
+// Exactly the five pinned fictional cases, once each. Never silently substitute a changed case.
+export function planIcmSuite(cases){
+ const digests=cases.map(hash);
+ if(digests.length!==ICM_CASE_SHA256.size||new Set(digests).size!==digests.length||digests.some(d=>!ICM_CASE_SHA256.has(d)))throw Error('Complete frozen ICM corpus required');
+ return {schemaVersion:1,fictional:true,maxInferenceAttempts:cases.length*5,cases:cases.map((c,i)=>({id:c.id,digest:digests[i],modes:['full','icm','icm-task'],maxInferenceAttempts:5}))};
+}
+export async function runIcmSuite(cases,{model,complete,library,run,shuffle=true,onCase=async()=>{}}){
+ const plan=planIcmSuite(cases);let attempted=0,halted=false;
+ const receipts=[];
+ const guarded=async args=>{
+  if(halted||attempted>=plan.maxInferenceAttempts||args.model!==model?.id||args.freeOnly!==true)throw Error('Suite inference boundary denied');
+  attempted++;
+  try{
+   const response=await complete(args);
+   if(response?.model!==model.id||parsePrice(response?.usage?.cost)!==0)halted=true;
+   return response;
+  }catch(e){halted=true;throw e}
+ };
+ for(const c of cases){
+  const result=await compareCase(c,{model,complete:guarded,library,run,shuffle,includeTaskCandidate:true,stopOnInvalid:true});
+  const passed=result.trials.length===3&&result.trials.every(t=>t.valid);
+  receipts.push({id:c.id,digest:result.caseDigest,valid:passed,trials:result.trials.length});
+  await onCase(result);
+  if(!passed||halted){halted=true;break}
+ }
+ return {...plan,model:model.id,attempted,receipts,disposition:halted?'HALTED_INVALID_TRIAL':'AWAITING_INDEPENDENT_REVIEW'};
 }

@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {readFile,readdir} from 'node:fs/promises';
 import {loadLibrary,sha256,gitBlob} from '../src/library.mjs';
 import {projectForecastPersona,parsePersonaStatus} from '../src/persona-context.mjs';
-import {allowedModes,compareCase,assessComparison,CRITERIA} from '../src/context-evaluation.mjs';
+import {allowedModes,compareCase,assessComparison,CRITERIA,planIcmSuite,runIcmSuite} from '../src/context-evaluation.mjs';
 import {runMeeting} from '../src/meeting.mjs';
 import fixture from '../benchmarks/icm-case.json' with {type:'json'};
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -249,5 +249,32 @@ test('whole-skill deferral delivers every frozen adversarial evidence payload wi
   assert.equal(r.trials[2].result.receipts[0].skills.length,1);
   assert.ok(r.trials[2].metrics.promptBytes<r.trials[1].metrics.promptBytes);
   console.log('ICM task adversarial bytes',c.id,r.trials.map(t=>t.metrics.promptBytes));
+ }
+});
+
+const suiteCases=[fixture,...JSON.parse(await readFile(new URL('../benchmarks/icm-adversarial-cases.json',import.meta.url),'utf8')).cases];
+test('ICM suite uses all five exact cases and 15 single-call trials',async()=>{
+ const plan=planIcmSuite(suiteCases);
+ assert.equal(plan.maxInferenceAttempts,25);
+ assert.throws(()=>planIcmSuite(suiteCases.slice(1)),/frozen/);
+ assert.throws(()=>planIcmSuite([fixture,...suiteCases.slice(0,4)]),/frozen/);
+ assert.throws(()=>planIcmSuite([{...fixture,question:'altered'},...suiteCases.slice(1)]),/frozen/);
+ const cases=[];
+ const suite=await runIcmSuite(suiteCases,{library:lib,model,shuffle:false,onCase:r=>cases.push(r),complete:async req=>({model:model.id,text:completeReply(req),usage:{cost:0}})});
+ assert.equal(suite.disposition,'AWAITING_INDEPENDENT_REVIEW');
+ assert.equal(suite.attempted,15);assert.equal(cases.length,5);
+ assert.ok(cases.every(r=>r.trials.length===3&&r.trials.every(t=>t.valid)));
+});
+test('ICM suite counts full restoration and respects the 25-attempt cap',async()=>{
+ const suite=await runIcmSuite(suiteCases,{library:lib,model,shuffle:false,complete:async req=>({model:model.id,usage:{cost:0},text:req.messages[0].content.includes('PERSONA CONTEXT STATUS:')?JSON.stringify(fallback):completeReply(req)})});
+ assert.equal(suite.attempted,25);assert.equal(suite.disposition,'AWAITING_INDEPENDENT_REVIEW');
+});
+test('ICM suite halts on transport error, model substitution or missing cost receipt',async()=>{
+ for(const fail of [()=>{throw Error('unavailable')},()=>({model:'wrong:free',usage:{cost:0}}),()=>({model:model.id,usage:{}})]){
+  let attempts=0;const cases=[];
+  const suite=await runIcmSuite(suiteCases,{library:lib,model,shuffle:false,onCase:r=>cases.push(r),complete:async req=>{attempts++;return attempts===4?fail():{model:model.id,usage:{cost:0},text:completeReply(req)}}});
+  assert.equal(suite.disposition,'HALTED_INVALID_TRIAL');
+  assert.equal(attempts,4);assert.equal(suite.attempted,4);
+  assert.equal(cases.length,2);assert.equal(cases[1].trials.length,1);assert.equal(cases[1].trials[0].valid,false);
  }
 });
