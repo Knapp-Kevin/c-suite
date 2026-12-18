@@ -1,6 +1,6 @@
 # Stage 1 Tauri v2 (Rust) Desktop Shell (#17)
 
-Status: **Stage 1 source hardened; native Windows compilation BLOCKED by host Application Control (`os error 4551`).**
+Status: **Stage 1 source hardened; `cargo test` (10/10) and `cargo build` PASS on Windows (`rustc 1.99.1`, `cargo 1.99.1`, `stable-x86_64-pc-windows-msvc`). Signed installer/upgrade/uninstall lifecycle remains open.**
 
 ## Architecture & Stage 1 Hardening
 
@@ -26,8 +26,11 @@ cargo run --manifest-path src-tauri/Cargo.toml
 
 - [tests/desktop-lifecycle-e2e.test.mjs](../../tests/desktop-lifecycle-e2e.test.mjs): **PASS** — executes `tools/stage-tauri-bundle.mjs`, launches the staged `runtime/node.exe` sidecar with `PORT=0` and `ALLOW_PAID_MODELS=0` + `ANTHROPIC_API_KEY`, verifies authenticated `/api/ready`, confirms `allowPaid: false` and `403` on `/api/models?provider=anthropic`, verifies cross-origin `403` rejection, persists an organization and knowledge source across ephemeral-port restart, and verifies SQLite backup/restore continuity via `tools/workspace-recovery.mjs`.
 
-## Observed host block
+## Native Cargo verification (2026-12-18)
 
-On Windows (`rustc 1.99.1`, `cargo 1.99.1`, `stable-x86_64-pc-windows-msvc`), `cargo test --manifest-path src-tauri/Cargo.toml` is blocked by Windows Application Control (`os error 4551`) when executing `tauri-runtime` `build-script-build.exe`.
+On Windows (`rustc 1.99.1`, `cargo 1.99.1`, `stable-x86_64-pc-windows-msvc`):
 
-Rust compilation, native unit tests, and installed Windows lifecycle (`install`, `launch`, `restart`, `upgrade`, `uninstall`) therefore remain **BLOCKED / NOT_RUN** on this host until executed in an authorized signing or Application Control–exempted build environment. Do not infer native IPC or installer behavior from Node contract tests.
+- `cargo test --manifest-path src-tauri/Cargo.toml`: **PASS** (`10 passed; 0 failed; 0 ignored` across `src/lib.rs` and `src/scenario_cashflow.rs`, including `checks_authorized_origin_strictly`, `redacts_secrets_and_prefixes`, `parses_ready_announcement_safely`, `validates_inference_profile_and_rejects_secrets_or_consent`, and all Stage 2 cash-flow parity tests).
+- `cargo build --manifest-path src-tauri/Cargo.toml`: **PASS** (`dev` target built cleanly).
+
+Installed Windows lifecycle (`install`, interactive WebView2 launch/shutdown, `upgrade`, `uninstall`) and code signing therefore remain **OPEN** for `#17`. Do not infer installed lifecycle behavior from unit or Node contract tests.

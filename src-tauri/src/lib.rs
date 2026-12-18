@@ -426,6 +426,7 @@ fn read_desktop_policy(app_data_dir: &Path) -> DesktopPolicy {
         return DesktopPolicy::default();
     };
     serde_json::from_str::<DesktopPolicy>(&raw)
+        .ok()
         .filter(|p| p.schema_version == 1)
         .unwrap_or_default()
 }
@@ -861,7 +862,7 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 let url: tauri::Url = format!("http://127.0.0.1:{bound_port}")
                     .parse()
-                    .map_err(|e: tauri::url::ParseError| std::io::Error::other(e.to_string()))?;
+                    .map_err(|e| std::io::Error::other(format!("{e}")))?;
                 if let Err(e) = window.navigate(url) {
                     shutdown_backend(&state);
                     return Err(e.into());
