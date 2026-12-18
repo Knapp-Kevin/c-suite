@@ -1,6 +1,6 @@
 # Stage 1 Tauri v2 (Rust) Desktop Shell (#17)
 
-Status: **Stage 1 source hardened; `cargo test` (10/10) and `cargo build` PASS on Windows (`rustc 1.99.1`, `cargo 1.99.1`, `stable-x86_64-pc-windows-msvc`). Signed installer/upgrade/uninstall lifecycle remains open.**
+Status: **Stage 1 source hardened; previous Windows Rust tests/build passed at `56cd5f6`. Current native execution and release build are WDAC-blocked; the scripted staged-package lifecycle passed, but signed native installation and safe upgrade/uninstall acceptance remain open.**
 
 ## Architecture & Stage 1 Hardening
 
@@ -34,3 +34,11 @@ On Windows (`rustc 1.99.1`, `cargo 1.99.1`, `stable-x86_64-pc-windows-msvc`):
 - Independent signed **Microsoft Edge `159.0.4402.70`** (WebView2 Blink/V8/WebGL2/UIA engine) + live **Windows `UIAutomationClient`** (Narrator accessibility API) qualification via [tools/qualify-edge-uia.py](../../tools/qualify-edge-uia.py): **PASS** (`edge-uia-receipt.json`, `documentCount: 1`, `buttonCount: 40`, all 9 executive buttons and workspace controls exposed in Windows UIA).
 
 Signed native `.exe`/`.msi` installation and interactive `c-suite.exe` launch/shutdown remain **OPEN** for `#17` on a signing or WDAC-exempted build host. Do not infer signed `c-suite.exe` IPC behavior from Node contract tests.
+
+## Adversarial installer review at `f807bab`
+
+Source inspection of `tools/install-desktop-win.ps1` found a material lifecycle safety gap. The script accepts a caller-provided InstallDir and recursively removes it on uninstall without authenticating ownership, rejecting unsafe roots/ancestor paths, or verifying that it is a C-Suite installation. Upgrade removes and replaces each existing directory before the complete staged payload has been validated. The script checks only manifest presence, not payload integrity. A missing staged item, corrupt payload, or copy failure can leave the previous installation damaged; a misdirected uninstall can delete unrelated files. The successful scripted fixture does not establish safety under those conditions.
+
+Before wider use, require canonical non-reparse install/source paths and a validated installation ownership marker; refuse unsafe roots, source/destination overlap and unrelated directories; validate the complete staged payload and hashes before mutation; prepare and verify the replacement in a sibling staging location, retaining/restoring the prior installation on failure; constrain uninstall to authenticated product-owned contents while preserving the separate workspace. Exercise adversarial disposable-directory tests on Windows (wrong target, malformed/missing marker, incomplete/corrupt staging, overlap, failed upgrade, preservation of unrelated files/data). Do not run the current prototype installer against valuable data. The browser source launcher is unaffected. This is source-reviewed, not a reproduced Windows destructive failure; #17 remains open.
+
+The Edge receipt is from the standalone signed Edge browser, not an embedded Tauri WebView2 host. Windows UIA tree inspection is not an interactive screen-reader speech test.
