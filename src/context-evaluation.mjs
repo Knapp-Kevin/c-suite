@@ -3,6 +3,7 @@ import {isFree,parsePrice} from './pricing.mjs';
 import {selectKnowledge,knowledgeRefs} from './knowledge.mjs';
 import {createContextBroker} from './context-broker.mjs';
 import {createHash,randomUUID,randomInt} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
 export const MODES=Object.freeze({
  full:{skillMode:'core',primerMode:false,broker:false},
  indexed:{skillMode:'indexed',primerMode:false,broker:false},
@@ -125,4 +126,45 @@ export async function runIcmSuite(cases,{model,complete,library,run,shuffle=true
   if(!passed||halted){halted=true;break}
  }
  return {...plan,model:model.id,attempted,receipts,disposition:halted?'HALTED_INVALID_TRIAL':'AWAITING_INDEPENDENT_REVIEW'};
+}
+
+// Offline, receipt-bound suite assessment. This checks consistency of local evidence,
+// not authenticity of external providers or independence of human reviewers.
+export function assessIcmSuite(cases,suite,packets){
+ const plan=planIcmSuite(cases),require=(ok,message)=>{if(!ok)throw Error(message)};
+ const equal=(a,b)=>isDeepStrictEqual(a,b);
+ const normalized=value=>JSON.parse(JSON.stringify(value));
+ require(suite?.disposition==='AWAITING_INDEPENDENT_REVIEW'&&suite.schemaVersion===plan.schemaVersion&&suite.fictional===true&&suite.maxInferenceAttempts===plan.maxInferenceAttempts&&equal(suite.cases,plan.cases),'Complete frozen suite receipt required');
+ require(typeof suite.model==='string'&&suite.model.endsWith(':free')&&suite.model!=='openrouter/free'&&/^[a-f0-9]{40}$/.test(suite.sourceCommit),'Exact model and source commit required');
+ require(Array.isArray(packets)&&packets.length===cases.length&&Array.isArray(suite.receipts)&&suite.receipts.length===cases.length,'Complete case packets required');
+ let attempted=0;const ids=new Set(),assessments=[];
+ for(let i=0;i<cases.length;i++){
+  const c=cases[i],expected=plan.cases[i],receipt=suite.receipts[i],{run,blind,reviews}=packets[i]??{};
+  require(equal(receipt,{id:c.id,digest:expected.digest,valid:true,trials:3}),'Invalid case receipt: '+c.id);
+  require(run?.schemaVersion===1&&run.reviewPacketVersion===2&&run.repetitions===1&&run.caseId===c.id&&run.caseDigest===expected.digest&&run.model===suite.model&&run.sourceCommit===suite.sourceCommit,'Case identity mismatch: '+c.id);
+  require(Array.isArray(run.trials)&&run.trials.length===3&&equal(run.trials.map(t=>t.mode).sort(),[...expected.modes].sort()),'Missing or duplicate modes: '+c.id);
+  require(equal(run.order,run.trials.map(t=>({rep:t.rep,mode:t.mode})))&&equal(run.mapping,run.trials.map(t=>({id:t.id,caseId:t.caseId,rep:t.rep,mode:t.mode}))),'Trial ordering or mapping mismatch: '+c.id);
+  require(blind?.reviewPacketVersion===2&&equal(blind.criteria,CRITERIA)&&Array.isArray(blind.cases)&&blind.cases.length===3,'Incomplete blind packet: '+c.id);
+  const knowledge=selectKnowledge(c.records,c.question);
+  for(const t of run.trials){
+   require(typeof t.id==='string'&&t.id.length>0&&!ids.has(t.id)&&t.caseId===c.id&&t.rep===1&&t.valid===true&&t.error===null,'Invalid trial: '+c.id);ids.add(t.id);
+   const n=t.mode==='full'||t.personaOutcome==='PROJECTED_RESPONSE'?1:t.personaOutcome==='FULL_RETRY'?2:0;
+   require(n>0&&Array.isArray(t.calls)&&t.calls.length===n&&t.calls.every((call,j)=>call.ordinal===j+1&&call.requestedModel===suite.model&&call.actualModel===suite.model&&call.status==='returned'&&call.cost===0&&Number.isSafeInteger(call.promptBytes)&&call.promptBytes>0&&Number.isFinite(call.latencyMs)&&call.latencyMs>=0&&[call.inputTokens,call.outputTokens].every(v=>v===null||Number.isSafeInteger(v)&&v>=0)),'Invalid call evidence: '+c.id);
+   require(equal(t.metrics,summarizeCalls(t.calls))&&t.result?.calls===n&&Array.isArray(t.result.errors)&&!t.result.errors.length&&Array.isArray(t.result.results)&&t.result.results.length>0&&Array.isArray(t.result.receipts)&&t.result.receipts.length===n,'Trial totals or result mismatch: '+c.id);
+   const first=t.result.receipts[0],last=t.result.receipts[1];
+   if(t.mode!=='full'){
+    require(first?.context?.persona?.id==='marcus-forecast-v1'&&first.context.persona.deliveryMode===(t.mode==='icm-task'?'task-stack':'full-stack')&&(n===1?first.personaContextStatus==='SUFFICIENT':first.personaContextStatus==='NEED_FULL_PERSONA'&&last?.personaRecovery==='FULL_PERSONA_RETRY'&&!last.context?.persona),'Projection receipt mismatch: '+c.id);
+   }else require(!first?.context?.persona,'Baseline contains projection: '+c.id);
+   const expectedBlind={id:t.id,caseId:c.id,question:c.question,organization:c.organization,history:c.history,sourceInventory:c.records,rubric:c.rubric,responses:t.result.results.map(x=>reviewResponse(x,knowledgeRefs(knowledge.records))),failure:false};
+   require(equal(blind.cases.find(b=>b.id===t.id),normalized(expectedBlind)),'Blind work product mismatch: '+c.id);
+   attempted+=n;
+  }
+  assessments.push(assessComparison(run,reviews));
+ }
+ require(attempted===suite.attempted&&attempted<=plan.maxInferenceAttempts,'Suite attempt count mismatch');
+ const candidates=['icm','icm-task'].map(mode=>{
+  const rows=assessments.map(a=>({caseId:a.caseId,...a.comparisons.find(c=>c.mode===mode)}));
+  return {mode,eligibleAcrossAllCases:rows.every(r=>r.eligibleForFurtherReview),cases:rows};
+ });
+ return {schemaVersion:1,sourceCommit:suite.sourceCommit,model:suite.model,attempted,candidates,disposition:'REVIEW_REQUIRED',note:'Consistency and paired-review evidence only; no provider authentication, reviewer authentication or promotion.'};
 }

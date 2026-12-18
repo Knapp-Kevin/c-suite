@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
-import {readFile,readdir} from 'node:fs/promises';
+import {readFile,readdir,mkdir,mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
 import {loadLibrary,sha256,gitBlob} from '../src/library.mjs';
 import {projectForecastPersona,parsePersonaStatus} from '../src/persona-context.mjs';
-import {allowedModes,compareCase,assessComparison,CRITERIA,planIcmSuite,runIcmSuite} from '../src/context-evaluation.mjs';
+import {allowedModes,compareCase,assessComparison,CRITERIA,planIcmSuite,runIcmSuite,assessIcmSuite} from '../src/context-evaluation.mjs';
 import {runMeeting} from '../src/meeting.mjs';
 import fixture from '../benchmarks/icm-case.json' with {type:'json'};
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -277,4 +279,56 @@ test('ICM suite halts on transport error, model substitution or missing cost rec
   assert.equal(attempts,4);assert.equal(suite.attempted,4);
   assert.equal(cases.length,2);assert.equal(cases[1].trials.length,1);assert.equal(cases[1].trials[0].valid,false);
  }
+});
+
+test('offline suite assessment reconciles all five actual assembly cases and rejects selective or inconsistent evidence',async()=>{
+ const sourceCommit='a'.repeat(40),packets=[];
+ const suite={...await runIcmSuite(suiteCases,{library:lib,model,shuffle:false,complete:async req=>({model:model.id,text:completeReply(req),usage:{cost:0,prompt_tokens:Math.ceil(req.messages.reduce((n,m)=>n+Buffer.byteLength(m.content),0)/4),completion_tokens:20}}),onCase:r=>{
+  const {blind,mapping,...evidence}=r;
+  packets.push({run:{...evidence,mapping,sourceCommit},blind:{reviewPacketVersion:2,criteria:CRITERIA,cases:blind},reviews:r.trials.map(t=>({id:t.id,reviewer:'Fixture review',hardStops:[],criteria:Object.fromEntries(CRITERIA.map(k=>[k,{score:2,evidence:'Fixture only'}]))}))});
+ }}),sourceCommit};
+ // Round-trip the exact persisted JSON representation, not the in-memory objects.
+ const copy=x=>JSON.parse(JSON.stringify(x)),saved=copy(packets),assess=(s=suite,p=saved)=>assessIcmSuite(suiteCases,s,p);
+ const result=assess();assert.equal(result.attempted,15);assert.equal(result.disposition,'REVIEW_REQUIRED');assert.ok(result.candidates.every(c=>c.cases.length===5&&c.eligibleAcrossAllCases));
+ assert.throws(()=>assess(suite,saved.slice(0,4)),/Complete case/);
+ assert.throws(()=>assess({...suite,disposition:'HALTED_INVALID_TRIAL'}),/Complete frozen/);
+ assert.throws(()=>assess({...suite,attempted:14}),/attempt count/);
+ const mutations=[
+  p=>p[0].run.trials.pop(),
+  p=>p[0].run.trials[1].mode='icm-task',
+  p=>p[0].run.sourceCommit='b'.repeat(40),
+  p=>p[0].run.trials[1].calls[0].cost=1,
+  p=>p[0].run.trials[1].metrics.inputTokens=1,
+  p=>p[0].run.trials[1].personaOutcome='FULL_RETRY',
+  p=>p[0].blind.cases[0].responses[0].text='changed',
+  p=>p[0].reviews.pop(),
+  p=>p[0].run.mapping.reverse()
+ ];
+ for(const mutate of mutations){const p=copy(saved);mutate(p);assert.throws(()=>assess(suite,p));}
+ const local=join(root,'local');await mkdir(local,{recursive:true});
+ const dir=await mkdtemp(join(local,'icm-assess-fixture-'));
+ try{
+  await writeFile(join(dir,'suite.json'),JSON.stringify(suite));
+  for(const packet of saved){
+   const sub=join(dir,packet.run.caseId);await mkdir(sub);
+   for(const [name,value] of [['private-evidence.json',packet.run],['blind-review.json',packet.blind],['reviews.json',packet.reviews]])await writeFile(join(sub,name),JSON.stringify(value));
+  }
+  const execute=()=>spawnSync(process.execPath,[join(root,'tools/context-evaluation.mjs'),'assess-icm',dir],{cwd:root,encoding:'utf8'});
+  const cli=execute();assert.equal(cli.status,0,cli.stderr);
+  assert.deepEqual(JSON.parse(await readFile(join(dir,'suite-comparison.json'),'utf8')),result);
+  assert.equal(execute().status,1,'must not overwrite the assessment');
+ }finally{await rm(dir,{recursive:true,force:true})}
+ const regressed=copy(saved);regressed[4].reviews[1].criteria.roleFit.score=1;
+ assert.equal(assess(suite,regressed).candidates.find(c=>c.mode==='icm').eligibleAcrossAllCases,false);
+});
+
+test('full-restoration suite is reviewable but never an efficiency win, including unknown tokens',async()=>{
+ const sourceCommit='b'.repeat(40),packets=[];
+ const suite={...await runIcmSuite(suiteCases,{library:lib,model,shuffle:false,complete:async req=>({model:model.id,usage:{cost:0},text:req.messages[0].content.includes('PERSONA CONTEXT STATUS:')?JSON.stringify(fallback):completeReply(req)}),onCase:r=>{
+  const {blind,mapping,...evidence}=r;
+  packets.push({run:{...evidence,mapping,sourceCommit},blind:{reviewPacketVersion:2,criteria:CRITERIA,cases:blind},reviews:r.trials.map(t=>({id:t.id,reviewer:'Fixture review',hardStops:[],criteria:Object.fromEntries(CRITERIA.map(k=>[k,{score:2,evidence:'Fixture only'}]))}))});
+ }}),sourceCommit};
+ const result=assessIcmSuite(suiteCases,suite,JSON.parse(JSON.stringify(packets)));
+ assert.equal(result.attempted,25);
+ assert.ok(result.candidates.every(c=>!c.eligibleAcrossAllCases&&c.cases.every(x=>x.personaOutcome==='FULL_RETRY'&&x.tokenDelta===null&&!x.eligibleForFurtherReview)));
 });

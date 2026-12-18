@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {loadLibrary} from '../src/library.mjs';
 import {openRouter} from '../src/openrouter.mjs';
-import {compareCase,assessComparison,allowedModes,CRITERIA,planIcmSuite,runIcmSuite} from '../src/context-evaluation.mjs';
+import {compareCase,assessComparison,allowedModes,CRITERIA,planIcmSuite,runIcmSuite,assessIcmSuite} from '../src/context-evaluation.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),data=JSON.parse(await readFile(new URL('../benchmarks/context-cases.json',import.meta.url),'utf8'));
 const icmCases=[JSON.parse(await readFile(new URL('../benchmarks/icm-case.json',import.meta.url),'utf8')),...JSON.parse(await readFile(new URL('../benchmarks/icm-adversarial-cases.json',import.meta.url),'utf8')).cases];
 data.cases.push(...icmCases);
@@ -45,8 +45,16 @@ try{
   await saveCase(dir,r,sha);
   const valid=r.trials.length===allowedModes(c,{includeTaskCandidate:true}).length*Number(reps)&&r.trials.every(t=>t.valid);
   console.log(JSON.stringify({caseId:id,trials:r.trials.length,attemptedCalls:r.trials.reduce((n,t)=>n+t.metrics.attempted,0),output:dir,disposition:valid?'AWAITING_INDEPENDENT_REVIEW':'HALTED_INVALID_TRIAL'}));if(!valid)process.exitCode=2;
+ }else if(action==='assess-icm'){
+  if(!id||model!==undefined)throw Error('assess-icm local/SUITE_DIR');
+  const dir=localPath(id),read=async path=>JSON.parse(await readFile(path,'utf8'));
+  const suite=await read(resolve(dir,'suite.json')),packets=await Promise.all(icmCases.map(async c=>{
+   const sub=resolve(dir,c.id);
+   return {run:await read(resolve(sub,'private-evidence.json')),blind:await read(resolve(sub,'blind-review.json')),reviews:await read(resolve(sub,'reviews.json'))};
+  }));
+  const result=assessIcmSuite(icmCases,suite,packets);await save(resolve(dir,'suite-comparison.json'),result);console.log(JSON.stringify(result,null,2));
  }else if(action==='assess'){
   const dir=localPath(id),run=JSON.parse(await readFile(resolve(dir,'private-evidence.json'),'utf8')),reviews=JSON.parse(await readFile(resolve(dir,'reviews.json'),'utf8'));
   const result=assessComparison(run,reviews);await save(resolve(dir,'comparison.json'),result);console.log(JSON.stringify(result,null,2));
- }else throw Error('Usage: plan | plan-icm | run-icm EXACT_FREE_MODEL local/NEW_DIR | run CASE EXACT_FREE_MODEL local/NEW_DIR [1–3] | assess local/RUN_DIR');
+ }else throw Error('Usage: plan | plan-icm | run-icm EXACT_FREE_MODEL local/NEW_DIR | run CASE EXACT_FREE_MODEL local/NEW_DIR [1–3] | assess local/RUN_DIR | assess-icm local/SUITE_DIR');
 }catch(e){console.error(e.message);process.exitCode=1}
