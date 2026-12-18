@@ -303,7 +303,7 @@ function controls(){
  const eligible=state.models.some(m=>m.id===$('model').value&&(m.free||(state.allowPaid&&$('paid').checked)));
  const enabled=!!state.org&&(!state.guidedPin||guidedPinCurrent())&&!state.persistenceFailed&&!state.busy&&routeReadiness()&&(!needsConsent()||$('providerConsent').checked)&&state.org.name===$('org').value.trim()&&state.org.context===$('context').value.trim();
  $('send').disabled=!enabled;
- for(const id of ['apply','reset','refresh','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace','modelSearch','routeOfficer','routeProvider','routeModel','routeSearch','loadRouteModels','saveRoute','saveAllRoutes','clearRoute','saveInferenceProfile','validateInferenceProfile','forgetInferenceProfile','providerConsent','evidenceMode','primerMode','brokerMode','refreshEvidence','clearReassessment','artifactType','artifactStatus','artifactSearch','clearArtifactFilters','talentParticipantLabel','talentConsent','talentEvidence','talentPreferences','talentObjectives','talentUncertain'])$(id).disabled=state.busy;
+ for(const id of ['apply','reset','refresh','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace','modelSearch','routeOfficer','routeProvider','routeModel','routeSearch','loadRouteModels','saveRoute','saveAllRoutes','clearRoute','saveInferenceProfile','validateInferenceProfile','forgetInferenceProfile','providerConsent','evidenceMode','primerMode','brokerMode','refreshEvidence','clearReassessment','artifactType','artifactStatus','artifactSearch','clearArtifactFilters','talentParticipantLabel','talentConsent','talentEvidence','talentPreferences','talentObjectives','talentUncertain','desktopKeyProvider','desktopKeyValue','saveDesktopKey','deleteDesktopKey'])$(id).disabled=state.busy;
  $('paid').disabled=state.busy||!state.allowPaid;
  $('model').disabled=state.busy||!state.models.length;
  document.querySelectorAll('.officer,#inviteList input,#preferences select,#skillChoice').forEach(e=>e.disabled=state.busy);
@@ -763,6 +763,31 @@ function renderProviderStatus(){
   box.append(el('p',label));
  }
 }
+function tauriInvoke(){return typeof window!=='undefined'&&typeof window.__TAURI__?.core?.invoke==='function'?window.__TAURI__.core.invoke:null}
+async function refreshDesktopKeyring(note=''){
+ const invoke=tauriInvoke();
+ if(!invoke){$('desktopKeyringSection').hidden=true;return}
+ $('desktopKeyringSection').hidden=false;
+ try{
+  const s=await invoke('desktop_status');
+  const summary='OpenRouter: '+(s.openrouterSaved?'saved':'not saved')+' · Claude (Anthropic): '+(s.anthropicSaved?'saved':'not saved');
+  $('desktopKeyringInfo').textContent=note?summary+' · '+note:summary;
+ }catch(e){$('desktopKeyringInfo').textContent='Desktop keyring unavailable: '+e}
+}
+$('saveDesktopKey').onclick=()=>workspaceOperation(async()=>{
+ const invoke=tauriInvoke();if(!invoke)return;
+ const key=$('desktopKeyValue').value.trim();
+ if(!key||/\s/.test(key))throw Error('API key must be non-empty without whitespace');
+ await invoke('save_provider_key',{provider:$('desktopKeyProvider').value,key});
+ $('desktopKeyValue').value='';
+ await refreshDesktopKeyring('Key saved to OS credential manager; restart C-Suite to apply.');
+});
+$('deleteDesktopKey').onclick=()=>workspaceOperation(async()=>{
+ const invoke=tauriInvoke();if(!invoke)return;
+ await invoke('delete_provider_key',{provider:$('desktopKeyProvider').value});
+ $('desktopKeyValue').value='';
+ await refreshDesktopKeyring('Saved key removed from OS credential manager; restart C-Suite to apply.');
+});
 function routeSelectors(){const officer=$('routeOfficer'),provider=$('routeProvider');officer.replaceChildren();provider.replaceChildren();for(const a of state.agents){const o=el('option',a.name);o.value=a.id;officer.append(o)}for(const p of state.providers){const o=el('option',p.label+(p.hasKey?'':' · key missing'));o.value=p.id;provider.append(o)}renderRouteAssignments()}
 function modelLabel(id){
  const family=/^claude-(haiku|sonnet|opus)-/.exec(id)?.[1];
@@ -1112,4 +1137,4 @@ $('form').onsubmit=async e=>{e.preventDefault();if(state.busy||!state.org||state
  try{const r=await meetingRequest(request,submission);if(state.workspace){if(r.persistence?.status==='saved'){state.meetingId=r.persistence.meetingId;state.turn=r.persistence.turn;if(Array.isArray(r.evidenceRequirements)){state.evidenceRequirements=r.evidenceRequirements;renderEvidence()}}else state.persistenceFailed=true}state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment);for(const a of x.artifacts??[]){state.artifacts.push(a)}}renderArtifacts();speakCompleted(r);state.receipts.push({reassessment:r.reassessment,officerInference:r.officerInference,inferenceDestinations:r.inferenceDestinations,persistence:r.persistence,calls:r.calls,plan:r.plan,routing:r.routing,knowledge:r.knowledge,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';clearReassessment();clearGuidedPin();$('providerConsent').checked=false;if(r.errors.length||r.persistence?.status==='failed')error([...r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message),...(r.persistence?.status==='failed'?[r.persistence.error]:[])].join('\n'));$('status').textContent=r.calls+' inference calls attempted'+(r.knowledge?.algorithm==='pinned-v1'?' · exact selected source included; other sources not searched':r.knowledge?.algorithm==='lexical-v1'?' · '+r.knowledge.refs.length+' source revisions in turn lineage; '+r.knowledge.omitted+' initial matches omitted'+(r.knowledge.broker?' · '+r.knowledge.broker.lookups+' broker lookups':''):'');}catch(e){if(state.workspace&&!e.meetingCancelled&&(state.meetingEvents||stopRequested)){state.persistenceFailed=true;if(submission)state.recovery={organizationId:request.organizationId,organizationRevision:request.organizationRevision,submissionId:submission,turnId:activeTurnId};}$('providerConsent').checked=false;error(e.meetingCancelled?e.message:stopRequested?'Connection stopped; saved result may exist. Check archive before retrying. Provider charges may still occur.':e.message);$('status').textContent=e.meetingCancelled?'Meeting cancelled':stopRequested?'Connection stopped; outcome uncertain':'Request failed'}finally{meetingInFlight=false;activeTurnId=null;activeAbort=null;stopRequested=false;$('meetingProgress').textContent=$('status').textContent;for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker','false');state.busy=false;controls()}
 };
 showView('organization');renderArtifacts();
-try{const c=await api('/api/config');Object.assign(state,c);if(!state.providers.length)state.providers=[{id:'openrouter',label:'OpenRouter',hasKey:c.hasKey,paidOnly:false}];initProviderState();buildBoard();routeSelectors();restoreInferenceProfile();$('status').textContent=state.providers.some(p=>p.hasKey)?'Local runtime ready':'Local workspace ready · inference not configured';if(c.hasKey)await refresh();else $('model').replaceChildren(el('option','OpenRouter key not configured'));controls()}catch(e){error(e.message);$('status').textContent='Runtime unavailable';controls()}
+try{const c=await api('/api/config');Object.assign(state,c);if(!state.providers.length)state.providers=[{id:'openrouter',label:'OpenRouter',hasKey:c.hasKey,paidOnly:false}];initProviderState();await refreshDesktopKeyring();buildBoard();routeSelectors();restoreInferenceProfile();$('status').textContent=state.providers.some(p=>p.hasKey)?'Local runtime ready':'Local workspace ready · inference not configured';if(c.hasKey)await refresh();else $('model').replaceChildren(el('option','OpenRouter key not configured'));controls()}catch(e){error(e.message);$('status').textContent='Runtime unavailable';controls()}
