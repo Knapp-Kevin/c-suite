@@ -34,17 +34,17 @@ Use your own organization context and inference provider. Receive practical anal
 - Git access to this private repository.
 - An API key for a supported provider for live consultations. No key is needed to inspect the local interface or run offline tests.
 
-### Windows quick start with API keys
+### Windows quick start (recommended)
 
-For immediate private evaluation, use the browser source launcher; no Rust build, desktop installer or voice service is required. With Node.js 22.13 or newer installed, extract the whole repository ZIP and double-click [Start-C-Suite.cmd](Start-C-Suite.cmd). From a terminal on other systems run `node tools/start-api.mjs`. Enter an OpenRouter key, an Anthropic key, or both. Press Enter to skip either prompt. Input is hidden. This launcher ignores .env, uses the source-local workspace database by default, and keeps keys in process memory. An explicit existing local profile directory can preserve records between extracted releases; see the [portable source and profile guide](docs/qualification/desktop-portable.md). Close the terminal to stop the server.
+For immediate use, no Rust build, `.env` editing, console credential entry, or voice service is required. With Node.js 22.13 or newer installed, extract the repository (or clone it) and double-click [Start-C-Suite.cmd](Start-C-Suite.cmd) (or run `node tools/start-api.mjs --app` from a terminal).
 
-Open [the local boardroom](http://127.0.0.1:4173). In Organization, enter a fictional name and choose **Start unsaved session**. Begin with **Direct conversation**.
-
-- **OpenRouter** — In Runtime settings, choose an eligible free model with sufficient context. Press Enter at the launcher rate prompt for free-only use, including when Claude is enabled. To enable paid OpenRouter models, explicitly enter the maximum input and output USD per million tokens (for example, `2 10`), then enable paid inference in Runtime settings. Use a credit-limited OpenRouter key to cap overall spending.
-- **Model selection** · Use **Filter default OpenRouter models** to search eligible free (or rate-capped paid) models, or in **Officer inference assignments** select an executive and provider, load models, filter by ID and assign the exact result. `openrouter/free` routes automatically. Provider readiness distinguishes `Not configured`, `Configured · unverified`, `Verified`, and `Verification failed`.
-- **Claude** — At the launcher prompt, press Enter for built-in Haiku, Sonnet and Opus 5.5 defaults or enter comma-separated extra exact model IDs (or set `ANTHROPIC_MODEL_IDS` in `.env`). In Runtime settings, enable **Allow paid inference**, select **Claude (Anthropic)**, load the models, choose an available **Haiku**, **Sonnet** or **Opus** model, then choose **Assign to executive** or **Assign to all executives**. Return to Consult and explicitly permit sharing for the turn before sending. Anthropic API usage can incur charges. Existing saved assignments may need revalidation.
-
-Check the selected provider before sending. The question, organization context, persona and selected methods go to that provider. No consultation starts automatically. Keep the extracted directory if you save workspaces. Back up the database before switching versions.
+- **Automatic browser launch & isolation:** [Start-C-Suite.cmd](Start-C-Suite.cmd) starts the local server with zero console prompts, verifies authenticated readiness (`/api/ready`), and opens the boardroom in your default browser. Re-launching it opens the existing instance for that workspace; if port `4173` is held by another workspace or application, it starts cleanly on an available local port.
+- **Offline mode:** To launch with all inference credentials, paid policies, and local voice explicitly disabled, double-click [Start-C-Suite-Offline.cmd](Start-C-Suite-Offline.cmd) (or run `node tools/start-api.mjs --offline`).
+- **Configure providers inside the app:** Open **Runtime settings** -> **In-application provider credentials (session memory)**.
+  - **OpenRouter (factory default):** Paste your `OPENROUTER_API_KEY` and click **Save key for session**. Automatic free routing (`openrouter/free`) is selected by default with paid inference **disabled** and all nine executives inheriting the global default.
+  - **Claude (Anthropic) & OpenAI:** Select **Claude (Anthropic)** or **OpenAI**, paste your key (plus optional extra Claude model IDs or OpenAI local catalog JSON), and click **Save key for session**. Built-in Claude Haiku, Sonnet, and Opus defaults are ready automatically. To use paid models, check **Allow paid models in this session** and **Allow paid inference**.
+  - **Global default & per-executive overrides:** Change **Global default provider** / **Default global model**, or customize individual executives under **Officer inference assignments** (`Assign to executive` / `Assign to all executives` / `Use default`). Unavailable explicit assignments **fail closed** rather than silently substituting another provider or paid model. Click **Reset to default** to restore `openrouter/free`, disable paid inference, and clear saved overrides.
+  - **Credential safety:** Session keys live strictly in local server memory and are cleared when C-Suite closes. They are never written to browser storage, SQLite, logs, exports, or Git. Keep the workspace directory if you save workspaces, and back up `local/workspace.sqlite` using `node tools/workspace-recovery.mjs` before upgrading.
 
 ### Run the source checkout
 
@@ -58,7 +58,7 @@ npm start
 
 No dependency installation step is required by the current standard-library implementation.
 
-**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Organization view should appear, with navigation to Consult, Artifacts, Knowledge, Meeting archive and Runtime settings. Without an API key, the local workspace is available and inference stays disabled. The Windows checkout passes all 7 executable offline W1 gates (`types`, `syntax`, `native`, `readme-local`, `browser` at `1280×900` and `390×844`, `synthetic-browser`, `source-integrity`) plus two-viewport automated accessibility checks; screen-reader assistive-technology review, rendered GitHub README Gold sign-off, and live provider trials remain open.
+**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Organization view should appear, with navigation to Consult, Artifacts, Knowledge, Meeting archive and Runtime settings. Without an API key, the local workspace is available and inference stays disabled. The Windows checkout passes all 7 executable offline W1 gates (`types`, `syntax`, `native`, `readme-local`, `browser` at `1280×900` and `390×844`, `synthetic-browser`, `source-integrity`) plus two-viewport automated accessibility checks; interactive screen-reader assistive-technology review, rendered GitHub README Gold sign-off, and live provider trials remain open.
 
 ### Try the workspace without inference
 
@@ -68,14 +68,13 @@ No dependency installation step is required by the current standard-library impl
 
 **Expected result:** Your saved organization context and source survive reopening. Consult remains available for navigation, with **Send** disabled until inference is configured. This exercise uses local storage and makes no model calls. Documents and decisions appear after a consultation produces them; an empty Artifacts view is expected here.
 
-**Want to test a consultation without a provider account?** With Python 3.9+, Playwright and Chromium installed, run `python -B tools/qualify-synthetic.py` from the repository root. The test opens a disposable workspace in a headless browser and uses scripted replies. Expect `1280 900 PASS` and `390 844 PASS`. It checks cancellation, document creation and recovery without sending your workspace to a provider. See the [synthetic browser guide](docs/qualification/offline-runner.md#synthetic-consultation-browser-gate).
+**Want to test a consultation without a provider account?** With Python 3.9+, Playwright and Chromium installed, run `python -B tools/qualify-synthetic.py` from the repository root (or `python -B tools/qualify-first-use.py` to exercise the full `Start-C-Suite.cmd` first-use journey). Expect `1280 900 PASS` and `390 844 PASS`. It checks cancellation, document creation and recovery without sending your workspace to a provider. See the [synthetic browser guide](docs/qualification/offline-runner.md#synthetic-consultation-browser-gate).
 
 ### Consult your first executive
 
-1. Stop the server. Copy `.env.example` to `.env` and configure your own `OPENROUTER_API_KEY` locally. Keep `ALLOW_PAID_MODELS=0` for free-only use. The file is ignored by Git.
-2. Restart with `npm start`. In Organization, enter a fictional business name and context and choose **Start unsaved session** or **Create saved workspace**.
-3. In Runtime settings, select an eligible model with sufficient context. Open Consult and choose an executive.
-4. Submit a question, for example:
+1. Launch [Start-C-Suite.cmd](Start-C-Suite.cmd). In **Organization**, enter a fictional business name and context and choose **Start unsaved session** or **Create saved workspace**.
+2. Open **Runtime settings**, save your `OPENROUTER_API_KEY` for the session, and confirm `openrouter/free` (free-only) is active.
+3. Open **Consult**, choose an executive (for example Alex Mercer or Daniel Reed), and submit a question, for example:
 
    > We operate a small business-to-business software company with one engineer and limited sales capacity. Should we narrow our first offer or expand our product line? Identify what evidence would change your recommendation.
 

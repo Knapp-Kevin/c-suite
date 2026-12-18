@@ -69,6 +69,19 @@ test('server in-app credentials API stores keys in memory only, never echoes sec
   assert.equal(pol.status,200);
   assert.equal(pol.data.allowPaid,true);
 
+  // OpenAI key + valid modelsJson catalog succeeds; malformed/free-only OpenAI catalog fails 400
+  const badOpenai=await postCreds({action:'setKey',provider:'openai',key:'sk-oa-secret-fixture',modelsJson:'[{"id":"gpt-bad","context_length":128000,"pricing":{"prompt":"0","completion":"0"}}]'});
+  assert.equal(badOpenai.status,400);
+  const goodOpenai=await postCreds({action:'setKey',provider:'openai',key:'sk-oa-secret-fixture',modelsJson:'[{"id":"gpt-5.2","context_length":128000,"pricing":{"prompt":"0.000002","completion":"0.000010"}}]'});
+  assert.equal(goodOpenai.status,200);
+  assert.doesNotMatch(JSON.stringify(goodOpenai.data),/sk-oa-secret-fixture/);
+
+  // Non-secret /api/instance returns workspace identity without credentials
+  const inst=await (await fetch(origin+'/api/instance')).json();
+  assert.equal(inst.productId,'com.csuite.boardroom');
+  assert.ok(typeof inst.workspaceDbHash==='string'&&inst.workspaceDbHash.length===16);
+  assert.ok(typeof inst.instanceNonce==='string'&&inst.instanceNonce.length>8);
+
   // Remove OpenRouter key -> hasKey false
   const remOr=await postCreds({action:'removeKey',provider:'openrouter'});
   assert.equal(remOr.status,200);
@@ -78,6 +91,8 @@ test('server in-app credentials API stores keys in memory only, never echoes sec
   assert.equal(cfg.hasKey,false);
   assert.equal(cfg.providers.find(p=>p.id==='anthropic').hasKey,true);
   assert.equal(cfg.providers.find(p=>p.id==='anthropic').catalogConfigured,true);
+  assert.equal(cfg.providers.find(p=>p.id==='openai').hasKey,true);
+  assert.equal(cfg.providers.find(p=>p.id==='openai').catalogConfigured,true);
  }finally{
   if(child.exitCode===null){const done=once(child,'exit');child.kill();await done}
   rmSync(dbDir,{recursive:true,force:true});
@@ -125,16 +140,18 @@ test('in-app UI manages session credentials, factory default openrouter/free, gl
   await $('saveSessionKey').onclick();
   assert.equal($('sessionKeyValue').value,'');
   assert.equal($('model').value,'openrouter/free');
+  assert.equal($('paid').checked,false);
 
-  // Save Anthropic key and enable paid inference -> switch global provider to anthropic
+  // Save Anthropic key and enable paid capability -> $('paid').checked stays false until explicitly authorized!
   $('sessionKeyProvider').value='anthropic';
   $('sessionKeyValue').value='sk-ant-test-key';
   await $('saveSessionKey').onclick();
   $('sessionAllowPaid').checked=true;
   await $('sessionAllowPaid').onchange();
   assert.equal(state.allowPaid,true);
+  assert.equal($('paid').checked,false);
 
-  // Set explicit per-executive override for Daniel, then save non-secret profile
+  // Set explicit per-executive override for Daniel, then save v2 profile with globalDefault
   $('routeProvider').value='anthropic';
   await $('loadRouteModels').onclick();
   $('routeOfficer').value='daniel';
@@ -143,6 +160,8 @@ test('in-app UI manages session credentials, factory default openrouter/free, gl
   await $('saveInferenceProfile').onclick();
   const savedProfile=store.get('c-suite.inference-profile.v1');
   assert.ok(savedProfile);
+  assert.equal(JSON.parse(savedProfile).schemaVersion,2);
+  assert.deepEqual(JSON.parse(savedProfile).globalDefault,{provider:'openrouter',model:'openrouter/free'});
   assert.doesNotMatch(savedProfile,/sk-or|sk-ant|paid/);
 
   // Unavailable explicit override fails closed (unverified route blocks readiness)
@@ -154,12 +173,20 @@ test('in-app UI manages session credentials, factory default openrouter/free, gl
   $('modelSearch').oninput();
   assert.equal($('send').disabled,true);
 
-  // Reset to default restores openrouter/free, disables paid policy, clears overrides
+  // Unavailable configured global model (e.g. search/catalog mismatch) leaves model empty instead of substituting filtered[0]
+  $('modelSearch').value='llama';
+  $('modelSearch').oninput();
+  assert.equal($('model').value,'');
+  $('modelSearch').value='';
+  $('modelSearch').oninput();
+
+  // Reset to default restores openrouter/free, disables paid policy, clears overrides, AND removes persisted profile
   await $('resetInferenceDefaults').onclick();
   assert.equal(state.globalProvider,'openrouter');
   assert.equal(state.allowPaid,false);
   assert.deepEqual(Object.keys(state.officerInference),[]);
   assert.equal($('model').value,'openrouter/free');
+  assert.equal(store.has('c-suite.inference-profile.v1'),false);
  }finally{
   globalThis.localStorage=prevStorage;
  }

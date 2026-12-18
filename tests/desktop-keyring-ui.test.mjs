@@ -100,7 +100,7 @@ test('Tauri desktop mode separates keyring credentials from paid policy, persist
 
   // Saving and forgetting officer inference routes uses desktop profile IPC without paid/consent flags
   await $('saveInferenceProfile').onclick();
-  assert.ok(desktopProfile&&desktopProfile.includes('"schemaVersion":1'));
+  assert.ok(desktopProfile&&desktopProfile.includes('"schemaVersion":2'));
   assert.ok(!desktopProfile.includes('paid'));
   assert.ok(!desktopProfile.includes('providerConsent'));
 

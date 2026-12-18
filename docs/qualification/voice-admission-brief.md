@@ -31,3 +31,16 @@ Executable Chromium `160.0.8195.19` qualification (`python -B tools/qualify-voic
 1. Exact named engine, version, and license/voice rights recorded.
 2. Verified zero network telemetry and zero per-call cost.
 3. Audible playback, Stop silence, and screen-reader (Narrator/NVDA) coexistence verified on target hardware.
+
+## Host Voice Inventory & Offline TTS Evaluation (2026-12-18)
+
+Direct registry and toolchain inspection on the Windows 10 AMD64 host observed:
+
+- **Windows SAPI (`HKLM\...\Speech\Voices\Tokens`):** 2 installed voices (`Microsoft David Desktop - English (United States)`, `Microsoft Zira Desktop - English (United States)`).
+- **Windows OneCore (`HKLM\...\Speech_OneCore\Voices\Tokens`):** 3 installed voices (`Microsoft David - English (United States)`, `Microsoft Mark - English (United States)`, `Microsoft Zira - English (United States)`).
+- **Standalone offline TTS binaries (`piper`, `espeak-ng`):** Not installed on host (`0` found).
+
+**Architectural & licensing assessment:**
+- Browser `window.speechSynthesis` exposes `0` voices in headless Chromium (`qualify-voice.py` verified fail-closed disabled state) and at most 2–3 built-in Windows voices in desktop browsers, which is below the 9 distinct executive voices required to prevent misattribution without manual sharing consent.
+- Bundling an external neural TTS runtime (e.g., Piper ONNX + eSpeak-NG + 9 voice models) would add ~150–400 MB of native/model binaries subject to WDAC unsigned-binary restrictions (`os error 4551`) and separate voice-model license review (MIT/GPL/CC-BY depending on voice pack).
+- **Disposition:** Keep optional voice strictly decoupled from the core text-based workspace. `#13` remains **OPEN** until 9 distinct qualified offline voices (or an authorized Windows OneCore/Piper voice pack) and interactive Narrator/NVDA playback/cancellation are verified on target hardware.

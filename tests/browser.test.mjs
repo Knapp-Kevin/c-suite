@@ -105,7 +105,9 @@ test('browser bootstrap, price display, submission and reset regression (DOM fix
  const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
  const {state}=await new AsyncFunction('document','fetch','confirm',source+'\nreturn {state};')(document,fetch,()=>true);
  assert.equal($('board').children.length,2);
- assert.deepEqual($('model').children.map(x=>x.value),[free.id]);
+ assert.deepEqual($('model').children.map(x=>x.value),['',free.id]);
+ assert.equal($('model').value,'');
+ $('model').value=free.id;$('model').onchange();
  $('paid').checked=true;$('paid').onchange();
  assert.deepEqual($('model').children.map(x=>x.value),[free.id,paid.id]);
  assert.match($('model').children[1].textContent,/USD 1\.00 \/ 2\.00 per M input\/output tokens/);
@@ -162,6 +164,7 @@ test('saved workspace UI keeps same-name organization records separate and requi
  state.history.push({kind:'user',text:'A history'});state.preferences={alex:[{fixture:true}]};state.skillChoice={alex:'@indexed'};
  $('prompt').value='A unsent confidential question';$('includeKnowledge').checked=true;$('savedWorkspaces').value=organizations[1].id;await $('openWorkspace').onclick();assert.equal($('prompt').value,'');assert.equal($('includeKnowledge').checked,false);assert.equal($('archiveView').children.length,0);assert.equal($('meetingArchive').children.length,0);
  assert.equal(state.workspace.id,organizations[1].id);assert.equal(state.org.context,'B private facts');assert.equal(state.artifacts.length,1);assert.equal(state.artifacts[0].body,'B private facts');assert.equal(state.artifacts[0].status,'draft');assert.deepEqual(state.decisionEvents,[]);assert.deepEqual(state.history,[]);assert.deepEqual(state.preferences,{});assert.deepEqual(state.skillChoice,{});
+ $('model').value=free.id;$('model').onchange();
  $('artifactMode').checked=true;$('includeKnowledge').checked=true;$('prompt').value='Draft question';await $('form').onsubmit({preventDefault(){}});
  const request=calls.find(x=>x.path==='/api/meeting').q;assert.equal(request.organizationId,organizations[1].id);assert.equal(request.organizationRevision,1);assert.equal(request.includeKnowledge,true);assert.equal(request.meetingId,null);assert.equal(request.expectedTurn,0);assert.equal(request.organization.context,'B private facts');assert.deepEqual(request.history,[]);
  assert.equal(state.artifacts.length,2);assert.equal(state.persistenceFailed,true);assert.equal($('send').disabled,true);assert.match($('error').textContent,/Drafts not saved/);assert.equal($('artifactList').children[1].children.some(x=>x.textContent==='Approve decision'),false);
@@ -265,6 +268,7 @@ test('consultation readiness surfaces prerequisites and does not submit edited c
  const {state}=await new AF('document','fetch','confirm',source+'\nreturn {state};')(document,fetch,()=>true);
  $('nav-consult').onclick();assert.match($('consultReadiness').textContent,/Select or create/);assert.equal($('send').disabled,true);
  $('consultSetup').onclick();assert.equal(state.view,'organization');$('org').value='Company';$('apply').onclick();
+ assert.equal($('send').disabled,true);$('model').value=free.id;$('model').onchange();
  assert.match($('consultReadiness').textContent,/Ready.*free-only/);assert.equal($('send').disabled,false);
  $('context').value='Unsaved edits';$('context').oninput();assert.equal($('send').disabled,true);assert.match($('consultReadiness').textContent,/Apply or save/);assert.equal($('consultSetup').hidden,false);
  $('context').value='';$('context').oninput();$('model').value='not-an-eligible-model';$('model').onchange();assert.equal($('send').disabled,true);assert.match($('consultReadiness').textContent,/Choose an eligible/);
@@ -312,7 +316,7 @@ test('saved browser inference profile restores exact routes without authority an
  $('org').value='Company';$('apply').onclick();assert.equal($('send').disabled,true);
  await $('validateInferenceProfile').onclick();assert.equal(state.officerInference.alex.verified,true);assert.equal($('send').disabled,true);
  $('paid').checked=true;$('paid').onchange();$('providerConsent').checked=true;$('providerConsent').onchange();assert.equal($('send').disabled,false);
- $('saveInferenceProfile').onclick();assert.deepEqual(JSON.parse(values.get(key)),{schemaVersion:1,assignments:{alex:{provider:'anthropic',model:paid.id}}});assert.equal($('providerConsent').checked,false);
+ $('saveInferenceProfile').onclick();assert.deepEqual(JSON.parse(values.get(key)),{schemaVersion:2,globalDefault:{provider:'openrouter',model:'openrouter/free'},assignments:{alex:{provider:'anthropic',model:paid.id}}});assert.equal($('providerConsent').checked,false);
  available=false;await $('validateInferenceProfile').onclick();assert.equal(state.officerInference.alex.verified,false);assert.equal($('send').disabled,true);
  values.set(key,'{"schemaVersion":1,"assignments":{"alex":{"provider":"invalid","model":"x"}}}');restoreInferenceProfile();assert.equal(state.profileBlocked,true);assert.equal($('send').disabled,true);
  $('forgetInferenceProfile').onclick();assert.equal(values.has(key),false);assert.equal(state.profileBlocked,false);assert.equal(Object.keys(state.officerInference).length,0);assert.equal($('paid').checked,false);

@@ -1,0 +1,290 @@
+"""Real first-use browser qualification using Start-C-Suite.cmd and local loopback provider mocks."""
+import json
+import os
+import re
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+EVIDENCE_DIR = ROOT / 'docs' / 'qualification' / 'evidence' / 'first-use'
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
+class MockProviderState:
+    def __init__(self):
+        self.calls = []
+        self.openrouter_models = [
+            {'id': 'openrouter/free', 'context_length': 128000, 'pricing': {'prompt': '0', 'completion': '0'}, 'architecture': {'input_modalities': ['text'], 'output_modalities': ['text']}},
+            {'id': 'meta/llama-3.3:free', 'context_length': 64000, 'pricing': {'prompt': '0', 'completion': '0'}, 'architecture': {'input_modalities': ['text'], 'output_modalities': ['text']}},
+        ]
+        self.anthropic_models = {'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'}
+
+
+def make_handler(mock: MockProviderState):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_args):
+            return
+
+        def do_GET(self):
+            if self.path == '/or/models':
+                body = json.dumps({'data': mock.openrouter_models}).encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path.startswith('/ant/models/'):
+                mid = self.path.split('/ant/models/', 1)[1]
+                if mid in mock.anthropic_models:
+                    body = json.dumps({'id': mid}).encode('utf-8')
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'application/json')
+                    self.end_headers()
+                    self.wfile.write(body)
+                else:
+                    self.send_response(404)
+                    self.end_headers()
+                return
+            self.send_response(404)
+            self.end_headers()
+
+        def do_POST(self):
+            length = int(self.headers.get('Content-Length', '0'))
+            payload = json.loads(self.rfile.read(length).decode('utf-8'))
+            if self.path == '/or/chat/completions':
+                req_model = payload.get('model')
+                actual = 'meta/llama-3.3:free' if req_model == 'openrouter/free' else req_model
+                mock.calls.append(('openrouter', req_model, actual))
+                body = json.dumps({
+                    'model': actual,
+                    'choices': [{'message': {'role': 'assistant', 'content': 'OpenRouter synthetic executive guidance.'}, 'finish_reason': 'stop'}],
+                    'usage': {'prompt_tokens': 110, 'completion_tokens': 32, 'cost': 0},
+                }).encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path == '/ant/messages':
+                req_model = payload.get('model')
+                mock.calls.append(('anthropic', req_model, req_model))
+                body = json.dumps({
+                    'model': req_model,
+                    'role': 'assistant',
+                    'stop_reason': 'end_turn',
+                    'content': [{'type': 'text', 'text': f'Anthropic ({req_model}) synthetic executive guidance.'}],
+                    'usage': {'input_tokens': 140, 'output_tokens': 45},
+                }).encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            self.send_response(404)
+            self.end_headers()
+
+    return Handler
+
+
+def start_launcher(profile_dir: Path, app_port: int, mock_port: int):
+    env = {
+        **os.environ,
+        'C_SUITE_PROFILE_DIR': str(profile_dir),
+        'C_SUITE_NO_BROWSER': '1',
+        'C_SUITE_APP_PORT': str(app_port),
+        'C_SUITE_OPENROUTER_BASE_URL': f'http://127.0.0.1:{mock_port}/or',
+        'C_SUITE_ANTHROPIC_BASE_URL': f'http://127.0.0.1:{mock_port}/ant',
+    }
+    cmd = ['cmd', '/c', 'Start-C-Suite.cmd'] if os.name == 'nt' else ['node', 'tools/start-api.mjs', '--app']
+    proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    origin = None
+    lines = []
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        line = proc.stdout.readline()
+        if not line:
+            if proc.poll() is not None:
+                break
+            time.sleep(0.05)
+            continue
+        lines.append(line.strip())
+        m = re.search(r'Open (http://127\.0\.0\.1:\d+) to use the workspace\.', line)
+        if m:
+            origin = m.group(1)
+            break
+    if not origin:
+        proc.kill()
+        raise RuntimeError(f'Start-C-Suite.cmd did not become ready: {lines}')
+    return proc, origin
+
+
+def stop_launcher(proc):
+    if proc and proc.poll() is None:
+        if os.name == 'nt':
+            subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            proc.terminate()
+        proc.wait(timeout=8)
+
+
+def run_journey(browser, profile_dir: Path, mock: MockProviderState, mock_port: int, width: int, height: int):
+    app_port = free_port()
+    proc, origin = start_launcher(profile_dir, app_port, mock_port)
+    context = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block')
+    page = context.new_page()
+    page.set_default_timeout(8000)
+    page.on('dialog', lambda d: d.accept())
+    errors = []
+    page.on('pageerror', lambda exc: errors.append(str(exc)))
+    page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(origin + '/') else (errors.append(r.request.url), r.abort()))
+    q = page.locator
+
+    try:
+        page.goto(origin)
+        # 1. Create fictional saved workspace
+        q('#org').fill(f'Fictional First-Use {width}')
+        q('#context').fill('Independent advisory test organization')
+        q('#createWorkspace').click()
+        expect(q('#roomName')).to_have_text(f'Fictional First-Use {width} workspace')
+
+        # 2. Open Runtime settings & configure OpenRouter credential -> openrouter/free default
+        q('#nav-settings').click()
+        expect(q('#inAppCredentialsSection')).to_be_visible()
+        q('#sessionKeyProvider').select_option('openrouter')
+        q('#sessionKeyValue').fill('sk-or-mock-key-1')
+        q('#saveSessionKey').click()
+        expect(q('#model')).to_have_value('openrouter/free')
+        expect(q('#paid')).not_to_be_checked()
+
+        # 3. Configure Anthropic credential, enable paid capability, assign CEO (alex) & CIO/CTO (adrian)
+        q('#sessionKeyProvider').select_option('anthropic')
+        q('#sessionKeyValue').fill('sk-ant-mock-key-1')
+        q('#saveSessionKey').click()
+        q('#sessionAllowPaid').check()
+        expect(q('#paid')).not_to_be_checked()  # enabling capability never auto-checks consultation consent
+        q('#paid').check()
+
+        q('#routeProvider').select_option('anthropic')
+        q('#loadRouteModels').click()
+        expect(q('#routeModel')).to_contain_text('claude-opus-5-5')
+        q('#routeOfficer').select_option('alex')
+        q('#routeModel').select_option('claude-opus-5-5')
+        q('#saveRoute').click()
+        q('#routeOfficer').select_option('adrian')
+        q('#routeModel').select_option('claude-sonnet-5-5')
+        q('#saveRoute').click()
+
+        # Remaining 7 executives inherit global default
+        expect(q('#routeAssignments')).to_contain_text('Alex Mercer · anthropic / claude-opus-5-5')
+        expect(q('#routeAssignments')).to_contain_text('Adrian Cross · anthropic / claude-sonnet-5-5')
+        expect(q('#routeAssignments')).to_contain_text('Daniel Reed · Default: openrouter / openrouter/free')
+
+        # 4. Save non-secret v2 preferences
+        q('#saveInferenceProfile').click()
+        expect(q('#inferenceProfileStatus')).to_contain_text('Assignments saved in this browser')
+        if width == 1280:
+            page.screenshot(path=str(EVIDENCE_DIR / f'{width}x{height}-settings-configured.png'))
+
+        # 5. Direct consultation (Daniel -> openrouter/free) & Council consultation (Alex Anthropic + Daniel OpenRouter)
+        q('#nav-consult').click()
+        q('#evidenceMode').uncheck()
+        q('.officer[data-id="daniel"]').click()
+        q('#prompt').fill('Assess cash runway for this fictional test.')
+        q('#providerConsent').check()
+        q('#send').click()
+        expect(q('#messages')).to_contain_text('openrouter / meta/llama-3.3:free', timeout=8000)
+
+        q('#mode').select_option('council')
+        q('#inviteList input[value="daniel"]').check()
+        q('#prompt').fill('Council review of cash and architecture.')
+        q('#providerConsent').check()
+        q('#send').click()
+        expect(q('#messages')).to_contain_text('anthropic / claude-opus-5-5')
+        if width == 1280:
+            page.screenshot(path=str(EVIDENCE_DIR / f'{width}x{height}-consult-mixed.png'))
+        else:
+            page.screenshot(path=str(EVIDENCE_DIR / f'{width}x{height}-mobile-consult.png'))
+
+        # 6. Remove Anthropic credential -> fail-closed (consultation blocked for Alex, no fallback)
+        q('#nav-settings').click()
+        q('#sessionKeyProvider').select_option('anthropic')
+        q('#removeSessionKey').click()
+        q('#nav-consult').click()
+        q('#mode').select_option('direct')
+        q('.officer[data-id="alex"]').click()
+        expect(q('#send')).to_be_disabled()
+
+        # 7. Reset Adrian to global default
+        q('#nav-settings').click()
+        q('#routeOfficer').select_option('adrian')
+        q('#clearRoute').click()
+        expect(q('#routeAssignments')).to_contain_text('Adrian Cross · Default: openrouter / openrouter/free')
+        q('#saveInferenceProfile').click()
+
+        # 8. Restart Start-C-Suite.cmd on same profile & port -> verify restored v2 routing, cleared credentials, retained workspace
+        stop_launcher(proc)
+        time.sleep(0.3)
+        proc, origin = start_launcher(profile_dir, app_port, mock_port)
+        page.unroute('**/*')
+        page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(origin + '/') else (errors.append(r.request.url), r.abort()))
+        page.goto(origin)
+        q('#listWorkspaces').click()
+        expect(q('#savedWorkspaces')).to_contain_text(f'Fictional First-Use {width}')
+        q('#nav-settings').click()
+        expect(q('#sessionKeyStatus')).to_contain_text('OpenRouter: not configured')
+        expect(q('#routeAssignments')).to_contain_text('Alex Mercer · anthropic / claude-opus-5-5 · validation required')
+        expect(q('#paid')).not_to_be_checked()
+
+        # 9. Reset to default -> reload -> verify no stale override or paid consent survives
+        q('#resetInferenceDefaults').click()
+        expect(q('#routeAssignments')).to_contain_text('Alex Mercer · Default: openrouter / openrouter/free')
+        page.reload()
+        q('#nav-settings').click()
+        expect(q('#routeAssignments')).to_contain_text('Alex Mercer · Default: openrouter / openrouter/free')
+        expect(q('#paid')).not_to_be_checked()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Horizontal overflow at {width}x{height}'
+        assert not errors, f'Unexpected browser errors/external requests: {errors}'
+    finally:
+        context.close()
+        stop_launcher(proc)
+
+
+def main():
+    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    mock = MockProviderState()
+    mock_port = free_port()
+    httpd = ThreadingHTTPServer(('127.0.0.1', mock_port), make_handler(mock))
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    summary = {'status': 'PASS', 'viewports': [], 'mockCalls': 0}
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            try:
+                for width, height in [(1280, 900), (390, 844)]:
+                    with tempfile.TemporaryDirectory(prefix=f'cs-first-use-{width}-') as tmp:
+                        run_journey(browser, Path(tmp), mock, mock_port, width, height)
+                        summary['viewports'].append([width, height])
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    summary['mockCalls'] = len(mock.calls)
+    (EVIDENCE_DIR / 'first-use-receipt.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == '__main__':
+    main()

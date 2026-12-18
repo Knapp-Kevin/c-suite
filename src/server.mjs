@@ -1,5 +1,5 @@
 import {createServer} from 'node:http';
-import {randomUUID,timingSafeEqual} from 'node:crypto';
+import {createHash,randomUUID,timingSafeEqual} from 'node:crypto';
 import {meetingEvents} from './meeting-events.mjs';
 import {meetingReplay,submissionId} from './meeting-replay.mjs';
 import {assertActive,meetingCancellation} from './meeting-cancellation.mjs';
@@ -10,6 +10,7 @@ import {WorkspaceStore,StoreError} from './workspace-store.mjs';
 import {loadLibrary} from './library.mjs';
 import {BoardError,isFree,knownPrice,textModel,runMeeting} from './meeting.mjs';
 import {selectProvider,providerInfo,PROVIDERS,inferencePlan,anthropicCatalogJson} from './providers.mjs';
+import {directCatalog} from './direct-provider.mjs';
 import {strictJson} from './strict-json.mjs';
 import {createContextBroker} from './context-broker.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),port=Number(process.env.PORT??4173);
@@ -17,8 +18,20 @@ if(!Number.isInteger(port)||(port!==0&&(port<1024||port>65535)))throw Error('Inv
 let host='127.0.0.1:'+port,origin='http://'+host;
 const sessionEnv={...process.env};
 let allowPaid=sessionEnv.ALLOW_PAID_MODELS==='1';
+let sessionEpoch=0;
 const inAppCredentials=sessionEnv.C_SUITE_IN_APP_CREDS==='1';
 const PROVIDER_KEY_VARS={openrouter:'OPENROUTER_API_KEY',openai:'OPENAI_API_KEY',anthropic:'ANTHROPIC_API_KEY'};
+const dbResolvedPath=resolve(root,sessionEnv.C_SUITE_DB_PATH??'local/workspace.sqlite');
+const workspaceDbHash=createHash('sha256').update(dbResolvedPath.toLowerCase()).digest('hex').slice(0,16);
+const instanceNonce=typeof sessionEnv.C_SUITE_INSTANCE_NONCE==='string'&&sessionEnv.C_SUITE_INSTANCE_NONCE.length>0?sessionEnv.C_SUITE_INSTANCE_NONCE:randomUUID();
+function redactSecrets(text){
+ let out=String(text??'');
+ for(const k of Object.values(PROVIDER_KEY_VARS)){
+  const secret=sessionEnv[k];
+  if(typeof secret==='string'&&secret.length>=4)out=out.split(secret).join('[REDACTED]');
+ }
+ return out;
+}
 const readyProbe=typeof sessionEnv.C_SUITE_READY_PROBE==='string'&&sessionEnv.C_SUITE_READY_PROBE.length>0?sessionEnv.C_SUITE_READY_PROBE:null;
 const readyToken=typeof sessionEnv.C_SUITE_READY_TOKEN==='string'&&sessionEnv.C_SUITE_READY_TOKEN.length>0?sessionEnv.C_SUITE_READY_TOKEN:null;
 function readyMatch(header){
@@ -26,7 +39,7 @@ function readyMatch(header){
  const a=Buffer.from(header,'utf8'),b=Buffer.from(readyProbe,'utf8');
  return a.length===b.length&&timingSafeEqual(a,b);
 }
-const library=await loadLibrary(root),router=id=>selectProvider(id,sessionEnv);
+const library=await loadLibrary(root),routerFor=(id,env=sessionEnv)=>selectProvider(id,env);
 const assets=new Map([['/',['public/index.html','text/html']],['/app.js',['public/app.js','text/javascript']],['/boardroom-3d.mjs',['public/boardroom-3d.mjs','text/javascript']],['/voice-queue.mjs',['public/voice-queue.mjs','text/javascript']],['/local-voice.mjs',['public/local-voice.mjs','text/javascript']],['/style.css',['public/style.css','text/css']],['/presentation/models/manifest.json',['presentation/models/manifest.json','application/json; charset=utf-8']],['/presentation/models/boardroom-environment.glb',['presentation/models/boardroom-environment.glb','model/gltf-binary']]]);
 for(const id of library.agents.keys()){assets.set('/portraits/'+id+'.png',['public/portraits/'+id+'.png','image/png']);assets.set('/presentation/models/'+id+'.glb',['presentation/models/'+id+'.glb','model/gltf-binary'])}
 const json=(r,s,b)=>{r.writeHead(s,{'Content-Type':'application/json; charset=utf-8'});r.end(JSON.stringify(b))};
@@ -41,8 +54,9 @@ const server=createServer(async(req,res)=>{
  try{
   if(req.method==='GET'&&assets.has(path)){const [p,m]=assets.get(path);let b;try{b=await readFile(resolve(root,p))}catch{return json(res,404,{error:'Not found'})}res.writeHead(200,{'Content-Type':m});return res.end(b)}
   if(req.method==='GET'&&path==='/api/ready'){if(!readyMatch(req.headers['x-csuite-ready-probe']))return json(res,404,{error:'Not found'});return json(res,200,{ok:true,pid:process.pid,readyToken})}
+  if(req.method==='GET'&&path==='/api/instance')return json(res,200,{productId:'com.csuite.boardroom',pid:process.pid,workspaceDbHash,instanceNonce});
   if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,inAppCredentials,factoryDefault:{provider:'openrouter',model:'openrouter/free',allowPaid:false},localVoiceEnabled:sessionEnv.C_SUITE_LOCAL_VOICE==='1',meetingEvents:true,hasKey:!!sessionEnv.OPENROUTER_API_KEY,providers:providerInfo(sessionEnv),agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
-  if(req.method==='GET'&&path==='/api/models'){const id=new URL(req.url,origin).searchParams.get('provider')??'openrouter';if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');if(id!=='openrouter'&&!allowPaid)throw new BoardError('Paid models disabled',403);const models=await router(id).models();return json(res,200,{provider:id,models:models.filter(m=>textModel(m)&&knownPrice(m)&&(allowPaid||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:id==='openrouter'&&isFree(m),priceSource:m.priceSource??'provider-catalog'}))})}
+  if(req.method==='GET'&&path==='/api/models'){const envSnap={...sessionEnv},paidSnap=allowPaid;const id=new URL(req.url,origin).searchParams.get('provider')??'openrouter';if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');if(id!=='openrouter'&&!paidSnap)throw new BoardError('Paid models disabled',403);const models=await routerFor(id,envSnap).models();return json(res,200,{provider:id,models:models.filter(m=>textModel(m)&&knownPrice(m)&&(paidSnap||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:id==='openrouter'&&isFree(m),priceSource:m.priceSource??'provider-catalog'}))})}
   if(req.method==='POST'&&path==='/api/runtime/credentials'){
    if(!inAppCredentials)return json(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
@@ -58,20 +72,33 @@ const server=createServer(async(req,res)=>{
      if(input.extraModels.trim())sessionEnv.ANTHROPIC_MODEL_IDS=input.extraModels.trim();
      else delete sessionEnv.ANTHROPIC_MODEL_IDS;
     }
+    if(input.provider==='openai'&&input.modelsJson!==undefined){
+     if(typeof input.modelsJson!=='string'||input.modelsJson.length>16000)throw new BoardError('Invalid OpenAI model configuration');
+     if(input.modelsJson.trim()){
+      try{directCatalog(input.modelsJson)}catch(err){throw new BoardError(err.message,400)}
+      sessionEnv.OPENAI_MODELS_JSON=input.modelsJson.trim();
+     }else{
+      delete sessionEnv.OPENAI_MODELS_JSON;
+     }
+    }
     sessionEnv[PROVIDER_KEY_VARS[input.provider]]=input.key;
+    sessionEpoch++;
    }else if(input.action==='removeKey'){
     if(!PROVIDERS.includes(input.provider))throw new BoardError('Unknown inference provider');
     delete sessionEnv[PROVIDER_KEY_VARS[input.provider]];
     if(input.provider==='anthropic')delete sessionEnv.ANTHROPIC_MODEL_IDS;
+    if(input.provider==='openai')delete sessionEnv.OPENAI_MODELS_JSON;
+    sessionEpoch++;
    }else if(input.action==='setPolicy'){
     if(typeof input.allowPaid!=='boolean')throw new BoardError('allowPaid must be boolean');
     allowPaid=input.allowPaid;
     sessionEnv.ALLOW_PAID_MODELS=allowPaid?'1':'0';
     sessionEnv.C_SUITE_OPENROUTER_FREE_ONLY=allowPaid?'0':'1';
+    sessionEpoch++;
    }else{
     throw new BoardError('Unknown credential action');
    }
-   return json(res,200,{ok:true,allowPaid,hasKey:!!sessionEnv.OPENROUTER_API_KEY,providers:providerInfo(sessionEnv)});
+   return json(res,200,{ok:true,sessionEpoch,allowPaid,hasKey:!!sessionEnv.OPENROUTER_API_KEY,providers:providerInfo(sessionEnv)});
   }
   if(req.method==='POST'&&path==='/api/workspace'){
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
@@ -138,19 +165,20 @@ const server=createServer(async(req,res)=>{
      emit('turn.started');
     }
     // Legacy clients retain the original no-key diagnostic; explicit mappings never fall back.
+    const envSnap={...sessionEnv},paidSnap=allowPaid;
     const defaultProvider=input?.defaultProvider??'openrouter';
-    if(input?.officerInference===undefined&&defaultProvider==='openrouter'&&!sessionEnv.OPENROUTER_API_KEY)router('openrouter');
-    const plan=inferencePlan(input,library.agents.keys(),allowPaid),catalogs=new Map();
+    if(input?.officerInference===undefined&&defaultProvider==='openrouter'&&!envSnap.OPENROUTER_API_KEY)routerFor('openrouter',envSnap);
+    const plan=inferencePlan(input,library.agents.keys(),paidSnap),catalogs=new Map();
     const resolveInference=async id=>{
      assertActive(signal);const route=plan.routes[id];if(!route)throw new BoardError('Officer has no authorized inference assignment');
-     if(!catalogs.has(route.provider)){const adapter=router(route.provider);catalogs.set(route.provider,{adapter,models:await adapter.models({signal})})}
+     if(!catalogs.has(route.provider)){const adapter=routerFor(route.provider,envSnap);catalogs.set(route.provider,{adapter,models:await adapter.models({signal})})}
      assertActive(signal);const {adapter,models}=catalogs.get(route.provider);
      return {provider:route.provider,model:models.find(m=>m.id===route.model),complete:async args=>{assertActive(signal);const result=await adapter.complete({...args,signal});assertActive(signal);return result}};
     };
     // Consent covers every potential destination, including prior history and CEO synthesis.
     if(saved&&meetingContext.expectedTurn>0){const prior=db.meetingHistory(saved.id,meetingContext.meetingId).turns.at(-1);const previous=prior?.inferenceDestinations??['openrouter'];if((plan.destinations.some(p=>!previous.includes(p))||previous.some(p=>!plan.destinations.includes(p)))&&input.allowProviderSharing!==true)throw new StoreError('New provider destination requires explicit context-sharing consent',409)}
     const broker=input.brokerMode?createContextBroker(knowledge,(query,options)=>db.retrieve(saved.id,saved.revision,query,options),records=>{db.assertRevision(saved.id,saved.revision);if(!db.refsCurrent(saved.id,db.mergeRefs(meetingContext.refs,records)))throw new StoreError('Broker source lineage changed',409)}):null;
-    const result=await runMeeting({...input,model:plan.routes[input.mode==='direct'?input.agentId:'alex']?.model??input.model},{library,resolveInference,allowPaid,knowledge,broker,reassessment,signal,onProgress:(type,payload)=>emit?.(type,payload)});
+    const result=await runMeeting({...input,model:plan.routes[input.mode==='direct'?input.agentId:'alex']?.model??input.model},{library,resolveInference,allowPaid:paidSnap,knowledge,broker,reassessment,signal,onProgress:(type,payload)=>emit?.(type,payload)});
     assertActive(signal);
     if(reassessment)result.reassessment=reassessment;
     if(key!==undefined)result.submissionId=key;
@@ -166,7 +194,9 @@ const server=createServer(async(req,res)=>{
    }finally{activeMeeting=null;busy=false}
   }
   return json(res,404,{error:'Not found'});
- }catch(e){const cancelled=!!cancellation?.signal.aborted;const error=cancelled?'Meeting cancelled before local commit; provider work or charges may still occur':(e instanceof BoardError||e instanceof StoreError)?e.message:'Local server error';if(emit){emit(cancelled?'turn.cancelled':'turn.failed',{error});if(!res.destroyed)return res.end();return}if(res.destroyed)return;if(res.headersSent){res.destroy();return}return json(res,cancelled?409:(e instanceof BoardError||e instanceof StoreError)?e.status:500,{error,...(cancelled?{cancelled:true}:{})})}
+ }catch(e){const cancelled=!!cancellation?.signal.aborted;const error=redactSecrets(cancelled?'Meeting cancelled before local commit; provider work or charges may still occur':(e instanceof BoardError||e instanceof StoreError)?e.message:'Local server error');if(emit){emit(cancelled?'turn.cancelled':'turn.failed',{error});if(!res.destroyed)return res.end();return}if(res.destroyed)return;if(res.headersSent){res.destroy();return}return json(res,cancelled?409:(e instanceof BoardError||e instanceof StoreError)?e.status:500,{error,...(cancelled?{cancelled:true}:{})})}
 });
 server.requestTimeout=30000;server.headersTimeout=15000;
-server.listen(port,'127.0.0.1',()=>{const addr=server.address();const bound=addr&&typeof addr==='object'?addr.port:port;globalThis.__CSUITE_BOUND_PORT__=bound;host='127.0.0.1:'+bound;origin='http://'+host;console.log('C-Suite boardroom: '+origin);if(readyProbe&&readyToken)console.log('C_SUITE_READY '+JSON.stringify({port:bound,pid:process.pid}))});
+const shutdown=()=>{try{workspaceStore?.close?.()}catch{}server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),1000).unref()};
+process.once('SIGTERM',shutdown);process.once('SIGINT',shutdown);
+server.listen(port,'127.0.0.1',()=>{const addr=server.address();const bound=addr&&typeof addr==='object'?addr.port:port;globalThis.__CSUITE_BOUND_PORT__=bound;host='127.0.0.1:'+bound;origin='http://'+host;console.log('C-Suite boardroom: '+origin);if(readyProbe&&readyToken)console.log('C_SUITE_READY '+JSON.stringify({port:bound,pid:process.pid,workspaceDbHash,instanceNonce}))});

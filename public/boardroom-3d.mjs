@@ -287,10 +287,20 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
  }
  updateScreenTexture();
 
+ function isSoftwareRenderer(){
+  const dbg=gl.getExtension('WEBGL_debug_renderer_info');
+  const name=String(dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||'');
+  return /swiftshader|swangle|llvmpipe|basic render|software/i.test(name);
+ }
+ const softwareRenderer=isSoftwareRenderer();
+
  function resize(){
   const rect=container.getBoundingClientRect();
-  const w=Math.max(300,Math.min(Math.round(rect.width||920),960));
-  const h=Math.round(w*(w<500?0.68:0.52));
+  const cssW=Math.max(300,Math.round(rect.width||920));
+  const dpr=softwareRenderer?1:Math.min(window.devicePixelRatio||1,1.5);
+  const maxW=softwareRenderer?960:1600;
+  const w=Math.max(300,Math.min(Math.round(cssW*dpr),maxW));
+  const h=Math.round(w*(cssW<500?0.68:0.52));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;scheduleDraw()}
  }
 

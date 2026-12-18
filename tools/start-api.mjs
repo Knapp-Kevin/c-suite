@@ -3,8 +3,10 @@ import {createInterface} from 'node:readline/promises';
 import {Writable} from 'node:stream';
 import {createServer} from 'node:net';
 import {spawn} from 'node:child_process';
+import {readFileSync,writeFileSync,unlinkSync,existsSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {launcherProfile} from './launcher-profile.mjs';
 import {anthropicCatalogJson} from '../src/providers.mjs';
@@ -20,40 +22,59 @@ if(!offline&&!appMode&&!process.stdin.isTTY)throw Error('Start from an interacti
 function openBrowser(targetUrl){
  if(process.env.C_SUITE_NO_BROWSER==='1')return;
  try{
-  if(process.platform==='win32')spawn('cmd',['/c','start','',targetUrl],{detached:true,stdio:'ignore'}).unref();
-  else if(process.platform==='darwin')spawn('open',[targetUrl],{detached:true,stdio:'ignore'}).unref();
-  else spawn('xdg-open',[targetUrl],{detached:true,stdio:'ignore'}).unref();
- }catch{}
+  const cmd=process.platform==='win32'?['cmd',['/c','start','',targetUrl]]:process.platform==='darwin'?['open',[targetUrl]]:['xdg-open',[targetUrl]];
+  const child=spawn(cmd[0],cmd[1],{detached:true,stdio:'ignore'});
+  child.on('error',()=>console.log('Open '+targetUrl+' in your browser manually.'));
+  child.unref();
+ }catch{
+  console.log('Open '+targetUrl+' in your browser manually.');
+ }
 }
 
-async function detectRunningCSuite(baseUrl){
+async function detectRunningWorkspaceInstance(instanceFile,expectedDbHash){
+ if(!existsSync(instanceFile))return null;
+ let meta;
+ try{meta=JSON.parse(readFileSync(instanceFile,'utf8'))}catch{try{unlinkSync(instanceFile)}catch{}return null}
+ if(!meta||meta.productId!=='com.csuite.boardroom'||!Number.isInteger(meta.pid)||meta.pid<=0||!Number.isInteger(meta.port)||meta.port<1024||meta.port>65535||meta.workspaceDbHash!==expectedDbHash||typeof meta.instanceNonce!=='string'||!meta.instanceNonce){
+  try{unlinkSync(instanceFile)}catch{}
+  return null;
+ }
+ const baseUrl='http://127.0.0.1:'+meta.port;
  try{
-  const res=await fetch(baseUrl+'/api/config',{signal:AbortSignal.timeout(1200),redirect:'error'});
-  if(!res.ok)return false;
-  const cfg=await res.json();
-  return Array.isArray(cfg?.agents)&&cfg.agents.length===9&&Array.isArray(cfg?.providers);
- }catch{return false}
+  const res=await fetch(baseUrl+'/api/instance',{signal:AbortSignal.timeout(1200),redirect:'error'});
+  if(res.ok){
+   const live=await res.json();
+   if(live?.productId==='com.csuite.boardroom'&&live.pid===meta.pid&&live.workspaceDbHash===expectedDbHash&&live.instanceNonce===meta.instanceNonce){
+    return baseUrl;
+   }
+  }
+ }catch{}
+ try{unlinkSync(instanceFile)}catch{}
+ return null;
 }
 
 async function portAvailable(candidatePort){
  const probe=createServer();
  try{
-  await new Promise((resolve,reject)=>{
+  await new Promise((resolveDone,reject)=>{
    probe.once('error',reject);
-   probe.listen(candidatePort,'127.0.0.1',()=>probe.close(resolve));
+   probe.listen(candidatePort,'127.0.0.1',()=>probe.close(resolveDone));
   });
   return true;
  }catch{return false}
 }
 
 const profile=launcherProfile({root:fileURLToPath(new URL('../',import.meta.url)),profileDir:process.env.C_SUITE_PROFILE_DIR});
+const workspaceDbHash=createHash('sha256').update(resolve(profile.path).toLowerCase()).digest('hex').slice(0,16);
+const instanceFile=profile.path+'.instance.json';
 const basePort=(appMode&&/^\d+$/.test(process.env.C_SUITE_APP_PORT??''))?Number(process.env.C_SUITE_APP_PORT):4173;
 const defaultUrl='http://127.0.0.1:'+basePort;
 
 if(appMode){
- if(await detectRunningCSuite(defaultUrl)){
-  console.log('C-Suite is already running at '+defaultUrl);
-  openBrowser(defaultUrl);
+ const runningUrl=await detectRunningWorkspaceInstance(instanceFile,workspaceDbHash);
+ if(runningUrl){
+  console.log('C-Suite is already running for this workspace at '+runningUrl);
+  openBrowser(runningUrl);
   process.exit(0);
  }
 }
@@ -62,14 +83,14 @@ const basePortFree=await portAvailable(basePort);
 let targetPort=String(basePort);
 if(!basePortFree){
  if(!appMode)throw Error('Port 4173 unavailable. Close any earlier boardroom first.');
- console.log('Port '+basePort+' is in use by another application; starting C-Suite on an available local port.');
+ console.log('Port '+basePort+' is in use by another workspace or application; starting C-Suite on an available local port.');
  targetPort='0';
 }
 
 console.log(offline?'C-Suite | Offline workspace; no provider credentials loaded.':appMode?'C-Suite | Starting local executive workspace (configure providers in Runtime settings).':'C-Suite | Choose one provider or both. Press Enter to skip a key; skip both for offline use.');
 console.log('Keys are held in server memory only for this session. Close this window to stop the server.');
 console.log('Factory default: OpenRouter (openrouter/free), paid inference disabled.');
-for(const name of ['OPENROUTER_API_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','OPENAI_MODELS_JSON','ANTHROPIC_MODELS_JSON','ANTHROPIC_MODEL_IDS','C_SUITE_DB_PATH','C_SUITE_OPENROUTER_MAX_USD_PER_M','C_SUITE_IN_APP_CREDS'])delete process.env[name];
+for(const name of ['OPENROUTER_API_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','OPENAI_MODELS_JSON','ANTHROPIC_MODELS_JSON','ANTHROPIC_MODEL_IDS','C_SUITE_DB_PATH','C_SUITE_OPENROUTER_MAX_USD_PER_M','C_SUITE_IN_APP_CREDS','C_SUITE_INSTANCE_NONCE'])delete process.env[name];
 process.env.C_SUITE_DB_PATH=profile.path;
 console.log('Workspace database: '+profile.path);
 if(profile.external)console.log('Explicit persistent profile selected. Existing source-local data is unchanged; no migration occurs.');
@@ -125,20 +146,30 @@ if(process.env.ANTHROPIC_API_KEY){
  console.log('Claude: Runtime settings > Allow paid inference > select Claude (Anthropic) > Load provider models > choose Haiku, Sonnet or Opus > Assign to executive or Assign to all executives.');
 }
 // Confirm this exact process owns the ready loopback service before announcing success.
-const readyProbe=randomUUID(),readyToken=randomUUID();
-process.env.C_SUITE_READY_PROBE=readyProbe;process.env.C_SUITE_READY_TOKEN=readyToken;
+const readyProbe=randomUUID(),readyToken=randomUUID(),instanceNonce=randomUUID();
+process.env.C_SUITE_READY_PROBE=readyProbe;process.env.C_SUITE_READY_TOKEN=readyToken;process.env.C_SUITE_INSTANCE_NONCE=instanceNonce;
 delete globalThis.__CSUITE_BOUND_PORT__;
 await import('../src/server.mjs');
-let ready=false,boundUrl=defaultUrl;
+let ready=false,boundUrl=defaultUrl,boundPort=basePort;
 for(let i=0;i<50;i++){
- const boundPort=globalThis.__CSUITE_BOUND_PORT__;
- if(Number.isInteger(boundPort)&&boundPort>0){
-  boundUrl='http://127.0.0.1:'+boundPort;
+ const p=globalThis.__CSUITE_BOUND_PORT__;
+ if(Number.isInteger(p)&&p>0){
+  boundPort=p;
+  boundUrl='http://127.0.0.1:'+p;
   try{const response=await fetch(boundUrl+'/api/ready',{headers:{'x-csuite-ready-probe':readyProbe},signal:AbortSignal.timeout(250),redirect:'error'});
   if(response.ok){const state=await response.json();if(state.ok===true&&state.pid===process.pid&&state.readyToken===readyToken){ready=true;break}}}catch{}
  }
  await delay(100);
 }
 if(!ready){console.error('C-Suite did not confirm local readiness.');process.exit(1)}
+if(appMode){
+ try{
+  writeFileSync(instanceFile,JSON.stringify({productId:'com.csuite.boardroom',pid:process.pid,port:boundPort,workspaceDbHash,instanceNonce,startedAt:new Date().toISOString()})+'\n',{mode:0o600});
+  const cleanup=()=>{try{const cur=JSON.parse(readFileSync(instanceFile,'utf8'));if(cur?.instanceNonce===instanceNonce)unlinkSync(instanceFile)}catch{}};
+  process.once('exit',cleanup);
+  process.once('SIGINT',()=>{cleanup();process.exit(0)});
+  process.once('SIGTERM',()=>{cleanup();process.exit(0)});
+ }catch{}
+}
 console.log('Open '+boundUrl+' to use the workspace. No consultation runs automatically.');
 if(appMode)openBrowser(boundUrl);

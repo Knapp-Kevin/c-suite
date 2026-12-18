@@ -17,7 +17,9 @@ export function directProvider(kind,key,raw,fetcher=fetch){
  if(!['openai','anthropic'].includes(kind))fail('Unknown direct provider',400);
  if(!key)fail('Configure '+kind+' API key locally',503);
  const models=directCatalog(raw),openai=kind==='openai',name=openai?'OpenAI':'Anthropic';
- const base=openai?'https://api.openai.com/v1':'https://api.anthropic.com/v1';
+ const overrideBase=openai?process.env.C_SUITE_OPENAI_BASE_URL:process.env.C_SUITE_ANTHROPIC_BASE_URL;
+ if(overrideBase&&!overrideBase.startsWith('http://127.0.0.1:'))fail('Invalid loopback provider base URL',400);
+ const base=(overrideBase||(openai?'https://api.openai.com/v1':'https://api.anthropic.com/v1')).replace(/\/+$/,'');
  const headers=openai?{Authorization:'Bearer '+key,'Content-Type':'application/json'}:{'x-api-key':key,'anthropic-version':'2023-06-01','Content-Type':'application/json'};
  async function req(path,body,signal){
   assertActive(signal);

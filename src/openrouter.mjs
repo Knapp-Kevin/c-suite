@@ -3,9 +3,12 @@ import {parsePrice} from './pricing.mjs';
 import {assertActive,providerSignal} from './meeting-cancellation.mjs';
 export function openRouter(key,fetcher=fetch){
  if(!key)throw new BoardError('Set OPENROUTER_API_KEY in .env',503);
+ const overrideBase=process.env.C_SUITE_OPENROUTER_BASE_URL;
+ if(overrideBase&&!overrideBase.startsWith('http://127.0.0.1:'))throw new BoardError('Invalid loopback OpenRouter base URL',400);
+ const baseUrl=(overrideBase||'https://openrouter.ai/api/v1').replace(/\/+$/,'');
  async function req(path,init={},signal){
   assertActive(signal);
-  let r;try{r=await fetcher('https://openrouter.ai/api/v1'+path,{...init,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},redirect:'error',signal:providerSignal(signal)})}catch{assertActive(signal);throw new BoardError('OpenRouter unavailable or timed out',502)}
+  let r;try{r=await fetcher(baseUrl+path,{...init,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},redirect:'error',signal:providerSignal(signal)})}catch{assertActive(signal);throw new BoardError('OpenRouter unavailable or timed out',502)}
   assertActive(signal);
   if(!r.ok)throw new BoardError(r.status===429?'OpenRouter rate limit':'OpenRouter request failed ('+r.status+')',r.status===429?429:502);
   try{const result=await r.json();assertActive(signal);return result}catch{assertActive(signal);throw new BoardError('Invalid provider response',502)}
