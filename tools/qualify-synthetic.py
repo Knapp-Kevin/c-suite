@@ -33,9 +33,11 @@ def journey(browser, origin, log, width, height):
         if captures:
             Path(captures).mkdir(parents=True, exist_ok=True)
             q(target).screenshot(path=str(Path(captures) / f'{width}x{height}-{name}.png'))
+    q('#nav-settings').click()
     expect(q('#model')).to_have_value('')
     q('#model').select_option('fixture:free')
     expect(q('#model')).to_have_value('fixture:free')
+    q('#nav-organization').click()
     q('#org').fill(f'Harbor {width}')
     q('#context').fill('Fictional shipping cooperative')
     q('#createWorkspace').click()
@@ -265,9 +267,11 @@ def voice_journey(browser, origin, log, width, height):
     """)
     page.goto(origin)
     q=page.locator
+    q('#nav-settings').click()
     expect(q('#model')).to_have_value('')
     q('#model').select_option('fixture:free')
     expect(q('#model')).to_have_value('fixture:free')
+    q('#nav-organization').click()
     q('#org').fill(f'Voice fixture {width}')
     q('#createWorkspace').click()
     expect(q('#roomName')).to_have_text(f'Voice fixture {width} workspace')
