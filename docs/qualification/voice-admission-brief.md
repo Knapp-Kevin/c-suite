@@ -22,7 +22,9 @@ Direct `System.Speech.Synthesis.SpeechSynthesizer` inspection on this Windows ho
 - `Microsoft David Desktop` (`en-US`, Male, `enabled=True`)
 - `Microsoft Zira Desktop` (`en-US`, Female, `enabled=True`)
 
-Because [public/local-voice.mjs](../../public/local-voice.mjs) requires 9 distinct `voiceURI` mappings (one per executive) with `localService === true`, out-of-the-box Windows SAPI voices cannot satisfy unique 9-officer voice mapping without installing additional OS offline voice packs or admitting a local neural TTS sidecar (e.g., Piper ONNX). Actual audible playback, Stop-silence timing, and Narrator/NVDA coexistence remain open.
+Because [public/local-voice.mjs](../../public/local-voice.mjs) requires 9 distinct `voiceURI` mappings (one per executive) with `localService === true`, out-of-the-box Windows SAPI voices cannot satisfy unique 9-officer voice mapping without installing additional OS offline voice packs or admitting a local neural TTS sidecar (e.g., Piper ONNX).
+
+Executable Chromium `160.0.8195.19` qualification (`python -B tools/qualify-voice.py` with `C_SUITE_LOCAL_VOICE=1`): **PASS** at `1280×900` and `390×844` — verified `#voiceEnable` fails closed (`disabled`) when `speechSynthesis.getVoices()` reports `localCount: 0`, `#voiceStatus` reads `"Voice off. Load local voices and consent to enable."`, zero horizontal overflow, zero page/console errors, and zero external requests. Actual audible playback, Stop-silence timing, and Narrator/NVDA coexistence remain open.
 
 ## Required owner admission gates before enabling by default
 

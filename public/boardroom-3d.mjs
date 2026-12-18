@@ -299,7 +299,7 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
    return {eye:[0,1.92,2.20],target:[0,1.52,-2.55],fov:Math.PI/3.3};
   }
   if(cameraMode==='focus'||cameraMode==='closeup'){
-   const targetId=cameraTargetId||state.selected;
+   const targetId=cameraMode==='closeup'?(cameraTargetId||state.selected):state.selected;
    const seat=seatModels.find(s=>s.officerId===targetId);
    if(seat){
     const [px,py,pz]=seat.seatTransform.position;
@@ -481,12 +481,34 @@ export async function mountBoardroom3d({container,canvas,statusEl,displayEl,onSe
     glError:gl.getError()
    };
   },
+  resize,
   dispose(){
    disposed=true;
    if(raf){cancelAnimationFrame(raf);raf=0}
    canvas.removeEventListener('click',onClick);
    canvas.removeEventListener('webglcontextlost',onContextLost);
    window.removeEventListener('resize',resize);
+   if(!lost){
+    gl.deleteTexture(screenTex);
+    for(const part of envParts){
+     gl.deleteVertexArray(part.vao);
+     gl.deleteBuffer(part.posBuf);
+     gl.deleteBuffer(part.normBuf);
+     gl.deleteBuffer(part.uvBuf);
+     gl.deleteBuffer(part.idxBuf);
+    }
+    for(const seat of seatModels){
+     if(seat.faceTex)gl.deleteTexture(seat.faceTex);
+     for(const part of seat.parts){
+      gl.deleteVertexArray(part.vao);
+      gl.deleteBuffer(part.posBuf);
+      gl.deleteBuffer(part.normBuf);
+      gl.deleteBuffer(part.uvBuf);
+      gl.deleteBuffer(part.idxBuf);
+     }
+    }
+    gl.deleteProgram(prog);
+   }
   }
  };
 }

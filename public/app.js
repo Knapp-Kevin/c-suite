@@ -188,7 +188,7 @@ function syncBoardroom3d(){
  if(boardroom3d&&state.presentation==='immersive3d')boardroom3d.setState(boardroom3dPayload());
 }
 async function activateBoardroom3d(){
- if(boardroom3d){syncBoardroom3d();return}
+ if(boardroom3d){boardroom3d.resize?.();syncBoardroom3d();return}
  if(boardroom3dLoading)return boardroom3dLoading;
  $('boardroom3dStatus').textContent='Loading 3D boardroom assets…';
  boardroom3dLoading=(async()=>{
