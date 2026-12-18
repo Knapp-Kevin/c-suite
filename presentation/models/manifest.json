@@ -1,0 +1,416 @@
+{
+  "schemaVersion": 1,
+  "kind": "presentation-only",
+  "authority": "none",
+  "coordinateSystem": "glTF-2.0-right-handed-Y-up-meters",
+  "generator": "tools/build-boardroom-assets.py",
+  "rights": "original-procedural-local-authored-with-canonical-portrait-uv",
+  "environment": {
+    "path": "presentation/models/boardroom-environment.glb",
+    "bytes": 40084,
+    "sha256": "2e6874642d87ee10ce43a255dc1bf4a17590551efffae969df201e95204dad88",
+    "gitBlobSha1": "eb39e6cbb1367c37c8226b74c6ef331e892d746e",
+    "triangles": 624,
+    "materials": 7,
+    "nodes": [
+      "BoardroomRoot",
+      "BoardroomFloor",
+      "BoardroomArchitecture",
+      "ConferenceTable",
+      "TableBrassInlay",
+      "TablePedestal",
+      "PresentationDisplay",
+      "PresentationScreen",
+      "CeilingCove"
+    ]
+  },
+  "seats": [
+    {
+      "officerId": "alex",
+      "seatId": "seat-alex",
+      "displayOrder": 1,
+      "path": "presentation/models/alex.glb",
+      "portraitReference": "public/portraits/alex.png",
+      "faceUvBox": [
+        0.535,
+        0.365,
+        0.215,
+        0.235
+      ],
+      "bytes": 92400,
+      "sha256": "cbf380ac7552067692a2c54893b361e95f952ab729311b918fad627a975deb81",
+      "gitBlobSha1": "4942da59c7adeab67208dc1cb1a43dad07f81247",
+      "triangles": 2452,
+      "materials": 7,
+      "nodes": [
+        "SeatRoot_alex",
+        "ExecutiveChair_alex",
+        "Torso_alex",
+        "Shirt_alex",
+        "Neck_alex",
+        "Head_alex",
+        "Hair_alex",
+        "Nameplate_alex",
+        "SpeakerBeacon_alex"
+      ],
+      "accentColor": [
+        0.22,
+        0.62,
+        0.88
+      ],
+      "seatTransform": {
+        "position": [
+          0.0,
+          0.0,
+          -2.13
+        ],
+        "rotationY": 0.0
+      },
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "marcus",
+      "seatId": "seat-marcus",
+      "displayOrder": 2,
+      "path": "presentation/models/marcus.glb",
+      "portraitReference": "public/portraits/marcus.png",
+      "faceUvBox": [
+        0.495,
+        0.345,
+        0.21,
+        0.235
+      ],
+      "bytes": 82600,
+      "sha256": "c3ad2ca6faf14f29f320f3a55d3a9a8f505ef5d1720751609133ec6b07473ec9",
+      "gitBlobSha1": "2d79ecc8334653a4d58e8c39621f408d751e0afe",
+      "triangles": 2132,
+      "materials": 7,
+      "nodes": [
+        "SeatRoot_marcus",
+        "ExecutiveChair_marcus",
+        "Torso_marcus",
+        "Shirt_marcus",
+        "Neck_marcus",
+        "Head_marcus",
+        "Hair_marcus",
+        "Nameplate_marcus",
+        "SpeakerBeacon_marcus"
+      ],
+      "accentColor": [
+        0.84,
+        0.55,
+        0.24
+      ],
+      "seatTransform": {
+        "position": [
+          -2.044,
+          0.0,
+          -1.7315
+        ],
+        "rotationY": 0.9436
+      },
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "priya",
+      "seatId": "seat-priya",
+      "displayOrder": 3,
+      "path": "presentation/models/priya.glb",
+      "portraitReference": "public/portraits/priya.png",
+      "faceUvBox": [
+        0.515,
+        0.365,
+        0.205,
+        0.23
+      ],
+      "bytes": 114820,
+      "sha256": "b3d7e65639141940db55ae962dc03ff8ed2337f4667a8bd9a4cfc5165fbb397f",
+      "gitBlobSha1": "d88d2f28e4d5d516650787839c8ee346ff7811d2",
+      "triangles": 3164,
+      "materials": 7,
+      "nodes": [
+        "SeatRoot_priya",
+        "ExecutiveChair_priya",
+        "Torso_priya",
+        "Shirt_priya",
+        "Neck_priya",
+        "Head_priya",
+        "Hair_priya",
+        "Nameplate_priya",
+        "SpeakerBeacon_priya"
+      ],
+      "accentColor": [
+        0.86,
+        0.42,
+        0.56
+      ],
+      "seatTransform": {
+        "position": [
+          -3.2214,
+          0.0,
+          -0.7048
+        ],
+        "rotationY": 1.4305
+      },
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "elena",
+      "seatId": "seat-elena",
+      "displayOrder": 4,
+      "path": "presentation/models/elena.glb",
+      "portraitReference": "public/portraits/elena.png",
+      "faceUvBox": [
+        0.52,
+        0.36,
+        0.205,
+        0.23
+      ],
+      "bytes": 114832,
+      "sha256": "cd80938d7625be7268986797e82fa2b5495100fa8e83eb637d6e88566fc3b8db",
+      "gitBlobSha1": "91f24edccf318bbd91236801add251c53f5b3d2e",
+      "triangles": 3164,
+      "materials": 7,
+      "nodes": [
+        "SeatRoot_elena",
+        "ExecutiveChair_elena",
+        "Torso_elena",
+        "Shirt_elena",
+        "Neck_elena",
+        "Head_elena",
+        "Hair_elena",
+        "Nameplate_elena",
+        "SpeakerBeacon_elena"
+      ],
+      "accentColor": [
+        0.24,
+        0.72,
+        0.68
+      ],
+      "seatTransform": {
+        "position": [
+          -3.033,
+          0.0,
+          0.5147
+        ],
+        "rotationY": 1.8178
+      },
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "nadia",
+      "seatId": "seat-nadia",
+      "displayOrder": 5,
+      "path": "presentation/models/nadia.glb",
+      "portraitReference": "public/portraits/nadia.png",
+      "faceUvBox": [
+        0.54,
+        0.375,
+        0.21,
+        0.235
+      ],
+      "bytes": 114832,
+      "sha256": "c4106a6558d548179caac357894ee263faed8ca9ef186bd542d4bd0415f97dac",
+      "gitBlobSha1": "4380337345063426eb8a838eaa289034e12d20e0",
+      "triangles": 3164,
+      "materials": 7,
+      "nodes": [
+        "SeatRoot_nadia",
+        "ExecutiveChair_nadia",
+        "Torso_nadia",
+        "Shirt_nadia",
+        "Neck_nadia",
+        "Head_nadia",
+        "Hair_nadia",
+        "Nameplate_nadia",
+        "SpeakerBeacon_nadia"
+      ],
+      "accentColor": [
+        0.48,
+        0.56,
+        0.92
+      ],
+      "seatTransform": {
+        "position": [
+          -1.5586,
+          0.0,
+          1.4099
+        ],
+        "rotationY": 2.3877
+      },
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "adrian",
+      "seatId": "seat-adrian",
+      "displayOrder": 6,
+      "path": "presentation/models/adrian.glb",
+      "portraitReference": "public/portraits/adrian.png",
+      "faceUvBox": [
+        0.445,
+        0.365,
+        0.215,
+        0.24
+      ],
+      "bytes": 100648,
+      "sha256": "782455fda7d043a28d080c8a1229f5ba64f2d39ec442621883d8273be02b88ba",
+      "gitBlobSha1": "94a7611f425120c82fdbd4cdd4d8fa8149fb11c2",
+      "triangles": 2560,
+      "materials": 7,
+      "nodes": [
+        "SeatRoot_adrian",
+        "ExecutiveChair_adrian",
+        "Torso_adrian",
+        "Shirt_adrian",
+        "Neck_adrian",
+        "Head_adrian",
+        "Hair_adrian",
+        "Nameplate_adrian",
+        "SpeakerBeacon_adrian"
+      ],
+      "accentColor": [
+        0.34,
+        0.74,
+        0.86
+      ],
+      "seatTransform": {
+        "position": [
+          2.044,
+          0.0,
+          -1.7315
+        ],
+        "rotationY": -0.9436
+      },
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "morgan",
+      "seatId": "seat-morgan",
+      "displayOrder": 7,
+      "path": "presentation/models/morgan.glb",
+      "portraitReference": "public/portraits/morgan.png",
+      "faceUvBox": [
+        0.545,
+        0.375,
+        0.21,
+        0.235
+      ],
+      "bytes": 98764,
+      "sha256": "36ff36dadd9bead9a44c93ffcb6c77d625aa1db62905c5c71337bf55ab1290ba",
+      "gitBlobSha1": "3b9fbd063e6712dd63ef482e842c2d12bb4bcdd0",
+      "triangles": 2644,
+      "materials": 7,
+      "nodes": [
+        "SeatRoot_morgan",
+        "ExecutiveChair_morgan",
+        "Torso_morgan",
+        "Shirt_morgan",
+        "Neck_morgan",
+        "Head_morgan",
+        "Hair_morgan",
+        "Nameplate_morgan",
+        "SpeakerBeacon_morgan"
+      ],
+      "accentColor": [
+        0.76,
+        0.64,
+        0.36
+      ],
+      "seatTransform": {
+        "position": [
+          3.2214,
+          0.0,
+          -0.7048
+        ],
+        "rotationY": -1.4305
+      },
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "daniel",
+      "seatId": "seat-daniel",
+      "displayOrder": 8,
+      "path": "presentation/models/daniel.glb",
+      "portraitReference": "public/portraits/daniel.png",
+      "faceUvBox": [
+        0.525,
+        0.365,
+        0.215,
+        0.235
+      ],
+      "bytes": 92432,
+      "sha256": "a4168ac0d1f30fc67b2a3b5902ffc886d4b2b1670a46072a7ea83d096b237ec8",
+      "gitBlobSha1": "95568b1517d26cb4e3e13d4ecc9027879834831e",
+      "triangles": 2452,
+      "materials": 7,
+      "nodes": [
+        "SeatRoot_daniel",
+        "ExecutiveChair_daniel",
+        "Torso_daniel",
+        "Shirt_daniel",
+        "Neck_daniel",
+        "Head_daniel",
+        "Hair_daniel",
+        "Nameplate_daniel",
+        "SpeakerBeacon_daniel"
+      ],
+      "accentColor": [
+        0.38,
+        0.68,
+        0.54
+      ],
+      "seatTransform": {
+        "position": [
+          3.033,
+          0.0,
+          0.5147
+        ],
+        "rotationY": -1.8178
+      },
+      "fallback": "text-and-original-portrait"
+    },
+    {
+      "officerId": "samira",
+      "seatId": "seat-samira",
+      "displayOrder": 9,
+      "path": "presentation/models/samira.glb",
+      "portraitReference": "public/portraits/samira.png",
+      "faceUvBox": [
+        0.515,
+        0.355,
+        0.205,
+        0.23
+      ],
+      "bytes": 106200,
+      "sha256": "f42c126272334974d668cebec9354905f8c94a883b7e88c24308c4933de95cea",
+      "gitBlobSha1": "ee8eae95b7b41992986fe9797611a5ab9029821c",
+      "triangles": 2884,
+      "materials": 7,
+      "nodes": [
+        "SeatRoot_samira",
+        "ExecutiveChair_samira",
+        "Torso_samira",
+        "Shirt_samira",
+        "Neck_samira",
+        "Head_samira",
+        "Hair_samira",
+        "Nameplate_samira",
+        "SpeakerBeacon_samira"
+      ],
+      "accentColor": [
+        0.78,
+        0.48,
+        0.84
+      ],
+      "seatTransform": {
+        "position": [
+          1.5586,
+          0.0,
+          1.4099
+        ],
+        "rotationY": -2.3877
+      },
+      "fallback": "text-and-original-portrait"
+    }
+  ]
+}

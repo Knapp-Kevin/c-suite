@@ -24,8 +24,8 @@ function readyMatch(header){
  return a.length===b.length&&timingSafeEqual(a,b);
 }
 const library=await loadLibrary(root),router=id=>selectProvider(id,process.env);
-const assets=new Map([['/',['public/index.html','text/html']],['/app.js',['public/app.js','text/javascript']],['/voice-queue.mjs',['public/voice-queue.mjs','text/javascript']],['/local-voice.mjs',['public/local-voice.mjs','text/javascript']],['/style.css',['public/style.css','text/css']]]);
-for(const id of library.agents.keys())assets.set('/portraits/'+id+'.png',['public/portraits/'+id+'.png','image/png']);
+const assets=new Map([['/',['public/index.html','text/html']],['/app.js',['public/app.js','text/javascript']],['/boardroom-3d.mjs',['public/boardroom-3d.mjs','text/javascript']],['/voice-queue.mjs',['public/voice-queue.mjs','text/javascript']],['/local-voice.mjs',['public/local-voice.mjs','text/javascript']],['/style.css',['public/style.css','text/css']],['/presentation/models/manifest.json',['presentation/models/manifest.json','application/json; charset=utf-8']],['/presentation/models/boardroom-environment.glb',['presentation/models/boardroom-environment.glb','model/gltf-binary']]]);
+for(const id of library.agents.keys()){assets.set('/portraits/'+id+'.png',['public/portraits/'+id+'.png','image/png']);assets.set('/presentation/models/'+id+'.glb',['presentation/models/'+id+'.glb','model/gltf-binary'])}
 const json=(r,s,b)=>{r.writeHead(s,{'Content-Type':'application/json; charset=utf-8'});r.end(JSON.stringify(b))};
 let busy=false,workspaceStore,activeMeeting=null;
 const replay=meetingReplay();

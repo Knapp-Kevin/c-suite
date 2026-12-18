@@ -1,0 +1,81 @@
+{
+  "status": "PASS",
+  "renderer": "browser-native-webgl2-gltf",
+  "assets": 10,
+  "results": [
+    {
+      "viewport": [
+        1280,
+        900
+      ],
+      "browserVersion": "160.0.8195.19",
+      "diagnostics": {
+        "backend": "browser-native-webgl2-gltf",
+        "renderer": "WebKit WebGL",
+        "loadedAssets": 10,
+        "drawCount": 2,
+        "startMs": 163.40000000596046,
+        "lastFrameMs": 0.19999998807907104,
+        "lost": false,
+        "reducedMotion": false,
+        "glError": 0
+      },
+      "idle": {
+        "before": 10,
+        "after": 10
+      },
+      "metrics": {
+        "frameIntervalMs": {
+          "n": 29,
+          "p50": 16.699999999999818,
+          "p95": 16.700000000000045
+        },
+        "drawMs": {
+          "n": 30,
+          "p50": 0.19999998807907104,
+          "p95": 0.29999999701976776
+        }
+      },
+      "contextLossFallback": true,
+      "externalRequests": 0,
+      "meetingCalls": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "browserVersion": "160.0.8195.19",
+      "diagnostics": {
+        "backend": "browser-native-webgl2-gltf",
+        "renderer": "WebKit WebGL",
+        "loadedAssets": 10,
+        "drawCount": 2,
+        "startMs": 157.20000000298023,
+        "lastFrameMs": 0.19999998807907104,
+        "lost": false,
+        "reducedMotion": false,
+        "glError": 0
+      },
+      "idle": {
+        "before": 11,
+        "after": 11
+      },
+      "metrics": {
+        "frameIntervalMs": {
+          "n": 29,
+          "p50": 16.699999999999818,
+          "p95": 16.800000000000068
+        },
+        "drawMs": {
+          "n": 30,
+          "p50": 0.19999998807907104,
+          "p95": 0.20000000298023224
+        }
+      },
+      "contextLossFallback": true,
+      "externalRequests": 0,
+      "meetingCalls": 0
+    }
+  ]
+}

@@ -39,3 +39,17 @@ Desktop software continuous-render sample exceeded proposed 33.3 ms target at bo
 [Implementation 8902522](https://github.com/Knapp-Kevin/c-suite/commit/8902522b71e293326645abebed778a20083f28e4), tree `a5e1f02b5700a96659f7522a60440f7b35ed42c2`. The isolated static scene now coalesces selection, speaker and resize invalidations into one scheduled draw; duplicate selection/speaker events do not request a frame. Context loss cancels pending work; drawing failure ends the scheduler rather than retrying continuously. Explicit benchmark draws remain separate from idle behavior. The browser harness now requires a stable draw count during idle and duplicate-speaker observation.
 
 Four native scheduler tests passed on Node 24.24.0, including cancellation, coalescing, explicit flush and fail-closed draw failure. The updated browser harness has passed Python compilation only: the previously used Chromium binary was removed during workspace maintenance and the remaining wrapper has no underlying executable. No revised viewport/frame-time measurement, actual GPU/driver run, or production integration acceptance is asserted. Previous continuous-render measurements above remain historical evidence, not measurements of this change. #14 remains open.
+
+## Windows Chromium 160 comparison: Verdant candidate vs browser-native WebGL2 glTF (2026-12-18)
+
+Retrieved the exact pinned Verdant Engine standalone blob `869440d39f5f98f00f35ddc56b4f70d4c7450683` into an untracked local directory and executed `tools/qualify-renderer.py` alongside `tools/qualify-boardroom-3d.py` on Windows Chromium `160.0.8195.19` (`WebKit WebGL`):
+
+| Renderer | Scene | Viewport | Startup (ms) | p50 interval (ms) | p95 interval (ms) | Idle draws | Context-loss fallback |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| Verdant (`869440d3`) | Isolated 9-box synthetic | `1280×900` | 30.2 | 16.7 | 33.3 | 0 (`9→9`) | Yes |
+| Verdant (`869440d3`) | Isolated 9-box synthetic | `390×844` | 6.0 | 16.7 | 16.7 | 0 (`5→5`) | Yes |
+| Browser-native WebGL2 (`public/boardroom-3d.mjs`) | Integrated 10-GLB + 9 portrait textures | `1280×900` | 163.4 | 16.7 | 16.7 | 0 (`10→10`) | Yes |
+| Browser-native WebGL2 (`public/boardroom-3d.mjs`) | Integrated 10-GLB + 9 portrait textures | `390×844` | 157.2 | 16.7 | 16.8 | 0 (`11→11`) | Yes |
+
+The lazy-loaded browser-native WebGL2 glTF 2.0 renderer (`public/boardroom-3d.mjs`) loads all 10 portable GLB assets and 9 canonical portrait textures in ~160 ms, holds `p95 = 16.7–16.8 ms` (`drawMs p95 = 0.2–0.3 ms`) well within the proposed `33.3 ms` frame budget at both viewports, emits 0 idle draws, adds 0 external dependencies, and falls back cleanly to still-portrait Conference Mode on `WEBGL_lose_context`. `#14` remains **OPEN** pending owner renderer-admission disposition and native Tauri WebView2 verification.
+

@@ -1,7 +1,24 @@
 # Portable presentation identity increment (#15)
 
-A separate presentation/boardroom.json manifest binds nine stable officer IDs to nine stable seat IDs and existing pinned portrait paths, Git blob identities and byte sizes. Order follows the current stacks registry, not a new persona ranking. Rig and voice are null; motion is none; original portraits/text remain the fallback. Existing authorized portrait use and provenance are taken from the existing integrity record, not treated as broader 3D/voice/redistribution rights. No assets generated or purchased.
+Status: **10 portable GLB assets generated and visually qualified in Chromium 160; native WebView2 and owner review remain open.**
 
-Static connector verification at 4216eae7b763a40db2ec2a4c20788e0d89ea1f1c: nine portrait hashes and sizes and nine persona core hashes agree with agents/integrity.json and the actual Git tree; nine unique seat and officer IDs match agents/stacks.json. No asset or core byte change. This is a portable data contract, not runtime renderer integration or native test execution. Actual rig rights, checksum validation of new assets, voice mapping, renderer integration, selection/replay/speaker invariance and missing/broken rig qualification remain open. #15 is not closed. No inference, Actions or deployment.
+## Asset inventory (`presentation/models/`)
 
-The seat IDs are a construction choice; physical scene layout and rig design remain undecided. Presentation is never a credential or system prompt.
+- Reproducible local generator: [tools/build-boardroom-assets.py](../../tools/build-boardroom-assets.py) (Python standard library only, zero external assets or purchases).
+- Portable manifest: [presentation/models/manifest.json](../../presentation/models/manifest.json) (`kind: "presentation-only"`, `authority: "none"`, `coordinateSystem: "glTF-2.0-right-handed-Y-up-meters"`).
+- Environment: `presentation/models/boardroom-environment.glb` (40,084 bytes; architectural floor, acoustic back wall, oval walnut table with brass inlay, ceiling cove, and shared presentation display).
+- Nine seated executive static GLB models (`alex`, `marcus`, `priya`, `elena`, `nadia`, `adrian`, `morgan`, `daniel`, `samira`; ~80–106 KB each) with stable node hierarchy (`SeatRoot_<id>`, `ExecutiveChair_<id>`, `Torso_<id>`, `Shirt_<id>`, `Neck_<id>`, `Head_<id>`, `Hair_<id>`, `Nameplate_<id>`, `SpeakerBeacon_<id>`), `TEXCOORD_0` frontal portrait UV mapping (`faceUvBox`), and per-executive tailored attire, hair, and eyewear/earring reconstruction calibrated directly against the unmodified canonical portraits in `public/portraits/*.png`.
+- Original `presentation/boardroom.json`, `agents/integrity.json`, and all 9 `public/portraits/*.png` files remain byte-for-byte unchanged (`rig: null`, `voice: null`, `motion: "none"`).
+
+## Verification & visual identity comparison
+
+- Contract suite: `node --test tests/boardroom-assets.test.mjs tests/presentation-manifest.test.mjs` PASS (verifies glTF 2.0 binary headers, 4-byte chunk alignment, `TEXCOORD_0` presence on `HeadMesh_<id>`, stable node names, SHA-256, and Git blob SHA-1 integrity).
+- Integrated Chromium `160.0.8195.19` qualification (`python -B tools/qualify-boardroom-3d.py --out docs/qualification/evidence/boardroom-3d`): **PASS** at both `1280×900` and `390×844` (10/10 assets loaded, `glError === 0`, 0 external requests, 0 extra `/api/meeting` calls, keyboard seat selection across all 9 officers, and `WEBGL_lose_context` still-portrait fallback).
+- Visual evidence:
+  - [1280×900 3D Boardroom](evidence/boardroom-3d/1280x900-3d-boardroom.png)
+  - [390×844 3D Boardroom](evidence/boardroom-3d/390x844-3d-boardroom.png)
+  - [1280×900 context-loss fallback](evidence/boardroom-3d/1280x900-3d-fallback.png)
+  - [9-executive canonical portrait vs 3D closeup comparison](evidence/boardroom-3d/identity-comparison-9x.png)
+  - [Raw JSON receipt](evidence/boardroom-3d/boardroom-3d-receipt.json)
+
+Remaining for `#15` closure: owner visual sign-off, native Tauri WebView2 verification once Windows WDAC compilation (`#17`) is unblocked, and separate qualification if optional rigging/lip-sync (`#13`) is later added.
