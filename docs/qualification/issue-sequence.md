@@ -1,5 +1,22 @@
 # Sequential issue delivery
 
+## Current execution order (2026-12-18)
+
+Verified at `0cbbceef8a8f69d05dec29a57c5c50613fb5e518`: seven open issues (#1, #2, #13, #14, #15, #17, #18), zero open PRs; ceiling 7. #7, #12 and #16 are closed COMPLETED. All seven executable offline W1 gates and both actual viewport journeys were reported passing on the prior Windows qualification increment; current native Tauri execution and real screen-reader acceptance are not established. See [delivery ledger](delivery-ledger.md) and [owner sign-off](w1-owner-signoff.md). This direction supersedes historical construction ordering below, not retained acceptance or operational authorization.
+
+| Priority | Issue | Next executable increment |
+|---|---|---|
+| P0 | #17 | Stage 1 Tauri hardening and authorized Windows build/installation qualification per [ADR-016](../adr/adr-016.md); continue source/fixture work while native signing/host is blocked. |
+| P0 | #1 / #18 | Preserve browser-first usability; close build obligations with retained manual accessibility, aggregate acceptance and source-bound evidence. Live/model-quality/economics/production checks require separate authorization. |
+| P1 | #2 | Finish whole-package, role-fit and README Gold obligations; optional deterministic capability/Prism feasibility evaluation must not inflate retained closure scope. |
+| P2 | #13 | Qualify local voice engine rights/privacy, audible cancel/fallback, assistive technology and retained speech-input scope. |
+| P3 | #14 | Restore exact renderer candidate, qualify actual browser and WebView/device comparison before mandatory adoption. |
+| P3 | #15 | Develop original portable seated assets and conference integration independently of renderer choice; hold integration acceptance on #14 and identity/rights/fallback gates. |
+
+Stage 2 Rust replacement and Prism/Prism Console evaluation are parity- and evidence-gated, not prerequisites to the browser or a usable Stage 1 desktop release. No forced dependency, live provider charge, Actions dispatch, production release or issue creation. Antigravity may use the 3D lane to develop original candidate assets and review actual rendered journeys while other independent work continues. No paid asset or external transfer without approval; see [ADR-012](../adr/adr-012.md). Close only demonstrably satisfied issues and lower ceiling after direct readback.
+
+## Historical issue sequence (preserved evidence)
+
 Owner instruction: inspect and resolve all open issues in dependency order. This supersedes the earlier browser-only prohibition on source changes and issue closure. Live inference remains deferred; Actions remain prohibited. Snapshot: 12 open issues at `ffb75a62f95516a9800dc7aec01392ff958ff043`.
 
 | Order | Issues | Reviewed disposition and required next work |

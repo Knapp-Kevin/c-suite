@@ -1,8 +1,25 @@
 # Completion map
 
-All 11 open issue bodies and comments reviewed at handoff `cfc3dc1790507993c3df2697f94860d5890dd6a5`; subsequent construction and qualification evidence recorded below. Current verified ceiling **7** (`#1`, `#2`, `#13`, `#14`, `#15`, `#17`, `#18`), open PRs **0** (2026-12-17; `#7`, `#16`, and `#12` closed `COMPLETED` at `383d399396ae461dab46004eeff42e7cde1776d5`). Goal: every retained requirement implemented and qualified, with no unresolved work hidden by closure or by a completed ADR. This document creates no new issue or scope and does not replace issue acceptance criteria.
+All 11 open issue bodies and comments reviewed at handoff `cfc3dc1790507993c3df2697f94860d5890dd6a5`; subsequent construction and qualification evidence recorded below. Verified ceiling **7** (`#1`, `#2`, `#13`, `#14`, `#15`, `#17`, `#18`), open PRs **0** (2026-12-17; `#7`, `#16`, and `#12` closed `COMPLETED` at `383d399396ae461dab46004eeff42e7cde1776d5`). Goal: every retained requirement implemented and qualified, with no unresolved work hidden by closure or by a completed ADR. This document creates no new issue or scope and does not replace issue acceptance criteria.
 
-Owner amendment on 2026-12-07 allows later-phase **construction** while W1 viewport checks are blocked. Acceptance order remains W1 → W2 → W3. Every existing evidence, privacy, authority and accessibility gate remains binding. No repeated blocked browser-control attempts. Direct main and evidence-backed closure remain authorized; live inference, paid calls, Actions, new cloud infrastructure and production release remain unauthorized.
+Historical owner amendment on 2026-12-07 allowed later-phase **construction** while W1 viewport checks were blocked. Acceptance order remains W1 → W2 → W3. Every existing evidence, privacy, authority and accessibility gate remains binding. No repeated blocked browser-control attempts. Direct main and evidence-backed closure remain authorized; live inference, paid calls, Actions, new cloud infrastructure and production release remain unauthorized.
+
+| Issue | Current implementation | Remaining obligations |
+|---|---|---|
+| #4, #7, #12, #16 | Verified closed COMPLETED; browser workspace, still conference and strategic simulation delivered within scoped evidence | Residual actual screen-reader/release qualification tracked under #18; do not silently waive it or reopen closed issues merely to reorganize work. |
+| #1 | Nine portable executives, bounded consultation, offline workspace, Claude/OpenRouter selection, progressive talent discovery | W1 aggregate acceptance, #2 and applicable #18 build checks; live quality remains separately deferred. |
+| #2 | Pinned whole skills and governed evolution, new crossover packages, ADR-017 persona Markdown | Remaining README reader/editorial/asset Gold, package role-fit and deferred live comparisons. Optional Prism feasibility is not a new closure condition. |
+| #13 | Local-only voice preview tested with simulated voices | Named voice admission/rights/privacy, actual audible cancellation and fallback, assistive technology and retained STT scope. |
+| #14 | Isolated exact Verdant candidate, earlier software desktop p95 above proposed budget | Restore verified blob, repeat target hardware/browser/WebView measurements; rights and dependency audit, lifecycle/fallback and owner admission. |
+| #15 | Nine identity/seat/portrait manifest and fallback; no rigs/voice yet | Original portable seated candidate models, rights/hash manifest and rendered mapping; rig/voice/animation conditional, selection/replay/shared presentation, missing-asset fallback and accessibility. |
+| #17 | Portable source archive, Windows recovery evidence, Tauri v2 shell and credential UI source scaffold | [ADR-016 Stage 1](../adr/adr-016.md#stage-1-hardening-and-acceptance-17): paid consent, origin/process identity, packaging, catalog, profile continuity, native Windows lifecycle, provenance. Cargo blocked by reported Application Control. |
+| #18 | Offline W1 gates and automated AXTree/browser evidence reported passing; no live provider or production acceptance | Actual assistive technology, phase/aggregate disposition, deferred live model/provider/quality/privacy/economics and principal release approval. |
+
+## Current delivery sequence
+
+Follow [current issue order](issue-sequence.md#current-execution-order-2026-12-18). Browser and Stage 1 desktop are independent first-class delivery targets. Do not make a full Rust rewrite, Prism dependency or 3D an early release prerequisite. Prior evidence below is historical, not a current unresolved-issue inventory.
+
+## Historical completion map and sequence (preserved)
 
 | Issue | Current implementation | Missing completion evidence or work | Attention |
 |---|---|---|---|
@@ -18,7 +35,7 @@ Owner amendment on 2026-12-07 allows later-phase **construction** while W1 viewp
 | #16 Simulation | Deterministic cash-flow kernel; v7 separate hypothetical/retrospective records, scoped command wiring and lifecycle construction; 16 affected native tests | Actual assistive technology and phase acceptance. Real WorkspaceStore/HTTP, comparative/adverse-case browser UI/export, explicit executive challenge and retrospective entry/correction now exercised at both viewports | Initial user-facing forecast, comparison, challenge and retrospective now functional; [records evidence](simulation-records.md) |
 | #17 Conditional desktop | Portable source archive builder and explicit persistent profile implemented; five focused native tests pass | Demonstrated user benefit, packaging choice, supported Node sidecar/IPC and secret/port lifecycle, signed provenance/update integrity, actual clean Windows install/use/stop/uninstall | Conditional; no installer or actual Windows qualification exists; [portable source candidate](desktop-portable.md) |
 
-## Delivery sequence
+## Historical delivery sequence
 
 1. Complete executable W1 defects and independent documentation/package obligations; consume only missing viewport evidence in an environment that supports it. Do not repeat the failed routes here.
 2. Finish conference source and bounded offline tests/browser evidence, keeping W2 acceptance gated. No additional inference simply for display.
@@ -28,7 +45,7 @@ Owner amendment on 2026-12-07 allows later-phase **construction** while W1 viewp
 6. Demonstrate desktop benefit before investing in packaging; obtain real Windows lifecycle/security evidence for any supported-platform claim.
 7. Close each issue only when its retained scope is satisfied, read back GitHub state and lower the ratchet. No issue is closed in the present increment.
 
-## Decisions still needed before full completion
+## Historical decisions still needed at that checkpoint
 
 The voice provider and its data/cost terms are not admitted. The renderer is pinned; target-feature rights and benchmark baseline remain unqualified. A hypothetical cash-flow model with USD-cent units is constructed; its scope and later forecasting/retrospective features require review. Desktop packaging requires a demonstrated benefit and a real Windows qualification route. These are substantive product/admission gaps, not browser-control problems or permission to silently remove optional scope.
 
@@ -47,4 +64,4 @@ W1 follow-up: [long-content containment](w1-long-content.md) fixes seven reprodu
 W1 #2 follow-up: [README offline render](readme-offline-render.md) and first-use navigation correction at both required viewports. Actual GitHub render and independent reader/Gold acceptance remain open.
 
 
-Current priority: [W1 delivery convergence](w1-delivery-convergence.md). Later-phase development parked until W1 acceptance and subsequent owner evaluation; no scope cancellation or gate waiver.
+Historical priority: [W1 delivery convergence](w1-delivery-convergence.md). Later-phase development parked until W1 acceptance and subsequent owner evaluation; no scope cancellation or gate waiver.
