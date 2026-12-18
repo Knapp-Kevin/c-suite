@@ -1,3 +1,5 @@
+pub mod scenario_cashflow;
+
 use serde::{Deserialize, Serialize};
 use std::collections::hash_map::RandomState;
 use std::collections::VecDeque;

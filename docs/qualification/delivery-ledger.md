@@ -305,4 +305,9 @@ Remediated the Stage 1 source-level security and lifecycle deficiencies across `
 
 Built `tools/build-boardroom-assets.py` generating 10 portable glTF 2.0 `.glb` assets (`presentation/models/boardroom-environment.glb` + 9 portrait-faithful executive models `alex`..`samira` with `TEXCOORD_0` frontal portrait UV mapping calibrated to `public/portraits/*.png`) and `presentation/models/manifest.json`, verified by `tests/boardroom-assets.test.mjs`. Implemented lazy-loaded zero-dependency WebGL2 glTF renderer `public/boardroom-3d.mjs` integrated into `#view-consult` (`#presentation3d`) with event-driven redraw (0 idle draws), shared boardroom display, keyboard/canvas seat selection, and `WEBGL_lose_context` still-portrait fallback. Executed `tools/qualify-boardroom-3d.py` (`PASS` at `1280×900` and `390×844`, `p95 = 16.7–16.8 ms`, `glError === 0`, 0 external requests, visual 9-executive identity comparison inspected) alongside pinned Verdant candidate `869440d3` (`tools/qualify-renderer.py`). `#14` and `#15` remain **OPEN** pending owner visual/budget review and native WebView2 verification.
 
+## Lane D: Prism/PrismPM evaluation & Stage 2 Rust cash-flow parity (#17, 2026-12-18)
+
+Inspected `UOR-Foundation/prism@22e0bf98`, `UOR-Foundation/prismpm@2df74e26`, and `UOR-Foundation` repository catalog (no public `prism-console` repo exists). Recorded formal **DO NOT ADOPT** disposition in [prism-evaluation.md](prism-evaluation.md). Implemented zero-dependency native Rust cash-flow kernel `src-tauri/src/scenario_cashflow.rs` (`i128` + FIPS 180-4 SHA-256) with exact parity to `src/scenario-cashflow.mjs` (`hyp-7896e1c7c7b1f5e6113958c94e3698099d5f3c8125dea6c2f2bfcbf0aedee1f5`), verified via `tests/stage2-cashflow-parity.test.mjs` including `rustc -D warnings --emit=metadata`.
+
+
 
