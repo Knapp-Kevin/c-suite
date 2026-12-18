@@ -66,3 +66,21 @@ Observed native actual assembly with injected fictional completion (Node v24.24.
 The successful one-call forecast path saves about 14.2% prompt bytes including the status guide. The forced recovery case uses 289,284 aggregate prompt bytes across two attempts, versus 155,497 for one full call. That is 133,787 additional bytes over the full baseline. Under this fixed fictional byte model, aggregate savings disappear if recovery occurs on about 14.1% of comparable tasks. This is not a measured recovery rate, token or cost estimate; live quality, recovery incidence, latency and provider economics remain NOT_RUN.
 
 The same selected 13-suite command above now passes **74/74** tests. Syntax checks for changed modules, inventory and evaluator plan passed. Tests include invalid projected status, draft-bearing request, repeated fallback, provider failure, capacity, cancellation, exact dependency drift, retained first-pass gaps, and inclusive measurement. Not a complete W1, browser or native Tauri run. No live calls, charges, Actions or deployment.
+
+## Whole-skill task-delivery comparator
+
+Current baseline `846439aed5395556c4c9d564edab1d9f362a20ee` incorporates Antigravity's desktop/provider/3D delivery without changes to canonical persona or runtime skill sources. The exact forecast candidate still verifies every required section and both complete default skill content pins. A new, separately measured task candidate defers the complete 36,274-byte Sandler Conversation Strategist package and supplies the complete 36,583-byte MEDDPICC Opportunity Assurance package. No text is summarized, rewritten or deleted. Their union reconstructs the default stack; the private receipt identifies all loaded/deferred pins exactly. No case outside the five frozen forecast fixtures is eligible in the evaluator. The public API cannot select this mode.
+
+The following fixture results use the actual meeting runtime and one injected synthetic completion per mode, with identical task, history and retrieved source packet. Updated guide wording describing recovery of the full skill stack slightly changes earlier ICM measurements.
+
+| Forecast case | Full prompt (B) | ICM (B) | ICM task (B) |
+|---|---:|---:|---:|
+| Original | 155,497 | 133,533 | 96,977 |
+| Unknown evidence | 154,891 | 132,927 | 96,371 |
+| Conflicting evidence | 155,397 | 133,433 | 96,877 |
+| Stale/revoked scenario | 155,297 | 133,333 | 96,777 |
+| Untrusted instruction | 155,414 | 133,450 | 96,894 |
+
+Original case: candidate saves 58,520 bytes (37.6%) over full baseline. Forced task recovery consumes 252,779 inclusive prompt bytes over two calls, restoring the full persona and both complete default skills; 97,282 bytes above full baseline. Theoretical byte break-even recovery frequency is about 37.6% in this single fixed byte model, not an observed recovery rate or economics estimate. Initial task selection is based on an explicit frozen contract rather than runtime semantic inference. Actual model response quality and recovery frequency remain NOT_RUN. The benchmark excludes recovered responses from projected-efficiency eligibility while retaining their actual inclusive attempts and cost data.
+
+The selected 13-suite native test command above now passes 78/78 tests (Node v24.24.0); updated CLI plan, persona inventory and changed-module syntax checks passed. Cases verify identical delivered source packets, whole-skill restoration, precise loaded and deferred pins, drift fallback, public input denial and exclusion of private receipts from review. This is not a full current W1, desktop, browser or actual inference run. No live inference, charges, Actions, release or default change.

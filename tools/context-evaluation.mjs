@@ -14,7 +14,7 @@ function localPath(value){if(!value)throw Error('Local output path required');co
 async function save(path,value){await writeFile(path,JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600})}
 try{
  if(action==='plan'){
-  console.log(JSON.stringify({fictional:true,criteria:CRITERIA,cases:data.cases.map(c=>({id:c.id,officer:c.officer,modes:allowedModes(c),maxCalls:allowedModes(c).length*6}))},null,2));
+  console.log(JSON.stringify({fictional:true,criteria:CRITERIA,cases:data.cases.map(c=>({id:c.id,officer:c.officer,modes:allowedModes(c,{includeTaskCandidate:true}),maxCalls:allowedModes(c,{includeTaskCandidate:true}).length*6}))},null,2));
  }else if(action==='run'){
   if(extra.length||process.env.C_SUITE_EVAL_LIVE!=='1')throw Error('Explicit C_SUITE_EVAL_LIVE=1 required; run plan first');
   const c=data.cases.find(c=>c.id===id);if(!c||!model||!out||!['1','2','3'].includes(reps))throw Error('run CASE EXACT_FREE_MODEL local/NEW_DIR [1–3 repetitions]');
@@ -22,7 +22,7 @@ try{
   if(execFileSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8'}).trim())throw Error('Use a clean checkout for trial evidence');
   const dir=localPath(out);await mkdir(local,{recursive:true,mode:0o700});await mkdir(dir,{mode:0o700});
   const provider=openRouter(process.env.OPENROUTER_API_KEY),models=await provider.models(),library=await loadLibrary(root);
-  const r=await compareCase(c,{library,model:models.find(m=>m.id===model),complete:provider.complete,repetitions:Number(reps)});
+  const r=await compareCase(c,{library,model:models.find(m=>m.id===model),complete:provider.complete,repetitions:Number(reps),includeTaskCandidate:true});
   const {blind,mapping,...evidence}=r;await save(resolve(dir,'blind-review.json'),{reviewPacketVersion:r.reviewPacketVersion,criteria:CRITERIA,scale:'0 absent/incorrect; 1 partial; 2 adequate; cite evidence; record hard stops',cases:blind});await save(resolve(dir,'private-evidence.json'),{...evidence,mapping,sourceCommit:sha,node:process.version,recordedAt:new Date().toISOString()});
   console.log(JSON.stringify({caseId:id,trials:evidence.trials.length,attemptedCalls:evidence.trials.reduce((n,t)=>n+t.metrics.attempted,0),output:dir,disposition:'AWAITING_INDEPENDENT_REVIEW'}));
  }else if(action==='assess'){

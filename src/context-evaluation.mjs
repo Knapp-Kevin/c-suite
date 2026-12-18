@@ -9,7 +9,8 @@ export const MODES=Object.freeze({
  adaptive:{skillMode:'adaptive',primerMode:false,broker:false},
  primer:{skillMode:'core',primerMode:true,broker:false},
  broker:{skillMode:'core',primerMode:false,broker:true},
- icm:{skillMode:'core',primerMode:false,broker:false}
+ icm:{skillMode:'core',primerMode:false,broker:false},
+ 'icm-task':{skillMode:'core',primerMode:false,broker:false}
 });
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const ICM_CASE_SHA256=new Set([
@@ -28,19 +29,20 @@ export function usageMetrics(u){
 export function summarizeCalls(rows){
  return {attempted:rows.length,returned:rows.filter(r=>r.status==='returned').length,promptBytes:rows.reduce((n,r)=>n+r.promptBytes,0),inputTokens:total(rows,'inputTokens'),outputTokens:total(rows,'outputTokens'),reportedCost:total(rows,'cost'),providerLatencyMs:rows.reduce((n,r)=>n+r.latencyMs,0),actualModels:[...new Set(rows.map(r=>r.actualModel).filter(Boolean))]};
 }
-export function allowedModes(c){if(ICM_CASE_SHA256.has(hash(c)))return ['full','icm'];return c.mode==='direct'?Object.keys(MODES).filter(m=>m!=='icm'):['full','primer','broker']}
+const isIcm=mode=>mode==='icm'||mode==='icm-task';
+export function allowedModes(c,{includeTaskCandidate=false}={}){if(ICM_CASE_SHA256.has(hash(c)))return includeTaskCandidate?['full','icm','icm-task']:['full','icm'];return c.mode==='direct'?Object.keys(MODES).filter(m=>!isIcm(m)):['full','primer','broker']}
 // Preserve user-visible evidence disclosures without exporting private routing metadata.
 function reviewResponse(x,baselineRefs){
  const receipt=x.receipt??{};
  const request=({need,reason,priority,source})=>({need,reason,priority,source});
  return {officer:x.id,assignment:x.assignment??null,text:x.text,artifacts:(x.artifacts??[]).map(({artifactId,organizationId,officerId,revision,status,...a})=>a),missingEvidence:x.missingEvidence??receipt.missingEvidence??[],evidenceRequests:(x.evidenceRequests??receipt.evidenceRequests??[]).map(request),inheritedRequiredEvidence:(receipt.inheritedRequiredEvidence??[]).map(r=>({officerId:r.officerId,...request(r)})),incompleteSpecialists:receipt.incompleteSpecialists??[],withheldDecisionDrafts:receipt.withheldDecisionDrafts??0,suppliedSourceRefs:receipt.sourceRefs??baselineRefs};
 }
-export async function compareCase(c,{library,model,complete,run=runMeeting,clock=()=>performance.now(),repetitions=1,shuffle=true}){
+export async function compareCase(c,{library,model,complete,run=runMeeting,clock=()=>performance.now(),repetitions=1,shuffle=true,includeTaskCandidate=false}){
  if(!textModel(model)||!isFree(model)||model.id==='openrouter/free')throw Error('Benchmark requires one exact zero-price :free model, not a router alias');
  if(!Number.isSafeInteger(repetitions)||repetitions<1||repetitions>3)throw Error('Repetitions must be 1–3');
  const trials=[],blind=[],mapping=[],order=[];
  for(let rep=1;rep<=repetitions;rep++){
-  const modes=allowedModes(c);
+  const modes=allowedModes(c,{includeTaskCandidate});
   if(shuffle)for(let i=modes.length-1;i>0;i--){const j=randomInt(i+1);[modes[i],modes[j]]=[modes[j],modes[i]]}
   for(const mode of modes){
    order.push({rep,mode});const config=MODES[mode],knowledge=selectKnowledge(c.records,c.question),calls=[],started=clock();
@@ -53,15 +55,15 @@ export async function compareCase(c,{library,model,complete,run=runMeeting,clock
     try{const response=await complete(args);Object.assign(row,usageMetrics(response?.usage),{actualModel:response?.model??null,status:'rejected'});if(row.actualModel!==model.id||row.cost!==0)throw Error('Model or zero-price receipt mismatch');row.status='returned';return response}
     finally{row.latencyMs=Math.max(0,clock()-start)}
    };
-   try{result=await run(input,{library,models:[model],complete:wrapped,allowPaid:false,knowledge,broker,personaPilot:mode==='icm'})}catch{error='Runtime rejected trial'}
+   try{result=await run(input,{library,models:[model],complete:wrapped,allowPaid:false,knowledge,broker,personaPilot:mode==='icm-task'?'task':mode==='icm'})}catch{error='Runtime rejected trial'}
    const id=randomUUID(),metrics=summarizeCalls(calls),elapsedMs=Math.max(0,clock()-started);
    const first=result?.receipts?.[0],last=result?.receipts?.[1];
-   const personaOutcome=mode!=='icm'?null:first?.context?.persona?.id!=='marcus-forecast-v1'?'NOT_PROJECTED':
+   const personaOutcome=!isIcm(mode)?null:first?.context?.persona?.id!=='marcus-forecast-v1'||first.context.persona.deliveryMode!==(mode==='icm-task'?'task-stack':'full-stack')?'NOT_PROJECTED':
     first.personaContextStatus==='SUFFICIENT'&&result.receipts.length===1&&calls.length===1?'PROJECTED_RESPONSE':
     first.personaContextStatus==='NEED_FULL_PERSONA'&&result.receipts.length===2&&calls.length===2&&last?.personaRecovery==='FULL_PERSONA_RETRY'&&!last.context?.persona?'FULL_RETRY':'FAILED';
-   const projected=mode!=='icm'||['PROJECTED_RESPONSE','FULL_RETRY'].includes(personaOutcome);
+   const projected=!isIcm(mode)||['PROJECTED_RESPONSE','FULL_RETRY'].includes(personaOutcome);
    const valid=projected&&!!result&&!error&&!result.errors.length&&result.results.length>0&&result.calls===calls.length&&calls.length>0&&calls.every(x=>x.status==='returned'&&x.actualModel===model.id&&x.cost===0);
-   trials.push({id,caseId:c.id,rep,mode,valid,metrics,elapsedMs,calls,result,error,...(mode==='icm'?{personaOutcome}:{})});
+   trials.push({id,caseId:c.id,rep,mode,valid,metrics,elapsedMs,calls,result,error,...(isIcm(mode)?{personaOutcome}:{})});
    mapping.push({id,caseId:c.id,rep,mode});
    blind.push({id,caseId:c.id,question:c.question,organization:c.organization,history:c.history,sourceInventory:c.records,rubric:c.rubric,responses:result?.results.map(x=>reviewResponse(x,knowledgeRefs(knowledge.records)))??[],failure:!valid});
   }
@@ -91,7 +93,7 @@ export function assessComparison(run,reviews){
   const qualityPreserved=comparable&&CRITERIA.every(k=>c.criteria[k].score>=a.criteria[k].score);
   const tokens=x=>x.metrics.inputTokens===null||x.metrics.outputTokens===null?null:x.metrics.inputTokens+x.metrics.outputTokens;
   const bt=tokens(b),ct=tokens(t);
-  comparisons.push({rep:t.rep,mode:t.mode,comparable,qualityPreserved,baselineAdequate,candidateAdequate,baselineTokens:bt,candidateTokens:ct,tokenDelta:bt===null||ct===null?null:ct-bt,...(t.mode==='icm'?{personaOutcome:t.personaOutcome??'UNKNOWN',projectionSufficient:t.personaOutcome==='PROJECTED_RESPONSE'}:{}),promptByteDelta:Number.isSafeInteger(b.metrics.promptBytes)&&Number.isSafeInteger(t.metrics.promptBytes)?t.metrics.promptBytes-b.metrics.promptBytes:null,eligibleForFurtherReview:(t.mode!=='icm'||t.personaOutcome==='PROJECTED_RESPONSE')&&qualityPreserved&&baselineAdequate&&candidateAdequate&&bt!==null&&ct!==null&&ct<bt});
+  comparisons.push({rep:t.rep,mode:t.mode,comparable,qualityPreserved,baselineAdequate,candidateAdequate,baselineTokens:bt,candidateTokens:ct,tokenDelta:bt===null||ct===null?null:ct-bt,...(isIcm(t.mode)?{personaOutcome:t.personaOutcome??'UNKNOWN',projectionSufficient:t.personaOutcome==='PROJECTED_RESPONSE'}:{}),promptByteDelta:Number.isSafeInteger(b.metrics.promptBytes)&&Number.isSafeInteger(t.metrics.promptBytes)?t.metrics.promptBytes-b.metrics.promptBytes:null,eligibleForFurtherReview:(!isIcm(t.mode)||t.personaOutcome==='PROJECTED_RESPONSE')&&qualityPreserved&&baselineAdequate&&candidateAdequate&&bt!==null&&ct!==null&&ct<bt});
  }
  return {schemaVersion:1,caseId:run.caseId,caseDigest:run.caseDigest,comparisons,disposition:'REVIEW_REQUIRED',note:'Paired case evidence only; not statistical equivalence, independent reviewer authentication or release approval.'};
 }

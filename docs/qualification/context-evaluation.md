@@ -40,3 +40,7 @@ Four additional exact fictional cases are available: `marcus-forecast-unknown`, 
 ### Bounded recovery revision (2026-12-18)
 
 The ICM candidate may return a structured `NEED_FULL_PERSONA` status instead of a draft. One full retry retains the source packet and prior evidence gaps. Both attempts count towards evaluation; the private trial records `personaOutcome` (PROJECTED_RESPONSE, FULL_RETRY, NOT_PROJECTED or FAILED). Comparisons report inclusive prompt-byte delta and do not mark a recovered full response eligible for projected efficiency review. No change to the frozen case corpus or baseline modes. Current scope and measurements: [bounded instruction recovery](persona-preservation.md#bounded-instruction-recovery). All live comparisons remain NOT_RUN.
+
+### Whole-skill comparator revision (2026-12-18)
+
+`npm run eval:context -- plan` lists three modes (full, icm, icm-task) for the five frozen Marcus cases; `run` includes the third candidate only after the existing explicit live opt-in and cost/model constraints. Programmatic callers can use `includeTaskCandidate: true`. The whole-skill partition is a separate hypothesis, not a new production route. Compare each mode independently with the full baseline; count full restoration attempts and retain the private delivery mode and loaded/deferred skill pins. Recovered full responses cannot qualify projected efficiency. See [whole-skill task-delivery comparator](persona-preservation.md#whole-skill-task-delivery-comparator). No live run performed.

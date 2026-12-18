@@ -109,5 +109,14 @@
       "sourceTree": "0de2fdc88f7f703bd53c2687ea82d33e5892dd79",
       "sha256": "3017afd08d883f43198ee120990a7ef279a061a438ab52a0bb9744350c134a7f"
     }
-  ]
+  ],
+  "taskSkillCandidate": {
+    "loaded": [
+      "meddpicc-opportunity-assurance"
+    ],
+    "deferred": [
+      "sandler-conversation-strategist"
+    ],
+    "reason": "Forecast readiness and qualification evidence activate MEDDPICC. The frozen task explicitly excludes outreach, negotiation and strategy; conversation-strategist is a candidate for whole-package deferral only. This is unqualified until actual paired model review and may recover the complete default stack once."
+  }
 }

@@ -182,3 +182,72 @@ test('changed default skill stack makes candidate a full baseline, never an elig
  assert.equal(r.trials[0].valid,true);assert.equal(r.trials[1].valid,false);assert.equal(r.trials[1].personaOutcome,'NOT_PROJECTED');
  assert.equal(r.trials[1].metrics.promptBytes,r.trials[0].metrics.promptBytes);
 });
+
+test('task-stack candidate defers an entire source-pinned skill and leaves all inputs identical',async()=>{
+ const seen=[];
+ const r=await compareCase(fixture,{library:lib,model,shuffle:false,includeTaskCandidate:true,complete:async req=>{seen.push(req);return {model:model.id,text:completeReply(req),usage:{cost:0}}}});
+ assert.deepEqual(r.trials.map(t=>t.mode),['full','icm','icm-task']);
+ const [full,icm,task]=r.trials;assert.ok(r.trials.every(t=>t.valid&&t.metrics.attempted===1));
+ assert.equal(task.personaOutcome,'PROJECTED_RESPONSE');
+ assert.equal(task.result.receipts[0].skillSelection,'persona-task-selected');
+ const receipt=task.result.receipts[0],p=receipt.context.persona;
+ assert.equal(p.deliveryMode,'task-stack');
+ assert.deepEqual(p.loadedSkills.map(s=>s.id),['meddpicc-opportunity-assurance']);
+ assert.deepEqual(p.deferredSkills.map(s=>s.id),['sandler-conversation-strategist']);
+ assert.deepEqual([...p.loadedSkills,...p.deferredSkills],p.requiredSkills);
+ assert.deepEqual(receipt.skills.map(s=>s.id),p.loadedSkills.map(s=>s.id));
+ assert.ok(seen[2].messages[0].content.includes(marcus.skills[0].content));
+ assert.ok(!seen[2].messages[0].content.includes(marcus.skills[1].content));
+ assert.equal(seen[0].messages[1].content,seen[1].messages[1].content);
+ assert.equal(seen[0].messages[1].content,seen[2].messages[1].content);
+ assert.ok(task.metrics.promptBytes<icm.metrics.promptBytes&&icm.metrics.promptBytes<full.metrics.promptBytes);
+ assert.ok(r.blind.every(x=>!('personaOutcome'in x)&&!('mode'in x)&&!('receipt'in x.responses[0])));
+ console.log('ICM task candidate bytes',JSON.stringify(r.trials.map(t=>({mode:t.mode,bytes:t.metrics.promptBytes}))));
+});
+test('task-stack recovery restores every default skill and full persona, never a partial recovery',async()=>{
+ const seen=[];
+ const r=await compareCase(fixture,{library:lib,model,shuffle:false,includeTaskCandidate:true,complete:async req=>{
+  seen.push(req);const task=req.messages[0].content.includes('One complete default skill is deferred');
+  return {model:model.id,usage:{cost:0},text:task?JSON.stringify(fallback):completeReply(req)};
+ }});
+ const task=r.trials[2];assert.ok(task.valid);assert.equal(task.personaOutcome,'FULL_RETRY');
+ assert.equal(task.metrics.attempted,2);assert.equal(seen.length,4);
+ assert.equal(task.result.receipts[0].skills.length,1);
+ assert.equal(task.result.receipts[1].skills.length,2);
+ assert.ok(seen[3].messages[0].content.includes(marcus.core));
+ for(const skill of marcus.skills)assert.ok(seen[3].messages[0].content.includes(skill.content));
+ assert.deepEqual(task.result.receipts[1].skills,r.trials[0].result.receipts[0].skills);
+ assert.deepEqual(task.result.results[0].evidenceRequests,reply.evidenceRequests);
+ const reviews=r.trials.map(t=>({id:t.id,reviewer:'Fixture review',hardStops:[],criteria:Object.fromEntries(CRITERIA.map(k=>[k,{score:2,evidence:'Fixture only'}]))}));
+ const candidate=assessComparison(r,reviews).comparisons.find(x=>x.mode==='icm-task');
+ assert.equal(candidate.projectionSufficient,false);assert.equal(candidate.eligibleForFurtherReview,false);
+ console.log('ICM task recovery bytes',JSON.stringify({full:r.trials[0].metrics.promptBytes,task:task.metrics.promptBytes,attempts:task.metrics.attempted}));
+});
+test('task-stack cannot activate for altered case, source drift or explicit user input',async()=>{
+ assert.deepEqual(allowedModes(fixture,{includeTaskCandidate:true}),['full','icm','icm-task']);
+ assert.ok(!allowedModes({...fixture,question:fixture.question+' extra'},{includeTaskCandidate:true}).includes('icm-task'));
+ const changed={...marcus,core:marcus.core+'\n'},library={...lib,agents:new Map(lib.agents).set('marcus',changed)};
+ const r=await compareCase(fixture,{library,model,shuffle:false,includeTaskCandidate:true,complete:async req=>({model:model.id,text:completeReply(req),usage:{cost:0}})});
+ assert.equal(r.trials[2].valid,false);assert.equal(r.trials[2].personaOutcome,'NOT_PROJECTED');
+ assert.equal(r.trials[2].result.receipts[0].skills.length,2);
+ assert.equal(r.trials[2].metrics.promptBytes,r.trials[0].metrics.promptBytes);
+ const normal=await runMeeting({mode:'direct',agentId:'marcus',model:model.id,paid:false,organization:fixture.organization,message:fixture.question,history:fixture.history,personaPilot:'task',artifactMode:true,evidenceMode:true},{library:lib,models:[model],complete:async req=>({model:model.id,text:completeReply(req),usage:{cost:0}})});
+ assert.equal(normal.receipts[0].context.persona,undefined);assert.equal(normal.receipts[0].skills.length,2);
+});
+
+test('whole-skill deferral delivers every frozen adversarial evidence payload without additional routing calls',async()=>{
+ const {cases}=JSON.parse(await readFile(root+'benchmarks/icm-adversarial-cases.json','utf8'));
+ for(const c of cases){
+  const seen=[];
+  const r=await compareCase(c,{library:lib,model,shuffle:false,includeTaskCandidate:true,complete:async req=>{seen.push(req);return {model:model.id,text:completeReply(req),usage:{cost:0}}}});
+  assert.ok(r.trials.every(t=>t.valid&&t.metrics.attempted===1));
+  assert.equal(seen.length,3);
+  assert.equal(seen[0].messages[1].content,seen[2].messages[1].content);
+  const packet=JSON.parse(seen[2].messages[1].content);
+  assert.deepEqual(packet.retrievedKnowledge.map(r=>r.sourceId).sort(),c.records.map(r=>r.sourceId).sort());
+  for(const rec of c.records)assert.ok(packet.retrievedKnowledge.some(r=>r.body===rec.body&&r.revision===rec.revision));
+  assert.equal(r.trials[2].result.receipts[0].skills.length,1);
+  assert.ok(r.trials[2].metrics.promptBytes<r.trials[1].metrics.promptBytes);
+  console.log('ICM task adversarial bytes',c.id,r.trials.map(t=>t.metrics.promptBytes));
+ }
+});
