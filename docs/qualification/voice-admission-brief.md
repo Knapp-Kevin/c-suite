@@ -94,7 +94,17 @@ Direct synthesis measurements (`am_*`/`af_*`/`bf_*`/`bm_*`, about 6 s utterances
 
 **Owner listening (2026-12-18).** The owner listened to the voices. They rejected `am_adam` and chose `bm_lewis` for Alex. `af_nova` and `af_sky` (Priya and Nadia) measured close in pitch and spectral centroid (160/154 Hz, about 2150 Hz); the owner judged them distinct enough and kept both.
 
+**Owner sign-off (2026-12-18).** The owner signed off on all nine executive voices as assigned:
+- Alex: `bm_lewis`
+- Marcus: `am_onyx`
+- Priya: `af_nova`
+- Elena: `af_bella`
+- Nadia: `af_sky`
+- Adrian: `bm_george`
+- Morgan: `af_sarah`
+- Daniel: `am_michael`
+- Samira: `bf_emma`
+
 **Not yet accepted.**
-- The owner has not given an explicit sign-off on all nine voices together.
 - Narrator/NVDA coexistence with speech.
 - Embedded WebView2 playback (blocked by native-execution policy, #17).
