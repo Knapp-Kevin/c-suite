@@ -103,7 +103,7 @@ def main(capture=False):
                                 if route.request.url.startswith(origin+'/'): route.continue_()
                                 else: external.append(route.request.url); route.abort()
                             page.route('**/*',route_request)
-                            try: page.goto(origin,wait_until='load')
+                            try: page.goto(origin,wait_until='load'); page.evaluate("document.querySelectorAll('details.optional-tools').forEach(d=>d.open=true)")
                             except Error as exc:
                                 if 'ERR_BLOCKED_BY_ADMINISTRATOR' in str(exc): print('BLOCKED: browser administrator policy prevents local navigation'); return 77
                                 raise
@@ -283,7 +283,7 @@ def main(capture=False):
                             page.locator('#nav-consult').focus()
                             page.keyboard.press('Enter')
                             expect(page.locator('#nav-consult')).to_be_focused()
-                            for view in ['consult','briefing','artifacts','knowledge','archive','organization','settings']:
+                            for view in ['consult','briefing','artifacts','knowledge','organization','settings']:
                                 page.locator('#nav-'+view).click(); expect(page.locator('#view-'+view)).to_be_visible(); expect(page.locator('#nav-'+view)).to_have_attribute('aria-pressed','true')
                                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2'),f'Horizontal overflow in {view} at {width}px'
                                 if evidence is not None:
@@ -332,7 +332,7 @@ def main(capture=False):
                             expect(decision.locator('ol li').filter(has_text='Principal approval · decision revision 3')).to_be_visible()
                             expect(decision.get_by_role('button', name='Approve decision')).to_have_count(0)
                             chart=page.locator('#artifactList > article').filter(has=page.get_by_role('heading',name='Fixture chart',exact=True)); expect(chart.get_by_role('table')).to_be_visible(); expect(chart.get_by_role('cell',name='0',exact=True)).to_be_visible(); expect(chart.get_by_role('cell',name='Missing',exact=True).last).to_be_visible()
-                            page.locator('#nav-archive').click(); page.locator('#listMeetings').click(); page.locator('#meetingArchive').select_option(a['meetingId']); page.locator('#openMeetingArchive').click(); expect(page.locator('#archiveView')).to_contain_text('A historical response')
+                            page.locator('#nav-artifacts').click(); page.locator('#listMeetings').click(); page.locator('#meetingArchive').select_option(a['meetingId']); page.locator('#openMeetingArchive').click(); expect(page.locator('#archiveView')).to_contain_text('A historical response')
                             page.locator('#nav-consult').click()
                             expect(page.locator('#consultFollow')).to_contain_text('Follow-ups · 0')
                             schedule_follow('#consultFollow','Verify outcome')

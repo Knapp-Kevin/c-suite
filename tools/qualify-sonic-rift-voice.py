@@ -135,6 +135,7 @@ def run_viewport(browser, origin, sr_url, mock: MockState, width: int, height: i
 
     try:
         page.goto(origin)
+        page.evaluate("document.querySelectorAll('details.optional-tools').forEach(d=>d.open=true)")
         q('#org').fill(f'Sonic Rift Org {width}')
         q('#context').fill('Voice qualification workspace')
         q('#createWorkspace').click()

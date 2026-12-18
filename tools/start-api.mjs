@@ -144,7 +144,7 @@ try{
   targetPort='0';
  }
 
- console.log(offline?'C-Suite | Offline workspace; no provider credentials loaded.':appMode?'C-Suite | Starting local executive workspace (configure providers in Runtime settings).':'C-Suite | Choose one provider or both. Press Enter to skip a key; skip both for offline use.');
+ console.log(offline?'C-Suite | Offline workspace; no provider credentials loaded.':appMode?'C-Suite | Starting local executive workspace (configure providers in Settings).':'C-Suite | Choose one provider or both. Press Enter to skip a key; skip both for offline use.');
  console.log('Keys are held in server memory only for this session. Close this window to stop the server.');
  console.log('Factory default: OpenRouter (openrouter/free), paid inference disabled.');
  console.log('Workspace database: '+profile.path);

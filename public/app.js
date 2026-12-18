@@ -192,7 +192,7 @@ $('recoverMeeting').onclick=()=>workspaceOperation(async()=>{
  else throw Error('Invalid recovery response');
  view.append(el('p',message));
 });
-const VIEWS=['consult','briefing','artifacts','knowledge','archive','organization','settings'];
+const VIEWS=['consult','briefing','artifacts','knowledge','organization','settings'];
 function focusViewHeading(view){
  const heading=$('view-'+view).querySelector?.('h1');
  if(heading){heading.tabIndex=-1;heading.focus()}
@@ -444,14 +444,14 @@ $('followForm').onsubmit=async event=>{
 function updateReadiness(){
  followSummary();
  const model=state.models.find(m=>m.id===$('model').value&&(m.free||(state.allowPaid&&$('paid').checked))),setup=$('consultSetup'),settings=$('consultSettings');
- const issues=[];if(!state.org)issues.push('Select or create an organization.');if(!routeReadiness())issues.push('Choose an eligible inference model or explicit officer assignments in Runtime settings.');if(needsConsent()&&!$('providerConsent').checked)issues.push('Confirm sharing consultation context with assigned providers.');if(state.persistenceFailed)issues.push('Saved continuation is unavailable. Check the meeting archive, export unsaved results and start a new meeting.');
+ const issues=[];if(!state.org)issues.push('Select or create an organization.');if(!routeReadiness())issues.push('Choose an eligible inference model or explicit officer assignments in Settings.');if(needsConsent()&&!$('providerConsent').checked)issues.push('Confirm sharing consultation context with assigned providers.');if(state.persistenceFailed)issues.push('Saved continuation is unavailable. Check the meeting archive, export unsaved results and start a new meeting.');
  if(state.org&&(state.org.name!==$('org').value.trim()||state.org.context!==$('context').value.trim()))issues.push('Apply or save edited organization context.');
  $('consultReadiness').textContent=issues.length?issues.join(' '):'Ready · '+(state.officerInference[state.selected]?state.officerInference[state.selected].provider+' / '+state.officerInference[state.selected].model:model?.id??'officer-specific routes')+(model?.free?' · free-only default':'')+' · '+(state.workspace?'saved meeting':'session only');
  setup.hidden=!!state.org&&!issues.includes('Apply or save edited organization context.');settings.hidden=routeReadiness();
  $('consultArchive').hidden=!state.persistenceFailed||!state.workspace;
- $('consultArtifacts').textContent='View artifacts ('+state.artifacts.length+')';
+ $('consultArtifacts').textContent='View records ('+state.artifacts.length+')';
 }
-$('consultSetup').onclick=()=>showView('organization');$('consultSettings').onclick=()=>showView('settings');$('consultArchive').onclick=()=>showView('archive');$('consultArtifacts').onclick=()=>showView('artifacts');
+$('consultSetup').onclick=()=>showView('organization');$('consultSettings').onclick=()=>showView('settings');$('consultArchive').onclick=()=>{showView('artifacts');$('archiveHeading').scrollIntoView?.({block:'start'})};$('consultArtifacts').onclick=()=>showView('artifacts');
 $('org').oninput=controls;$('context').oninput=controls;$('model').onchange=()=>{if($('model').value)state.globalModel=$('model').value;renderRouteAssignments();controls()};
 function readArtifactFilters(){state.artifactFilter={type:$('artifactType').value,status:$('artifactStatus').value,search:$('artifactSearch').value.trim().toLowerCase()};renderArtifacts()}
 function resetArtifactFilters(){state.artifactFilter={type:'',status:'',search:''};for(const id of ['artifactType','artifactStatus','artifactSearch'])$(id).value=''}

@@ -74,3 +74,6 @@ main.workspace-shell{display:grid;grid-template-columns:230px minmax(0,1fr);alig
 .briefing-report{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;align-items:start}
 .briefing-section h2{margin-top:0}
 .briefing-empty{opacity:.75}
+details.optional-tools{margin:16px 0;border:1px solid var(--line,#2a3446);border-radius:10px;padding:10px 14px}
+details.optional-tools>summary{cursor:pointer;font-weight:600}
+details.optional-tools[open]>summary{margin-bottom:10px}

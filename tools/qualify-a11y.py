@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parent.parent
 NODE = os.environ.get('C_SUITE_NODE', 'node')
-VIEWS = ['organization', 'consult', 'briefing', 'artifacts', 'knowledge', 'archive', 'settings']
+VIEWS = ['organization', 'consult', 'briefing', 'artifacts', 'knowledge', 'settings']
 
 SEED_JS = """import {WorkspaceStore} from './src/workspace-store.mjs';
 import {randomUUID} from 'node:crypto';
@@ -187,9 +187,11 @@ def main():
                             page.locator('#nav-' + view).click()
                             expect(page.locator('#view-' + view)).to_be_visible()
                             if view == 'organization':
+                                page.locator('#advancedWorksheets > summary').click()
                                 page.locator('summary', has_text='Voluntary capability').click()
                                 expect(page.locator('#talentParticipantLabel')).to_be_visible()
                             if view == 'artifacts':
+                                page.locator('#scenarioWorksheet > summary').click()
                                 page.locator('summary', has_text='Create a hypothetical scenario').click()
                                 expect(page.locator('#scenarioStart')).to_be_visible()
                             if view == 'consult':

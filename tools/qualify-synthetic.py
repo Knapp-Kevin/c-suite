@@ -27,6 +27,7 @@ def journey(browser, origin, log, width, height):
 
     page.route('**/*', local_only)
     page.goto(origin)
+    page.evaluate("document.querySelectorAll('details.optional-tools').forEach(d=>d.open=true)")
     q = page.locator
     captures = os.getenv('C_SUITE_SYNTHETIC_CAPTURE_DIR')
     def capture(name, target):
@@ -265,6 +266,7 @@ def voice_journey(browser, origin, log, width, height):
       window.fixtureSpeech=speech;
     """)
     page.goto(origin)
+    page.evaluate("document.querySelectorAll('details.optional-tools').forEach(d=>d.open=true)")
     q=page.locator
     q('#nav-settings').click()
     expect(q('#model')).to_have_value('')

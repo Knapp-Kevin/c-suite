@@ -172,6 +172,7 @@ def run_journey(browser, evidence_dir: Path, profile_dir: Path, mock: MockProvid
 
     try:
         page.goto(origin)
+        page.evaluate("document.querySelectorAll('details.optional-tools').forEach(d=>d.open=true)")
         # 1. Create fictional saved workspace
         q('#org').fill(f'Fictional First-Use {width}')
         q('#context').fill('Independent advisory test organization')
