@@ -68,6 +68,24 @@ def client_gone():
         return True
 
 
+def pid_alive(pid):
+    """True if a process with this id is running (Windows and POSIX)."""
+    if os.name == "nt":
+        import ctypes
+        handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+        ctypes.windll.kernel32.CloseHandle(handle)
+        return code.value == 259  # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
 def voice_label(voice):
     prefix, _, name = voice.partition("_")
     gender = {"f": "female", "m": "male"}.get(prefix[1:2], "")
@@ -100,7 +118,7 @@ class KokoroBackend:
                           for code in LANGUAGES}
         self.lock = threading.Lock()
         self.busy = False
-        self.tmpdir = tempfile.mkdtemp(prefix="sonic-rift-kokoro-")
+        self.tmpdir = tempfile.mkdtemp(prefix=f"sonic-rift-kokoro-{os.getpid()}-")
         self.stats = {"requests": 0, "completed": 0, "cancelled": 0}
 
     # --- LocalApiServer backend interface ---
@@ -179,6 +197,7 @@ class KokoroBackend:
             import numpy as np
             samples = np.concatenate(pcm)
             data = (np.clip(samples, -1.0, 1.0) * 32767).astype("<i2").tobytes()
+            os.makedirs(self.tmpdir, exist_ok=True)  # recreate if something outside removed it
             fd, path = tempfile.mkstemp(suffix=".wav", dir=self.tmpdir)
             with os.fdopen(fd, "wb") as raw, wave.open(raw, "wb") as out:
                 out.setnchannels(1)
@@ -256,7 +275,8 @@ def main():
     # Only one host can own the port, so earlier hosts' temporary folders (left behind when a
     # host was killed) are stale: remove any audio they still hold.
     for stale in glob.glob(os.path.join(tempfile.gettempdir(), "sonic-rift-kokoro-*")):
-        if os.path.samefile(stale, backend.tmpdir):
+        owner = os.path.basename(stale).split("-")[3]
+        if not owner.isdigit() or int(owner) == os.getpid() or pid_alive(int(owner)):
             continue
         for leftover in glob.glob(os.path.join(stale, "*.wav")):
             try:

@@ -62,7 +62,7 @@ Direct registry and toolchain inspection on the Windows 10 AMD64 host observed:
 - It binds to 127.0.0.1 only and refuses to start without a 32–128 character token.
 - It runs offline (`HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE`).
 - It runs one synthesis at a time and returns buffered WAV only.
-- It never logs text. Temporary WAVs are deleted after they are sent, and stale temporary folders are purged on start.
+- It never logs text. Temporary WAVs are deleted after they are sent, and on start it purges temporary folders left by hosts that are no longer running. Folders are named by process id; the active host recreates its folder if it is removed externally. That removal was observed once and caused a 500 before this guard.
 - It stops synthesis at the next Kokoro chunk when the client disconnects.
 - It lists all 28 English presets (`a*`/`b*`).
 
@@ -73,20 +73,20 @@ Direct registry and toolchain inspection on the Windows 10 AMD64 host observed:
 - rejects it at the speech proxy, in the adapter and in profile validation;
 - drops it from stored profiles on read.
 
-Alex therefore has no default. The owner chooses his voice from the remaining presets; candidate samples were rendered locally to `local/sonic-rift/alex-candidates/` (git-ignored). The live qualification assigns `am_fenrir` to Alex only as a test choice.
+The owner auditioned candidates rendered to `local/sonic-rift/alex-candidates/` (git-ignored) and chose **`bm_lewis`** for Alex. It is now his default, and the nine defaults are distinct. A saved profile that still names `am_adam` loses that entry on read, and Alex falls back to `bm_lewis` when voices are loaded.
 
 **Live qualification.** Command: `python -B tools/qualify-sonic-rift-live.py`, with the host running. Receipt: `evidence/sonic-rift-voice/live-receipt.json`. Status: PASS. Real Kokoro synthesis on the RTX 5070 Ti, played through standalone Microsoft Edge with audio output on; consultation text came from a loopback fixture provider.
-- **Previews:** all nine executives previewed with the configured voice. Time from click to playing audio was 0.20–0.28 s.
+- **Previews:** all nine executives, Alex on `bm_lewis`, previewed with the configured voice. Time from click to playing audio was 0.20–0.28 s.
 - **Direct consultation:** reached Alex's assigned voice with the active-speaker marker on Alex.
 - **Council (4 executives):**
   - Playback was sequential; at most one clip played at any moment.
   - Every clip's speaker marker matched its voice.
   - The 3D boardroom held 50.3 fps idle and 50.0 fps during synthesis and playback.
   - GPU total was 10.9 GB in use at 60% utilisation; the host itself had 0.56 GB allocated and 0.86 GB reserved.
-- **Stop:** pausing took 44 ms, and nothing played after Stop.
-- **Cancel during synthesis:** the slot was released in 0.44 s; the host recorded 1 cancelled and 0 completed.
+- **Stop:** pausing took 55 ms, and nothing played after Stop.
+- **Cancel during synthesis:** the slot was released in 0.28 s; the host recorded 1 cancelled and 0 completed.
 - **Mute and Disable:** no synthesis requests were sent while muted or disabled.
-- **Service failure:** with the host process killed, the reply text still arrived and voice failed closed. The host restarted in 9.5 s, and playback recovered after reloading voices.
+- **Service failure:** with the host process killed, the reply text still arrived and voice failed closed. The host restarted in 11.1 s, and playback recovered after reloading voices.
 - **Isolation:** no page requests left the C-Suite origin, and the host held 0 non-loopback connections.
 - **Credentials:** the token is entered once and cleared from the field. Saving it as an organization setting is refused, and it is never echoed.
 

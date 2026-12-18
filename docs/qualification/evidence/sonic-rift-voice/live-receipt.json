@@ -9,7 +9,7 @@
     "refusedWithoutToken": true,
     "blockedVoiceOffered": false,
     "assignments": {
-      "alex": "am_fenrir",
+      "alex": "bm_lewis",
       "marcus": "am_onyx",
       "priya": "af_nova",
       "elena": "af_bella",
@@ -22,50 +22,50 @@
     "previews": [
       {
         "officer": "alex",
-        "voice": "am_fenrir",
-        "timeToPlayingSec": 0.281,
-        "audioSec": 4.08
+        "voice": "bm_lewis",
+        "timeToPlayingSec": 0.219,
+        "audioSec": 4.67
       },
       {
         "officer": "marcus",
         "voice": "am_onyx",
-        "timeToPlayingSec": 0.234,
+        "timeToPlayingSec": 0.219,
         "audioSec": 4
       },
       {
         "officer": "priya",
         "voice": "af_nova",
-        "timeToPlayingSec": 0.219,
+        "timeToPlayingSec": 0.281,
         "audioSec": 3.7
       },
       {
         "officer": "elena",
         "voice": "af_bella",
-        "timeToPlayingSec": 0.234,
+        "timeToPlayingSec": 0.203,
         "audioSec": 4.22
       },
       {
         "officer": "nadia",
         "voice": "af_sky",
-        "timeToPlayingSec": 0.219,
+        "timeToPlayingSec": 0.265,
         "audioSec": 3.88
       },
       {
         "officer": "adrian",
         "voice": "bm_george",
-        "timeToPlayingSec": 0.204,
+        "timeToPlayingSec": 0.235,
         "audioSec": 4.45
       },
       {
         "officer": "morgan",
         "voice": "af_sarah",
-        "timeToPlayingSec": 0.219,
+        "timeToPlayingSec": 0.344,
         "audioSec": 4.5
       },
       {
         "officer": "daniel",
         "voice": "am_michael",
-        "timeToPlayingSec": 0.203,
+        "timeToPlayingSec": 0.219,
         "audioSec": 4.35
       },
       {
@@ -77,7 +77,7 @@
     ],
     "direct": {
       "speaker": "alex",
-      "voice": "am_fenrir"
+      "voice": "bm_lewis"
     },
     "council": {
       "order": [
@@ -90,10 +90,10 @@
         "af_nova",
         "bm_george",
         "am_michael",
-        "am_fenrir"
+        "bm_lewis"
       ],
       "maxConcurrent": 1,
-      "fpsIdle3d": 50.3,
+      "fpsIdle3d": 50.0,
       "fps3dDuringSynthesisAndPlayback": 50.0,
       "gpuDuringPlayback": {
         "apps": [
@@ -127,31 +127,28 @@
           "50776, [N/A]",
           "2640, [N/A]",
           "21648, [N/A]",
-          "32984, [N/A]",
-          "60592, [N/A]",
-          "10140, [N/A]",
-          "1212, [N/A]",
-          "22016, [N/A]"
+          "39720, [N/A]",
+          "51836, [N/A]"
         ],
-        "usedMiBAndUtil": "10863, 60"
+        "usedMiBAndUtil": "3199, 100"
       },
       "hostGpu": {
-        "allocatedMiB": 563,
-        "reservedMiB": 864,
+        "allocatedMiB": 565,
+        "reservedMiB": 824,
         "peakAllocatedMiB": 704
       }
     },
     "stopDuringPlayback": {
-      "pauseLatencyMs": 43.6,
+      "pauseLatencyMs": 54.6,
       "playsAfterStop": 0
     },
     "cancelDuringSynthesis": {
-      "slotReleasedSec": 0.438,
+      "slotReleasedSec": 0.282,
       "hostCancelledDelta": 1,
       "hostCompletedDelta": 0
     },
     "muteSuppressesSynthesis": true,
-    "hostRestartSec": 9.5,
+    "hostRestartSec": 11.1,
     "recoveredPlayback": true,
     "disableSuppressesSynthesis": true,
     "maxConcurrentOverall": 1

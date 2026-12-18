@@ -7,8 +7,9 @@ export const VOICE_PROVIDERS=['none','sonic-rift-local','browser-local-speech'];
 // Owner policy: voices too widely used elsewhere to identify an executive are never offered or synthesized.
 export const BLOCKED_VOICES=Object.freeze(['am_adam']);
 export const isBlockedVoice=id=>BLOCKED_VOICES.includes(String(id??'').trim().toLowerCase());
-// Alex has no default: the owner chooses his voice.
+// Alex: bm_lewis, chosen by the owner (2026-12-18).
 export const DEFAULT_KOKORO_VOICES=Object.freeze({
+ alex:'bm_lewis',
  marcus:'am_onyx',
  priya:'af_nova',
  elena:'af_bella',

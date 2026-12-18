@@ -69,7 +69,7 @@ $('voiceLoad').onclick=async()=>{
    if(!rawVoices.length)throw Error('Sonic Rift returned no voices. Text remains available.');
    sonicRiftCatalog=rawVoices.map(x=>({id:x.id??x.name,label:(x.name??x.id)+(x.language?' ('+x.language+')':'')}));
    sonicRiftLoaded=true;
-   const preferred=Object.keys(sonicRiftSavedVoices).length?sonicRiftSavedVoices:sr.DEFAULT_KOKORO_VOICES;
+   const preferred={...sr.DEFAULT_KOKORO_VOICES,...Object.fromEntries(Object.entries(sonicRiftSavedVoices).filter(([,v])=>v))};
    populatePanelVoiceProfiles(sonicRiftCatalog,preferred);
    renderSonicRiftOfficerVoices();
    voiceNotice=sonicRiftCatalog.length<9?'Sonic Rift loaded fewer than nine voices; review assignments before consenting.':'Sonic Rift voices loaded. Review the nine voice assignments, then consent.';
@@ -1204,9 +1204,8 @@ $('loadSonicRift').onclick=()=>workspaceOperation(async()=>{
  else if(models.some(x=>x.id==='hexgrad/Kokoro-82M'))sel.value='hexgrad/Kokoro-82M';
  sonicRiftCatalog=voices.map(x=>({id:x.id??x.name,label:(x.name??x.id)+(x.language?' ('+x.language+')':'')}));
  sonicRiftLoaded=true;
- if(!Object.keys(sonicRiftSavedVoices).length){
-  for(const a of state.agents)sonicRiftSavedVoices[a.id]=sr.DEFAULT_KOKORO_VOICES[a.id]??'';
- }
+ // Officers without a saved voice (including one dropped by policy) take the current default.
+ for(const a of state.agents)if(!sonicRiftSavedVoices[a.id])sonicRiftSavedVoices[a.id]=sr.DEFAULT_KOKORO_VOICES[a.id]??'';
  renderSonicRiftOfficerVoices();
  $('sonicRiftStatus').textContent='Connected · '+models.length+' model(s), '+voices.length+' voice(s) on '+h.endpoint;
 });

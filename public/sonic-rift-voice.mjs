@@ -3,8 +3,9 @@
 // Never sends credentials or organization context; never falls back to remote speech.
 
 export const BLOCKED_VOICES=Object.freeze(['am_adam']);
-// Alex has no default: the owner chooses his voice.
+// Alex: bm_lewis, chosen by the owner (2026-12-18).
 export const DEFAULT_KOKORO_VOICES=Object.freeze({
+ alex:'bm_lewis',
  marcus:'am_onyx',
  priya:'af_nova',
  elena:'af_bella',

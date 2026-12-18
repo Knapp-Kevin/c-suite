@@ -25,8 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HOST = 'http://127.0.0.1:8765'
 TOKEN_FILE = ROOT / 'local' / 'sonic-rift' / 'api-token'
 EVIDENCE = ROOT / 'docs' / 'qualification' / 'evidence' / 'sonic-rift-voice' / 'live-receipt.json'
-# Alex has no product default (am_adam is not permitted); the qualification assigns am_fenrir explicitly.
-NINE = {'alex': 'am_fenrir', 'marcus': 'am_onyx', 'priya': 'af_nova', 'elena': 'af_bella', 'nadia': 'af_sky',
+NINE = {'alex': 'bm_lewis', 'marcus': 'am_onyx', 'priya': 'af_nova', 'elena': 'af_bella', 'nadia': 'af_sky',
         'adrian': 'bm_george', 'morgan': 'af_sarah', 'daniel': 'am_michael', 'samira': 'bf_emma'}
 SHORT = 'Fictional advisory: pilot the harbor ferry route for one quarter, then review the results.'
 LONG = ' '.join(['Fictional advisory paragraph about the harbor ferry pilot, its staffing, its budget and its risks.'] * 30)
@@ -202,8 +201,6 @@ def main():
                 assert q('#sr-voice-alex option[value="am_adam"]').count() == 0
                 checks['blockedVoiceOffered'] = False
                 q('#applyKokoroDefaults').click()
-                expect(q('#sr-voice-alex')).to_have_value('')
-                q('#sr-voice-alex').select_option(NINE['alex'])
                 q('#saveVoiceProfile').click()
                 expect(q('#voiceProfileStatus')).to_contain_text('Voice profile saved')
                 assigned = {a: q('#sr-voice-' + a).input_value() for a in NINE}
@@ -219,7 +216,7 @@ def main():
                     played = wait(lambda: [e for e in log()[start_index:] if e['e'] == 'playing'], 15, page)
                     ttfa = time.monotonic() - t0
                     ended = wait(lambda: [e for e in log()[start_index:] if e['e'] in ('ended', 'paused')], 20, page)
-                    assert played and ended, f'preview {officer} did not play'
+                    assert played and ended, f'preview {officer} did not play: {q("#error").inner_text()!r} value={q("#sr-voice-" + officer).input_value()!r} requests={speech_requests[-2:]}'
                     previews.append({'officer': officer, 'voice': speech_requests[-1]['voice'], 'timeToPlayingSec': round(ttfa, 3), 'audioSec': round(played[0]['duration'], 2)})
                     assert speech_requests[-1]['voice'] == voice
                 checks['previews'] = previews

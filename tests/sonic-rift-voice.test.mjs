@@ -12,8 +12,7 @@ import {createSonicRiftVoiceAdapter} from '../public/sonic-rift-voice.mjs';
 import {createVoiceQueue} from '../public/voice-queue.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-// Alex has no product default; tests assign a non-default voice explicitly.
-const TEST_VOICES=Object.freeze({...DEFAULT_KOKORO_VOICES,alex:'am_fenrir'});
+const TEST_VOICES=DEFAULT_KOKORO_VOICES;
 const AGENTS=new Set(['alex','marcus','priya','elena','nadia','adrian','morgan','daniel','samira']);
 
 test('validateSonicRiftUrl enforces 127.0.0.1 HTTP loopback without credentials, queries, or path traversal',()=>{
@@ -26,7 +25,7 @@ test('validateSonicRiftUrl enforces 127.0.0.1 HTTP loopback without credentials,
 
 test('validateVoiceProfileJson accepts 9 distinct Kokoro voices and rejects tokens or consent fields',()=>{
  const valid=JSON.stringify({schemaVersion:1,provider:'sonic-rift-local',endpoint:'http://127.0.0.1:8765',model:'hexgrad/Kokoro-82M',rate:1,voices:TEST_VOICES});
- assert.equal(DEFAULT_KOKORO_VOICES.alex,undefined);
+ assert.equal(DEFAULT_KOKORO_VOICES.alex,'bm_lewis');assert.equal(Object.keys(DEFAULT_KOKORO_VOICES).length,9);assert.equal(new Set(Object.values(DEFAULT_KOKORO_VOICES)).size,9);
  assert.throws(()=>validateVoiceProfileJson(JSON.stringify({...JSON.parse(JSON.stringify({schemaVersion:1,provider:'sonic-rift-local',endpoint:'http://127.0.0.1:8765',model:'hexgrad/Kokoro-82M',rate:1})),voices:{...TEST_VOICES,alex:'am_adam'}}),AGENTS),/not permitted/);
  assert.equal(JSON.parse(validateVoiceProfileJson(JSON.stringify({schemaVersion:1,provider:'sonic-rift-local',endpoint:'http://127.0.0.1:8765',model:'hexgrad/Kokoro-82M',rate:1,voices:{...TEST_VOICES,alex:'am_adam'}}),AGENTS,{dropBlocked:true})).voices.alex,undefined);
  const normalized=validateVoiceProfileJson(valid,AGENTS);
@@ -111,7 +110,7 @@ test('Sonic Rift HTTP proxy, Bearer auth redaction, non-saving buffered WAV, Sto
   assert.equal(queue.enqueue({officerId:'daniel',text:'Daniel speaks second.'}),true);
   await new Promise(r=>setTimeout(r,200));
   assert.equal(calls.length,2);
-  assert.equal(calls[0].voice,'am_fenrir');
+  assert.equal(calls[0].voice,'bm_lewis');
   assert.equal(calls[1].voice,'am_michael');
   assert.equal(calls[0].stream,false);
   assert.equal(played.length,2);
