@@ -1,0 +1,83 @@
+{
+  "status": "PASS",
+  "engine": "Microsoft Edge (WebView2 Blink/V8/WebGL2/UIA)",
+  "browserVersion": "159.0.4402.70",
+  "diagnostics": {
+    "backend": "browser-native-webgl2-gltf",
+    "renderer": "WebKit WebGL",
+    "loadedAssets": 10,
+    "drawCount": 2,
+    "startMs": 157,
+    "lastFrameMs": 0.20000001788139343,
+    "lost": false,
+    "reducedMotion": false,
+    "glError": 0
+  },
+  "idle": {
+    "before": 12,
+    "after": 12
+  },
+  "metrics": {
+    "frameIntervalMs": {
+      "n": 29,
+      "p50": 20,
+      "p95": 20.09999999999991
+    },
+    "drawMs": {
+      "n": 30,
+      "p50": 0.19999998807907104,
+      "p95": 0.3999999761581421
+    }
+  },
+  "contextLossFallback": true,
+  "windowsUia": {
+    "buttonCount": 40,
+    "found": true,
+    "windowName": "C-Suite | Executive Boardroom - Profile 1 - Microsoft\u200b Edge",
+    "documentCount": 1,
+    "sampleButtons": [
+      "Minimize",
+      "Maximize",
+      "Close",
+      "Back",
+      "Refresh",
+      "View site information",
+      "Enter Reading mode (F9)",
+      "Add this page to favorites (Ctrl+D)",
+      "Favorites",
+      "Settings and more (Alt+F)",
+      "Consult",
+      "Artifacts",
+      "Knowledge",
+      "Meeting archive",
+      "Organization",
+      "Runtime settings",
+      "Workspace view",
+      "Conference view",
+      "3D Boardroom",
+      "Overview",
+      "Focus executive",
+      "Head of table",
+      "New meeting",
+      "AM Alex Mercer CEO Strategy Advisor",
+      "MV Marcus Vale Chief Revenue Officer",
+      "PS Priya Shah Chief Growth Officer",
+      "EB Elena Brooks Chief Marketing Officer",
+      "NC Nadia Chen Chief Product Officer",
+      "AC Adrian Cross Chief Technology Officer",
+      "ME Morgan Ellis Chief Operations Officer",
+      "DR Daniel Reed Chief Financial Officer",
+      "SH Samira Holt Chief Risk & Assurance Advisor",
+      "Export transcript",
+      "View artifacts (0)",
+      "Optional local voice",
+      "Stop consultation",
+      "Send",
+      "Search tabs",
+      "Close tab",
+      "New Tab"
+    ]
+  },
+  "externalRequests": 0,
+  "meetingCalls": 0
+}

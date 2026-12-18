@@ -4,8 +4,9 @@ import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const idx=process.argv.indexOf('--out');
-const outDir=resolve(root,idx>=0&&process.argv[idx+1]?process.argv[idx+1]:'local/tauri-stage');
+const argVal=flag=>{const i=process.argv.indexOf(flag);return i>=0&&process.argv[i+1]?process.argv[i+1]:null};
+const outDir=resolve(root,argVal('--out')??'local/tauri-stage');
+const exeArg=argVal('--exe');
 
 const conf=JSON.parse(readFileSync(join(root,'src-tauri/tauri.conf.json'),'utf8'));
 const resources=conf.bundle?.resources??[];
@@ -33,12 +34,22 @@ cpSync(process.execPath,sidecarDst);
 const sidecarBytes=readFileSync(sidecarDst);
 const serverBytes=readFileSync(join(outDir,'src/server.mjs'));
 const modelsBytes=readFileSync(join(outDir,'src/anthropic-models.json'));
+let executable=null;
+const exeSrc=exeArg?resolve(root,exeArg):null;
+if(exeSrc&&existsSync(exeSrc)){
+ const exeName=process.platform==='win32'?'c-suite.exe':'c-suite';
+ const exeDst=join(outDir,exeName);
+ cpSync(exeSrc,exeDst);
+ const exeBytes=readFileSync(exeDst);
+ executable={path:exeName,bytes:exeBytes.length,sha256:sha256(exeBytes)};
+}
 
 const manifest={
  schemaVersion:1,
  nodeVersion:process.version,
  platform:process.platform,
  arch:process.arch,
+ executable,
  sidecar:{
   path:'runtime/'+sidecarName,
   bytes:sidecarBytes.length,

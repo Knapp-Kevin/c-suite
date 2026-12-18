@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync,spawn} from 'node:child_process';
-import {mkdirSync,mkdtempSync,rmSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -190,6 +190,19 @@ test('Stage 1 staged bundle lifecycle: authenticated readiness, paid-policy sepa
    assert.equal(restored.knowledge[0].title,'Q4 Balance');
   }finally{
    await stopChild(run3.child);
+  }
+
+  // Windows install -> upgrade -> uninstall lifecycle preserving external user SQLite data
+  if(process.platform==='win32'){
+   const installDir=join(tmpRoot,'installed');
+   const psArgs=['-NoProfile','-ExecutionPolicy','Bypass','-File',join(root,'tools/install-desktop-win.ps1')];
+   execFileSync('powershell',[...psArgs,'-Action','install','-SourceDir',stageDir,'-InstallDir',installDir],{cwd:root,encoding:'utf8'});
+   assert.ok(existsSync(join(installDir,'runtime/node.exe')));
+   execFileSync('powershell',[...psArgs,'-Action','upgrade','-SourceDir',stageDir,'-InstallDir',installDir],{cwd:root,encoding:'utf8'});
+   assert.ok(existsSync(join(installDir,'runtime-manifest.json')));
+   execFileSync('powershell',[...psArgs,'-Action','uninstall','-InstallDir',installDir],{cwd:root,encoding:'utf8'});
+   assert.ok(!existsSync(installDir),'Uninstall must remove installed directory');
+   assert.ok(existsSync(dbPath),'Uninstall without -PurgeData must preserve user SQLite profile');
   }
  }finally{
   rmSync(tmpRoot,{recursive:true,force:true});

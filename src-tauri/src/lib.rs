@@ -695,10 +695,13 @@ pub fn run() {
             let resource_dir = app.path().resource_dir().ok();
             let runtime = resolve_backend_runtime(resource_dir.as_deref())
                 .map_err(std::io::Error::other)?;
-            let app_data_dir = app
-                .path()
-                .app_local_data_dir()
-                .map_err(|e| std::io::Error::other(e.to_string()))?;
+            let app_data_dir = match std::env::var("C_SUITE_APP_DATA_DIR") {
+                Ok(raw) if !raw.trim().is_empty() => PathBuf::from(raw.trim()),
+                _ => app
+                    .path()
+                    .app_local_data_dir()
+                    .map_err(|e| std::io::Error::other(e.to_string()))?,
+            };
             std::fs::create_dir_all(&app_data_dir)?;
 
             let db_path = resolve_db_path(std::env::var("C_SUITE_DB_PATH").ok(), app_data_dir.clone());

@@ -53,3 +53,8 @@ Retrieved the exact pinned Verdant Engine standalone blob `869440d39f5f98f00f35d
 
 The lazy-loaded browser-native WebGL2 glTF 2.0 renderer (`public/boardroom-3d.mjs`) loads all 10 portable GLB assets and 9 canonical portrait textures in ~160 ms, holds `p95 = 16.7–16.8 ms` (`drawMs p95 = 0.2–0.3 ms`) well within the proposed `33.3 ms` frame budget at both viewports, emits 0 idle draws, adds 0 external dependencies, and falls back cleanly to still-portrait Conference Mode on `WEBGL_lose_context`. `#14` remains **OPEN** pending owner renderer-admission disposition and native Tauri WebView2 verification.
 
+## Microsoft Edge `159.0.4402.70` (WebView2 engine) verification (2026-12-18)
+
+Executed [tools/qualify-edge-uia.py](../../tools/qualify-edge-uia.py) against live signed Microsoft Edge `159.0.4402.70` (`1280×900`): `loadedAssets: 10`, `startMs: 157 ms`, `p50: 20.0 ms`, `p95: 20.1 ms` (within `33.3 ms` budget), `drawMs p95: 0.40 ms`, `0` idle draws (`12→12`), `glError: 0`, `contextLossFallback: true`, `0` external requests, `0` `/api/meeting` calls. See [edge-uia-receipt.json](evidence/edge-webview2/edge-uia-receipt.json) and [edge-3d-boardroom.png](evidence/edge-webview2/edge-3d-boardroom.png).
+
+
