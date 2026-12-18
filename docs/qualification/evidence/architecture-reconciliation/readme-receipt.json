@@ -1,0 +1,584 @@
+{
+  "source_commit": "af837f1b21308ee69f2a5a30ebf816739ee60d14",
+  "baseline_sha256": "4affc0a3972730d42c6c625da345a7d13f0b18303df7540cd1e1232ce0e4f1a3",
+  "candidate_sha256": "3a1c60c5e7fb00e64197b01366e251dd12c7bbb6eff871c226ce8513395429a4",
+  "section_dispositions": [
+    {
+      "heading": "# C-Suite",
+      "baseline_sha256": "0f5aa335040bceca1609b2bcbcbb00ddf5dfeed9c8e2e16acf13f95fe37401db",
+      "candidate_sha256": "b188e06ee37b526ec6774d754fc39e26cca109ad10832dd3f800f9b3130b602d",
+      "disposition": "SUPERSEDED",
+      "reason": "current architecture/qualification status reconciled against ADR-016, delivery ledger and retained gates; old milestone evidence preserved"
+    },
+    {
+      "heading": "## Contents",
+      "baseline_sha256": "054b53335e3386cfaabb68e1cdb6b2c67ee3f71436f228eae88ee8650a2bcb46",
+      "candidate_sha256": "054b53335e3386cfaabb68e1cdb6b2c67ee3f71436f228eae88ee8650a2bcb46",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "## Quick start",
+      "baseline_sha256": "0f7c51a7630b9c37fdd6a3154b99e4faaf8fc2772cfd3b7e53115f02906babdf",
+      "candidate_sha256": "0f7c51a7630b9c37fdd6a3154b99e4faaf8fc2772cfd3b7e53115f02906babdf",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "### Prerequisites",
+      "baseline_sha256": "7fdf8f48f7163556db5c09fbaeac38d1c5e4a44ab966c42137e27c9ceb38329c",
+      "candidate_sha256": "7fdf8f48f7163556db5c09fbaeac38d1c5e4a44ab966c42137e27c9ceb38329c",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "### Windows quick start with API keys",
+      "baseline_sha256": "75472018ee58d54049dcf04d693080caab63c3d2f621c7e01ce56fd6c641b9cf",
+      "candidate_sha256": "75472018ee58d54049dcf04d693080caab63c3d2f621c7e01ce56fd6c641b9cf",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "### Run the source checkout",
+      "baseline_sha256": "bd2ee930f8412a28ac946c729838e579b34be28e498fd61ccbfec9267878863f",
+      "candidate_sha256": "bd2ee930f8412a28ac946c729838e579b34be28e498fd61ccbfec9267878863f",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "### Try the workspace without inference",
+      "baseline_sha256": "56d6fc4c33edd780e134492a16448901f8a87b49578ca12acc0d934067d8504c",
+      "candidate_sha256": "56d6fc4c33edd780e134492a16448901f8a87b49578ca12acc0d934067d8504c",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "### Consult your first executive",
+      "baseline_sha256": "0e1ce498b96aa6ffa8302200b32921fd5bb479c1d4a268ac075ca407ea2cb636",
+      "candidate_sha256": "0e1ce498b96aa6ffa8302200b32921fd5bb479c1d4a268ac075ca407ea2cb636",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "## Meet the board",
+      "baseline_sha256": "3f5e4b9bfd228b73f1fc57f01bfc508d71dccf77a6e78fe029e48e33dfacfd4a",
+      "candidate_sha256": "3f5e4b9bfd228b73f1fc57f01bfc508d71dccf77a6e78fe029e48e33dfacfd4a",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "## Executive workspace",
+      "baseline_sha256": "1d61d99a0f36e9e177efc72698c10b3c2a5be60aae453143ebb17bab9a53fe7c",
+      "candidate_sha256": "1d61d99a0f36e9e177efc72698c10b3c2a5be60aae453143ebb17bab9a53fe7c",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "## Inference connections",
+      "baseline_sha256": "a334968899cdea8ad0bf5c726f9b99f12592be68bbd0bc6dbe615c5c1e6b557d",
+      "candidate_sha256": "a334968899cdea8ad0bf5c726f9b99f12592be68bbd0bc6dbe615c5c1e6b557d",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "## Context and evidence",
+      "baseline_sha256": "590eb93b6d62293640981339cbde5c6f34e54f32dd659680b3586f86d817dfe8",
+      "candidate_sha256": "590eb93b6d62293640981339cbde5c6f34e54f32dd659680b3586f86d817dfe8",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "## Skills and continuous improvement",
+      "baseline_sha256": "0242a7c6769a61c13594cb1a68cc03beceea06d6d32c5004baa09996b896fc81",
+      "candidate_sha256": "0242a7c6769a61c13594cb1a68cc03beceea06d6d32c5004baa09996b896fc81",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "## Architecture and development",
+      "baseline_sha256": "6abc36df345a79f9d6737742d7ba7ba39be23efef797c468fbf8f733468074c9",
+      "candidate_sha256": "e637d454eab65dd24cbe70e22e39f4f8e5539e8d3b61822267feba47d8cfade8",
+      "disposition": "SUPERSEDED",
+      "reason": "current architecture/qualification status reconciled against ADR-016, delivery ledger and retained gates; old milestone evidence preserved"
+    },
+    {
+      "heading": "## Verification and limitations",
+      "baseline_sha256": "9b735f88078ed8c536aafc512b172b76e7ba67482c1f2428ddae1d912fc2f485",
+      "candidate_sha256": "ec7d4d37818998b551cc8e755d19acff620bdd046139aa5027fc516194a18ebd",
+      "disposition": "SUPERSEDED",
+      "reason": "current architecture/qualification status reconciled against ADR-016, delivery ledger and retained gates; old milestone evidence preserved"
+    },
+    {
+      "heading": "## Contributing",
+      "baseline_sha256": "3a3813bd1a5a11c80bc0f1c94a6bdbf9d4e96424cb47658faee5abbe5480d2b5",
+      "candidate_sha256": "3a3813bd1a5a11c80bc0f1c94a6bdbf9d4e96424cb47658faee5abbe5480d2b5",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "### Developer type checks",
+      "baseline_sha256": "de50bf2691eb384513831c951c4ce13fedbd9decb65451eeebe0e8dbd641bbb3",
+      "candidate_sha256": "de50bf2691eb384513831c951c4ce13fedbd9decb65451eeebe0e8dbd641bbb3",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    },
+    {
+      "heading": "### Consolidated offline qualification",
+      "baseline_sha256": "0928f4994f4d8cb1b71774ee4822cbb403c08bd660a7ec6347e57e37bc9dc8dc",
+      "candidate_sha256": "0928f4994f4d8cb1b71774ee4822cbb403c08bd660a7ec6347e57e37bc9dc8dc",
+      "disposition": "RETAINED",
+      "reason": "unchanged exact section bytes"
+    }
+  ],
+  "local_navigation": {
+    "exit": 0,
+    "report": {
+      "commands_executed": false,
+      "counts": {
+        "EXTERNAL_NOT_CHECKED": 7,
+        "GENERATED_REGIONS_UNCHANGED": 1,
+        "LOCAL_ANCHOR_FOUND": 20,
+        "LOCAL_FILE_EXISTS": 39
+      },
+      "editorial_advisories_are_blockers": false,
+      "external_links_tested": false,
+      "findings": [
+        {
+          "kind": "inline",
+          "line": 3,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 5,
+          "status": "EXTERNAL_NOT_CHECKED"
+        },
+        {
+          "kind": "inline",
+          "line": 5,
+          "status": "EXTERNAL_NOT_CHECKED"
+        },
+        {
+          "kind": "inline",
+          "line": 5,
+          "status": "EXTERNAL_NOT_CHECKED"
+        },
+        {
+          "kind": "inline",
+          "line": 13,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 13,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 15,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 19,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 20,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 21,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 22,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 23,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 24,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 25,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 26,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 27,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 39,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 39,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 41,
+          "status": "EXTERNAL_NOT_CHECKED"
+        },
+        {
+          "kind": "inline",
+          "line": 61,
+          "status": "EXTERNAL_NOT_CHECKED"
+        },
+        {
+          "kind": "inline",
+          "line": 71,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 82,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 90,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 91,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 92,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 93,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 94,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 95,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 96,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 97,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 98,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 113,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 113,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 113,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 113,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 115,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 123,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 133,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 137,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 137,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 137,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 141,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 141,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 159,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 159,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 159,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 163,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 164,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 165,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 166,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 167,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 168,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 179,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 179,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 179,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 179,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 179,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 179,
+          "status": "LOCAL_ANCHOR_FOUND"
+        },
+        {
+          "kind": "inline",
+          "line": 187,
+          "status": "EXTERNAL_NOT_CHECKED"
+        },
+        {
+          "kind": "inline",
+          "line": 187,
+          "status": "EXTERNAL_NOT_CHECKED"
+        },
+        {
+          "kind": "inline",
+          "line": 187,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 189,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 191,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 191,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 195,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "inline",
+          "line": 199,
+          "status": "LOCAL_FILE_EXISTS"
+        },
+        {
+          "kind": "generated",
+          "line": 0,
+          "status": "GENERATED_REGIONS_UNCHANGED"
+        }
+      ],
+      "local_blockers": 0,
+      "markdown_coverage_complete": false,
+      "reader_success_verified": false,
+      "readme_claims_verified": false,
+      "scope": "LOCAL_MARKDOWN_LINKS_AND_MARKED_GENERATED_REGIONS_ONLY",
+      "source_authenticity_verified": false
+    }
+  },
+  "gold_profile": {
+    "exit": 1,
+    "report": {
+      "assets_approved": false,
+      "checks": [
+        {
+          "key": "identity",
+          "note": "H1 must identify the verified target product, not another repository",
+          "status": "PASS"
+        },
+        {
+          "key": "banner",
+          "note": "plausible local asset; brand rights, actual rendering and responsive quality unverified",
+          "status": "HOLD"
+        },
+        {
+          "key": "badge:Node.js",
+          "note": "badge source/target declared; remote service, meaning and status not authenticated",
+          "status": "HOLD"
+        },
+        {
+          "key": "badge:Status",
+          "note": "badge source/target declared; remote service, meaning and status not authenticated",
+          "status": "HOLD"
+        },
+        {
+          "key": "badge:Mode",
+          "note": "badge source/target declared; remote service, meaning and status not authenticated",
+          "status": "HOLD"
+        },
+        {
+          "key": "toc",
+          "note": "common local heading links and labels match",
+          "status": "PASS"
+        },
+        {
+          "key": "first-success",
+          "note": "input syntax candidate and expected result present; source, execution and reader outcome unverified",
+          "status": "HOLD"
+        },
+        {
+          "key": "technical-navigation",
+          "note": "technical references require source-bound verification, not just headings",
+          "status": "HOLD"
+        },
+        {
+          "key": "opening-meaning",
+          "note": "independently verify Why\u2192What\u2192How, 30-second purpose and Grade-10 comprehension",
+          "status": "HOLD"
+        },
+        {
+          "key": "local-links",
+          "note": "supported local links checked; remote and complex links remain unverified",
+          "status": "HOLD"
+        },
+        {
+          "key": "generated-owner",
+          "note": "possible generator ownership; audit source/templates and exact regeneration parity: .github/workflows/qualification.yml",
+          "status": "HOLD"
+        },
+        {
+          "key": "visual",
+          "note": "final committed README rendering, responsive layout and branded asset must be inspected",
+          "status": "HOLD"
+        },
+        {
+          "key": "editorial",
+          "note": "independent reader/comprehension, source claims and first-use evidence required",
+          "status": "HOLD"
+        }
+      ],
+      "completion_permitted": false,
+      "editorial_acceptance_status": "HOLD",
+      "external_badges_authenticated": false,
+      "failed": 0,
+      "first_use_block_observations": [
+        {
+          "closed": true,
+          "end_line_in_section": 28,
+          "kind": "INPUT_SYNTAX_CANDIDATE",
+          "start_line_in_section": 24
+        }
+      ],
+      "first_use_execution_observed": false,
+      "generated_parity_qualified": false,
+      "profile": "gold",
+      "quality_status": "HOLD",
+      "reader_task_verified": false,
+      "rendered_review_completed": false,
+      "source_claims_authenticated": false,
+      "technical_delivery_status": "NOT_RUN"
+    }
+  },
+  "scope": "Exact linked source files and pinned checkers materialized; not a complete executable checkout. No application, rendered visual, remote badge, or independent reader execution; Gold HOLD. No formatter configuration found in tree; workflow checks README, not generator. No Actions."
+}
