@@ -92,7 +92,9 @@ The owner auditioned candidates rendered to `local/sonic-rift/alex-candidates/` 
 
 Direct synthesis measurements (`am_*`/`af_*`/`bf_*`/`bm_*`, about 6 s utterances): real-time factor 0.025–0.029, about 0.15–0.20 s per utterance after warm-up. Warm-up is about 18 s cold and about 4 s warm.
 
+**Owner listening (2026-12-18).** The owner listened to the voices. They rejected `am_adam` and chose `bm_lewis` for Alex. `af_nova` and `af_sky` (Priya and Nadia) measured close in pitch and spectral centroid (160/154 Hz, about 2150 Hz); the owner judged them distinct enough and kept both.
+
 **Not yet accepted.**
-- Owner listening judgement on all nine voices. The owner has heard the voices and rejected `am_adam`. `af_nova`/`af_sky` (Priya/Nadia) measured close in pitch and spectral centroid (160/154 Hz, about 2150 Hz), so they need a listening check.
+- The owner has not given an explicit sign-off on all nine voices together.
 - Narrator/NVDA coexistence with speech.
 - Embedded WebView2 playback (blocked by native-execution policy, #17).
