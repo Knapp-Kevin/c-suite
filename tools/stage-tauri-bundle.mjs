@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
-import {cpSync,existsSync,mkdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
-import {dirname,join,resolve} from 'node:path';
+import {cpSync,existsSync,lstatSync,mkdirSync,readdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
+import {dirname,join,relative,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
@@ -14,15 +14,37 @@ if(!resources.length)throw Error('src-tauri/tauri.conf.json bundle.resources is 
 
 const sha256=buf=>createHash('sha256').update(buf).digest('hex');
 
+function assertNoSymlink(path){
+ if(lstatSync(path).isSymbolicLink())throw Error('Refusing symbolic link/reparse point: '+path);
+}
+
+function walkFiles(baseDir,dir,acc){
+ assertNoSymlink(dir);
+ for(const entry of readdirSync(dir,{withFileTypes:true})){
+  const full=join(dir,entry.name);
+  assertNoSymlink(full);
+  if(entry.isDirectory())walkFiles(baseDir,full,acc);
+  else if(entry.isFile()){
+   const bytes=readFileSync(full);
+   acc.push({
+    path:relative(baseDir,full).replaceAll('\\','/'),
+    bytes:bytes.length,
+    sha256:sha256(bytes)
+   });
+  }
+ }
+}
+
 mkdirSync(outDir,{recursive:true});
 const stagedResources=[];
 for(const rel of resources){
  const clean=rel.replace(/^\.\.\//,'');
  const srcPath=resolve(root,clean);
  if(!existsSync(srcPath))throw Error('Missing pinned bundle resource: '+clean);
+ assertNoSymlink(srcPath);
  const dstPath=resolve(outDir,clean);
  mkdirSync(dirname(dstPath),{recursive:true});
- cpSync(srcPath,dstPath,{recursive:true});
+ cpSync(srcPath,dstPath,{recursive:true,dereference:false});
  stagedResources.push({path:clean,isDirectory:statSync(srcPath).isDirectory()});
 }
 
@@ -34,9 +56,11 @@ cpSync(process.execPath,sidecarDst);
 const sidecarBytes=readFileSync(sidecarDst);
 const serverBytes=readFileSync(join(outDir,'src/server.mjs'));
 const modelsBytes=readFileSync(join(outDir,'src/anthropic-models.json'));
+
 let executable=null;
 const exeSrc=exeArg?resolve(root,exeArg):null;
 if(exeSrc&&existsSync(exeSrc)){
+ assertNoSymlink(exeSrc);
  const exeName=process.platform==='win32'?'c-suite.exe':'c-suite';
  const exeDst=join(outDir,exeName);
  cpSync(exeSrc,exeDst);
@@ -44,8 +68,21 @@ if(exeSrc&&existsSync(exeSrc)){
  executable={path:exeName,bytes:exeBytes.length,sha256:sha256(exeBytes)};
 }
 
+const files=[];
+for(const item of [...stagedResources.map(r=>r.path),'runtime',...(executable?[executable.path]:[])]){
+ const full=join(outDir,item);
+ assertNoSymlink(full);
+ if(statSync(full).isDirectory())walkFiles(outDir,full,files);
+ else{
+  const bytes=readFileSync(full);
+  files.push({path:item.replaceAll('\\','/'),bytes:bytes.length,sha256:sha256(bytes)});
+ }
+}
+files.sort((a,b)=>a.path.localeCompare(b.path));
+
 const manifest={
- schemaVersion:1,
+ schemaVersion:2,
+ productId:'com.csuite.boardroom',
  nodeVersion:process.version,
  platform:process.platform,
  arch:process.arch,
@@ -59,7 +96,8 @@ const manifest={
   'src/server.mjs':{bytes:serverBytes.length,sha256:sha256(serverBytes)},
   'src/anthropic-models.json':{bytes:modelsBytes.length,sha256:sha256(modelsBytes)}
  },
- resources:stagedResources
+ resources:stagedResources,
+ files
 };
 writeFileSync(join(outDir,'runtime-manifest.json'),JSON.stringify(manifest,null,2)+'\n');
-console.log(JSON.stringify(manifest,null,2));
+console.log(JSON.stringify({schemaVersion:manifest.schemaVersion,productId:manifest.productId,fileCount:files.length,sidecar:manifest.sidecar},null,2));
