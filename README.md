@@ -40,7 +40,7 @@ For immediate use, no Rust build, `.env` editing, console credential entry, or v
 
 - **Automatic browser launch & isolation:** [Start-C-Suite.cmd](Start-C-Suite.cmd) starts the local server with zero console prompts, verifies authenticated readiness (`/api/ready`), and opens the boardroom in your default browser. Re-launching it opens the existing instance for that workspace; if port `4173` is held by another workspace or application, it starts cleanly on an available local port.
 - **Offline mode:** To launch with all inference credentials, paid policies, and local voice explicitly disabled, double-click [Start-C-Suite-Offline.cmd](Start-C-Suite-Offline.cmd) (or run `node tools/start-api.mjs --offline`).
-- **Configure providers inside the app:** Open **Runtime settings** -> **In-application provider credentials (session memory)**.
+- **Configure providers inside the app:** Open **Settings** -> **In-application provider credentials (session memory)**.
   - **OpenRouter (factory default):** Paste your `OPENROUTER_API_KEY` and click **Save key for session**. Automatic free routing (`openrouter/free`) is selected by default with paid inference **disabled** and all nine executives inheriting the global default.
   - **Claude (Anthropic) & OpenAI:** Select **Claude (Anthropic)** or **OpenAI**, paste your key (plus optional extra Claude model IDs or OpenAI local catalog JSON), and click **Save key for session**. Built-in Claude Haiku, Sonnet, and Opus defaults are ready automatically. To use paid models, check **Allow paid models in this session** and **Allow paid inference**.
   - **Global default & per-executive overrides:** Change **Global default provider** / **Default global model**, or customize individual executives under **Officer inference assignments** (`Assign to executive` / `Assign to all executives` / `Use default`). Unavailable explicit assignments **fail closed** rather than silently substituting another provider or paid model. Click **Reset to default** to restore `openrouter/free`, disable paid inference, and clear saved overrides.
@@ -58,7 +58,7 @@ npm start
 
 No dependency installation step is required by the current standard-library implementation.
 
-**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Organization view should appear, with navigation to Consult, Artifacts, Knowledge, Meeting archive and Runtime settings. Without an API key, the local workspace is available and inference stays disabled. The Windows checkout passes all 7 executable offline W1 gates (`types`, `syntax`, `native`, `readme-local`, `browser` at `1280×900` and `390×844`, `synthetic-browser`, `source-integrity`) plus two-viewport automated accessibility checks; interactive screen-reader assistive-technology review, rendered GitHub README Gold sign-off, and live provider trials remain open.
+**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Consult view should appear, with navigation to Consult, Briefing, Records, Documents, Workspace and Settings. Without an API key, the local workspace is available and inference stays disabled. The Windows checkout passes all 7 executable offline W1 gates (`types`, `syntax`, `native`, `readme-local`, `browser` at `1280×900` and `390×844`, `synthetic-browser`, `source-integrity`) plus two-viewport automated accessibility checks; interactive screen-reader assistive-technology review, rendered GitHub README Gold sign-off, and live provider trials remain open.
 
 ### Try the workspace without inference
 
@@ -73,7 +73,7 @@ No dependency installation step is required by the current standard-library impl
 ### Consult your first executive
 
 1. Launch [Start-C-Suite.cmd](Start-C-Suite.cmd). In **Organization**, enter a fictional business name and context and choose **Start unsaved session** or **Create saved workspace**.
-2. Open **Runtime settings**, save your `OPENROUTER_API_KEY` for the session, and confirm `openrouter/free` (free-only) is active.
+2. Open **Settings**, save your `OPENROUTER_API_KEY` for the session, and confirm `openrouter/free` (free-only) is active.
 3. Open **Consult**, choose an executive (for example Alex Mercer or Daniel Reed), and submit a question, for example:
 
    > We operate a small business-to-business software company with one engineer and limited sales capacity. Should we narrow our first offer or expand our product line? Identify what evidence would change your recommendation.
@@ -101,15 +101,15 @@ The names and portraits are fictional AI-generated executive identities, not cla
 | View | What you can do |
 | --- | --- |
 | Consult | Direct, selected-council or CEO-led consultation, with observable execution phases |
-| Artifacts | Review documents, decision drafts and six chart types; filter by type, status or author |
-| Knowledge | Add or revoke organization-scoped sources and track outstanding evidence requirements |
-| Meeting archive | Inspect saved meeting history and provenance without injecting it into a new meeting |
-| Organization | Manage saved or transient workspaces, context and controlled data deletion |
-| Runtime settings | Choose inference models, assign providers to officers and select skills |
+| Briefing | Read what the executives have produced: decisions awaiting you, evidence still needed, latest work products and follow-ups |
+| Records | Review documents, decision drafts and six chart types, and the saved meeting archive; filter by type, status or author |
+| Documents | Upload or revoke organization-scoped documents and track outstanding evidence requirements |
+| Workspace | Manage saved or transient workspaces, context and controlled data deletion |
+| Settings | Choose inference models, assign providers to executives, set up local voice and select methods |
 
 Supported chart templates are line, bar, scatter, pie/donut, stacked bar and waterfall. Values are validated and rendered deterministically, with numerical tables. Saved documents retain revisions. Principal-approved decisions can be explicitly superseded by a separately approved replacement.
 
-In Organization, prepare guided advisory work for workforce capacity and team development, commercial readiness, financial statement reconciliation, strategic product roadmaps or supplier readiness. Local worksheets mark missing or conflicting inputs for review. Preparing a consultation does not send it or approve a decision. The strategy and supplier workflows can select one exact active saved source revision. See the [guided work products](docs/qualification/talent-development.md), [commercial review](docs/workspace-guide.md#commercial-readiness-review), [financial reconciliation](docs/workspace-guide.md#financial-statement-reconciliation) and [strategic and supplier briefs](docs/workspace-guide.md#strategic-and-supplier-advisory-briefs).
+There are no data-entry worksheets: organizational records come from consultation. Ask the executives in Consult; their documents, decision drafts, charts and evidence requests appear in Briefing and Records.
 
 Saved workspaces use local SQLite, with backup and restore to a new database file. The default path is `local/workspace.sqlite`. Unsaved sessions remain transient. See [workspace operations and recovery](docs/workspace-guide.md#saved-workspaces-and-decision-register).
 
@@ -117,7 +117,7 @@ Saved workspaces use local SQLite, with backup and restore to a new database fil
 
 Choose OpenRouter, the OpenAI Responses API or Claude through the Anthropic Messages API. Each executive can have an independent provider and exact model assignment. Alex's route handles CEO planning and synthesis; delegated specialists use their own routes. Unassigned officers use the selected OpenRouter default. An unavailable explicit route does not silently switch providers.
 
-Save assignments explicitly in Runtime settings to retain them in this browser. Restored assignments must pass a fresh catalog check. Credentials, paid-inference authorization and provider-sharing consent are never saved in the browser profile.
+Save assignments explicitly in Settings to retain them in this browser. Restored assignments must pass a fresh catalog check. Credentials, paid-inference authorization and provider-sharing consent are never saved in the browser profile.
 
 Free-only OpenRouter is the default. Direct APIs require server-side paid enablement, meeting-level paid opt-in, an exact local model allowlist and explicit consent to share consultation context. Direct API charges are separate from ChatGPT or Claude subscriptions. See the [connection guide](docs/workspace-guide.md#inference-connections) for configuration details.
 
@@ -203,7 +203,7 @@ Voice is optional; text is always the authoritative record.
 
 1. One-time setup: Sonic Rift's Kokoro engine environment (`<sonic-rift>\engines\kokoro\.venv`, see [voice admission brief](docs/qualification/voice-admission-brief.md)) and the `hexgrad/Kokoro-82M` weights in your local Hugging Face cache.
 2. Double-click [Start-Sonic-Rift-Voice.cmd](Start-Sonic-Rift-Voice.cmd). It serves Sonic Rift's local speech API on `http://127.0.0.1:8765` without its desktop UI, offline, with a random bearer token kept in `local\sonic-rift\api-token` (git-ignored). Set `SONIC_RIFT_HOME` if your checkout is not `C:\dev\mythologiq\sonic-rift\sr-main`.
-3. Start C-Suite as usual; the launcher picks up that token. In **Runtime settings → Local voice & Sonic Rift**, choose **Sonic Rift (local neural API)**, click **Connect & load voices**, apply the Kokoro defaults (or pick your own per executive), preview, and save the voice profile.
+3. Start C-Suite as usual; the launcher picks up that token. In **Settings → Local voice & Sonic Rift**, choose **Sonic Rift (local neural API)**, click **Connect & load voices**, apply the Kokoro defaults (or pick your own per executive), preview, and save the voice profile.
 4. In **Consult**, expand **Optional local voice**, load voices, tick the session consent box and enable. Replies are read one at a time; **Stop**, **Mute** and **Disable** take effect immediately, and stopping also stops synthesis on the GPU.
 
 Live qualification (`python -B tools/qualify-sonic-rift-live.py`, with the voice host running) exercises real synthesis and playback in Microsoft Edge; it is not a substitute for listening yourself.
