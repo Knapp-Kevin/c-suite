@@ -22,3 +22,7 @@ Status: **10 portable GLB assets generated and visually qualified in Chromium 16
   - [Raw JSON receipt](evidence/boardroom-3d/boardroom-3d-receipt.json)
 
 Remaining for `#15` closure: owner visual sign-off, native Tauri WebView2 verification once Windows WDAC compilation (`#17`) is unblocked, and separate qualification if optional rigging/lip-sync (`#13`) is later added.
+
+## Renderer dependency disposition (2026-12-18)
+
+Owner selected browser-native WebGL2 as the current architecture under [ADR-011](../adr/adr-011.md); Verdant remains research. This resolves architecture selection only. Owner visual sign-off, asset/identity requirements, software performance and native WebView2 qualification remain open; the prior software desktop FAIL is retained. No persona, portrait, rig or voice change is implied.

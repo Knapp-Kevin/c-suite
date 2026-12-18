@@ -10,8 +10,8 @@ Verified at `0cbbceef8a8f69d05dec29a57c5c50613fb5e518`: seven open issues (#1, #
 | P0 | #1 / #18 | Preserve browser-first usability; close build obligations with retained manual accessibility, aggregate acceptance and source-bound evidence. Live/model-quality/economics/production checks require separate authorization. |
 | P1 | #2 | Finish whole-package, role-fit and README Gold obligations; optional deterministic capability/Prism feasibility evaluation must not inflate retained closure scope. |
 | P2 | #13 | Qualify local voice engine rights/privacy, audible cancel/fallback, assistive technology and retained speech-input scope. |
-| P3 | #14 | Restore exact renderer candidate, qualify actual browser and WebView/device comparison before mandatory adoption. |
-| P3 | #15 | Develop original portable seated assets and conference integration independently of renderer choice; hold integration acceptance on #14 and identity/rights/fallback gates. |
+| P3 | #14 | Browser-native selected per ADR-011; resolve software performance and qualify embedded WebView2; retain Verdant research without current runtime integration. |
+| P3 | #15 | Qualify existing portable seated assets against the selected browser-native renderer; retain #14, identity/rights/fallback, owner visual and native gates. |
 
 Stage 2 Rust replacement and Prism/Prism Console evaluation are parity- and evidence-gated, not prerequisites to the browser or a usable Stage 1 desktop release. No forced dependency, live provider charge, Actions dispatch, production release or issue creation. Antigravity may use the 3D lane to develop original candidate assets and review actual rendered journeys while other independent work continues. No paid asset or external transfer without approval; see [ADR-012](../adr/adr-012.md). Close only demonstrably satisfied issues and lower ceiling after direct readback.
 
@@ -67,3 +67,7 @@ Owner: achieve full W1 delivery before evaluating development beyond W1. Park la
 ## Owner closure-focused decisions (2026-12-18)
 
 Keep all retained acceptance criteria. The owner authorizes the bounded zero-price five-case OpenRouter ICM campaign specified in [context evaluation](context-evaluation.md#owner-authorization-bounded-zero-price-icm-campaign-2026-12-18) and directs continuing Verdant evaluation before renderer selection. No broader live or paid trial, renderer adoption, voice provider admission, release, or acceptance waiver is inferred. Prioritize the authorized campaign on a host with a privately configured OpenRouter key, installer safety and native lifecycle under #17, the same-device renderer comparison under #14 with identity and actual native verification under #15, actual voice and assistive-technology gates, then retained umbrella/Gold obligations. Execute independent lanes without waiting on unrelated blockers. No new issues. Lower ceiling only after verified closures.
+
+### Subsequent owner renderer selection (2026-12-18)
+
+Browser-native WebGL2 selected for now; retain Verdant as research rather than a current runtime prerequisite. This supersedes the renderer-selection portion of the preceding closure-focused decision only. Keep the software desktop FAIL and native WebView2 obligations; continue #15 identity and visual qualification. Existing bounded OpenRouter authorization and other issue criteria remain unchanged. See [ADR-011](../adr/adr-011.md).

@@ -80,15 +80,19 @@ Executed on Windows 10 AMD64 (16 logical CPUs) across two browser configurations
 - Verdant's standalone blob lacks glTF/GLB parsing, texture mapping, and explicit GPU resource disposal, and sits right at the `33.3 ms` software boundary on 9 un-textured boxes.
 - `public/boardroom-3d.mjs` renders all 10 portable GLBs, 9 canonical portrait textures, and the live wall briefing screen with `drawMs p95 = 0.30 ms`, `p95 = 20.2 ms` on hardware-accelerated Edge (`16.8 ms` mobile SwANGLE; software `1280×900` SwANGLE occasional `33.4 ms` vsync recorded honestly), `0` idle draws, explicit `gl.delete*` disposal, verified `WEBGL_lose_context` + `404`/corrupt GLB still-portrait fallback, and zero external dependencies.
 
-Owner admission disposition, software-baseline policy, and embedded Tauri WebView2 verification remain **OPEN** under `#14`.
+At the comparison increment, owner selection, software-baseline policy and embedded Tauri WebView2 verification remained open; see the subsequent owner decision below.
 
 
 
 
-## Owner selection and technical gate correction (2026-12-18)
+## Historical pre-selection direction and technical gate correction (2026-12-18)
 
 Owner explicitly directed continuing Verdant evaluation before renderer selection. Browser-native WebGL2 remains a working comparison, not an owner-selected mandatory architecture. No dependency adoption or new engine admission authorized.
 
 Adversarial source review identified that the integrated Chromium and stand-alone Edge scripts returned PASS even when measured frame p95 exceeded the proposed 33.3 ms budget, and did not capture device/driver or memory observations. The shared `tools/renderer_qualification.py` now rejects incomplete, invalid, nonfinite and over-budget frame distributions. Integrated browser tools persist the measured receipt with FAIL and exit 1 on threshold failure; this gate is a proposed technical threshold, not owner acceptance. The separate exact-source Verdant probe records technical gate dispositions at default and reduced scales, including failed outcomes rather than silently treating exploratory completion as a passing renderer. Fixtures exercise the 33.3 ms boundary, 33.4 ms rejection, missing samples, invalid values and unknown/observed heap sample handling (6/6 PASS). Source syntax checks passed for all three harnesses and the helper. Device metadata includes OS, architecture and available Chromium GPU/driver/acceleration signals; JS-heap snapshots are recorded where CDP exposes them. Process/GPU peak memory is explicitly unavailable, not zero; heap snapshots do not establish peak memory. Neither standalone Edge nor Chromium is native WebView2.
 
 Run both browser harnesses on the same declared Windows machine and device configuration, using the exact pinned Verdant standalone source for the probe. Retain raw comparison receipts, including over-budget or unavailable outcomes. Continue evaluation until a representative comparable scene and memory/device evidence support an architectural choice; native Tauri WebView2 remains a separate required test when supported. Browser/UIA executables not available in this environment: Chromium launcher exists but its backing binary is missing, and Windows host is not available. No fresh browser result, native renderer pass or owner visual sign-off claimed. #14/#15 remain open.
+
+## Owner renderer selection (2026-12-18)
+
+Owner: browser-native is the right choice for now. Adopt the current browser-native WebGL2 glTF 2.0 renderer as the selected optional immersive architecture; park Verdant runtime adoption and preserve its research, pinned source and evidence. This is architecture selection only, not a performance-baseline waiver, visual approval, native host acceptance or release. The recorded software desktop FAIL (33.4 ms against 33.3 ms) stays FAIL; hardware Edge PASS (20.2 ms) and mobile SwANGLE PASS (16.8 ms) remain scoped to their measured configurations. The candidate probe is not an equivalent scene comparison. #14 remains open for software performance/baseline qualification, native WebView2 and other retained gates; #15 remains open for identity/visual and native qualification. Continue still-portrait fallback and no mandatory rendering dependency for the core workspace. No additional Verdant integration is required for current delivery. See [ADR-011](../adr/adr-011.md).

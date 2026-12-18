@@ -1,6 +1,6 @@
 # C-Suite architecture decision register
 
-**Purpose:** the ultimate boardroom of agentic advisors for strategic business guidance. This is the canonical architecture decision register; decision adoption, scoped implementation closure and release acceptance are separate. Current implementation is documented in [architecture.md](../architecture.md). Owner direction on 2026-12-05 establishes a least-capable-first release sequence. ADR-016 selects dual delivery; other candidate choices remain subject to their corresponding qualification gates.
+**Purpose:** the ultimate boardroom of agentic advisors for strategic business guidance. This is the canonical architecture decision register; decision adoption, scoped implementation closure and release acceptance are separate. Current implementation is documented in [architecture.md](../architecture.md). Owner direction on 2026-12-05 establishes a least-capable-first release sequence. ADR-016 selects dual delivery; ADR-011 selects browser-native WebGL2 for optional immersion (qualification remains open). Other candidate choices remain subject to their corresponding qualification gates.
 
 ## Protected principles
 
@@ -16,7 +16,7 @@
 |---|---|---|
 | W1 Executive workspace | Text, documents, tables, deterministic charts, register, isolated local knowledge, typed state/events, adaptive methods and provider contracts | Source continuity; actual local browser journey, artifact/schema and decision approval/isolation, decision-quality and live-provider qualification. |
 | W2 Conference | Same state, original still portraits, active speaker, shared artifact surface; optional animation and voice | W1 accepted; still portrait and view-switch acceptance independent of audio/animation. |
-| W3 Immersive | Optional Verdant candidate, portable assets, seated view, camera and spatial audio as later enhancement | W2 accepted; renderer spike and fallback proof, asset rights, real performance evidence. |
+| W3 Immersive | Optional browser-native WebGL2 renderer, portable assets, seated view, camera and spatial audio as later enhancement; Verdant research retained | W2 accepted; renderer spike and fallback proof, asset rights, real performance evidence. |
 | Dual delivery | Browser remains first-class; Tauri v2 desktop shell with staged native backend migration (ADR-016) | Desktop-specific security, packaging and Windows lifecycle qualification; does not gate browser W1. |
 | Optional lanes | Scenario simulation, local inference and optional presentation | Independent business value and qualification; do not gate W1 or W2. |
 
@@ -34,7 +34,7 @@
 | [ADR-008: Inference provider boundary and local AI integration](adr-008.md) | [#11](https://github.com/Knapp-Kevin/c-suite/issues/11) | Closed; build scope; live provider deferred |
 | [ADR-009: Conference mode and original executive portraits](adr-009.md) | [#12](https://github.com/Knapp-Kevin/c-suite/issues/12) | Closed; conference baseline |
 | [ADR-010: Optional voice and accessible speech interaction](adr-010.md) | [#13](https://github.com/Knapp-Kevin/c-suite/issues/13) | Open; local voice preview |
-| [ADR-011: Verdant engine rendering qualification and immersion](adr-011.md) | [#14](https://github.com/Knapp-Kevin/c-suite/issues/14) | Open; renderer candidate |
+| [ADR-011: Verdant engine rendering qualification and immersion](adr-011.md) | [#14](https://github.com/Knapp-Kevin/c-suite/issues/14) | Browser-native selected; qualification open; Verdant research retained |
 | [ADR-012: Portable 3D presentation identity and embodiment](adr-012.md) | [#15](https://github.com/Knapp-Kevin/c-suite/issues/15) | Open; presentation manifests, rig qualification pending |
 | [ADR-013: Strategic simulation and evidence-based progression](adr-013.md) | [#16](https://github.com/Knapp-Kevin/c-suite/issues/16) | Closed; simulation baseline |
 | [ADR-014: Conditional desktop packaging and native boundary](adr-014.md) | [#17](https://github.com/Knapp-Kevin/c-suite/issues/17) | Open; selection refined by ADR-016 |
