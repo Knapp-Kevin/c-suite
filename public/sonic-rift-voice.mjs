@@ -2,8 +2,9 @@
 // Calls only the C-Suite same-origin loopback proxy (/api/voice/sonic-rift/speech).
 // Never sends credentials or organization context; never falls back to remote speech.
 
+export const BLOCKED_VOICES=Object.freeze(['am_adam']);
+// Alex has no default: the owner chooses his voice.
 export const DEFAULT_KOKORO_VOICES=Object.freeze({
- alex:'am_adam',
  marcus:'am_onyx',
  priya:'af_nova',
  elena:'af_bella',
@@ -52,7 +53,7 @@ export function createSonicRiftVoiceAdapter({model='hexgrad/Kokoro-82M',fetchFn=
   async speak({voiceId,text,rate=1,signal}){
    if(signal?.aborted)return;
    const clean=speechText(text);
-   if(!clean||typeof voiceId!=='string'||!voiceId.trim())throw Error('Selected Sonic Rift voice unavailable');
+   if(!clean||typeof voiceId!=='string'||!voiceId.trim()||BLOCKED_VOICES.includes(voiceId.trim().toLowerCase()))throw Error('Selected Sonic Rift voice unavailable');
    const res=await fetchFn('/api/voice/sonic-rift/speech',{
     method:'POST',
     headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},

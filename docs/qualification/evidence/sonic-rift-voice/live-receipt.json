@@ -1,0 +1,171 @@
+{
+  "host": {
+    "model": "Kokoro-82M",
+    "device": "cuda",
+    "engine": "kokoro",
+    "voices": 28
+  },
+  "checks": {
+    "refusedWithoutToken": true,
+    "blockedVoiceOffered": false,
+    "assignments": {
+      "alex": "am_fenrir",
+      "marcus": "am_onyx",
+      "priya": "af_nova",
+      "elena": "af_bella",
+      "nadia": "af_sky",
+      "adrian": "bm_george",
+      "morgan": "af_sarah",
+      "daniel": "am_michael",
+      "samira": "bf_emma"
+    },
+    "previews": [
+      {
+        "officer": "alex",
+        "voice": "am_fenrir",
+        "timeToPlayingSec": 0.281,
+        "audioSec": 4.08
+      },
+      {
+        "officer": "marcus",
+        "voice": "am_onyx",
+        "timeToPlayingSec": 0.234,
+        "audioSec": 4
+      },
+      {
+        "officer": "priya",
+        "voice": "af_nova",
+        "timeToPlayingSec": 0.219,
+        "audioSec": 3.7
+      },
+      {
+        "officer": "elena",
+        "voice": "af_bella",
+        "timeToPlayingSec": 0.234,
+        "audioSec": 4.22
+      },
+      {
+        "officer": "nadia",
+        "voice": "af_sky",
+        "timeToPlayingSec": 0.219,
+        "audioSec": 3.88
+      },
+      {
+        "officer": "adrian",
+        "voice": "bm_george",
+        "timeToPlayingSec": 0.204,
+        "audioSec": 4.45
+      },
+      {
+        "officer": "morgan",
+        "voice": "af_sarah",
+        "timeToPlayingSec": 0.219,
+        "audioSec": 4.5
+      },
+      {
+        "officer": "daniel",
+        "voice": "am_michael",
+        "timeToPlayingSec": 0.203,
+        "audioSec": 4.35
+      },
+      {
+        "officer": "samira",
+        "voice": "bf_emma",
+        "timeToPlayingSec": 0.218,
+        "audioSec": 4.5
+      }
+    ],
+    "direct": {
+      "speaker": "alex",
+      "voice": "am_fenrir"
+    },
+    "council": {
+      "order": [
+        "priya",
+        "adrian",
+        "daniel",
+        "alex"
+      ],
+      "voices": [
+        "af_nova",
+        "bm_george",
+        "am_michael",
+        "am_fenrir"
+      ],
+      "maxConcurrent": 1,
+      "fpsIdle3d": 50.3,
+      "fps3dDuringSynthesisAndPlayback": 50.0,
+      "gpuDuringPlayback": {
+        "apps": [
+          "5488, [N/A]",
+          "11412, [N/A]",
+          "10924, [N/A]",
+          "8680, [N/A]",
+          "12156, [N/A]",
+          "14088, [N/A]",
+          "5380, [N/A]",
+          "16368, [N/A]",
+          "17808, [N/A]",
+          "18480, [N/A]",
+          "7608, [N/A]",
+          "20060, [N/A]",
+          "21232, [N/A]",
+          "15884, [N/A]",
+          "25140, [N/A]",
+          "24492, [N/A]",
+          "27304, [N/A]",
+          "20420, [N/A]",
+          "11712, [N/A]",
+          "17200, [N/A]",
+          "7560, [N/A]",
+          "9324, [N/A]",
+          "22192, [N/A]",
+          "17864, [N/A]",
+          "30656, [N/A]",
+          "42800, [N/A]",
+          "26372, [N/A]",
+          "50776, [N/A]",
+          "2640, [N/A]",
+          "21648, [N/A]",
+          "32984, [N/A]",
+          "60592, [N/A]",
+          "10140, [N/A]",
+          "1212, [N/A]",
+          "22016, [N/A]"
+        ],
+        "usedMiBAndUtil": "10863, 60"
+      },
+      "hostGpu": {
+        "allocatedMiB": 563,
+        "reservedMiB": 864,
+        "peakAllocatedMiB": 704
+      }
+    },
+    "stopDuringPlayback": {
+      "pauseLatencyMs": 43.6,
+      "playsAfterStop": 0
+    },
+    "cancelDuringSynthesis": {
+      "slotReleasedSec": 0.438,
+      "hostCancelledDelta": 1,
+      "hostCompletedDelta": 0
+    },
+    "muteSuppressesSynthesis": true,
+    "hostRestartSec": 9.5,
+    "recoveredPlayback": true,
+    "disableSuppressesSynthesis": true,
+    "maxConcurrentOverall": 1
+  },
+  "status": "PASS",
+  "externalPageRequests": [],
+  "pageErrors": [],
+  "hostRemoteConnections": 0,
+  "hostStatsSinceRestart": {
+    "requests": 1,
+    "completed": 1,
+    "cancelled": 0
+  },
+  "fixtureCompletions": 14,
+  "scope": "real Kokoro-82M synthesis on the local GPU, audio played through Microsoft Edge (standalone, not WebView2); consultation text from a loopback fixture provider; human audibility judgement is the owner's",
+  "date": "2026-12-18"
+}

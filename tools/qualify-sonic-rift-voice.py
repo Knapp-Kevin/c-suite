@@ -17,8 +17,8 @@ EVIDENCE_DIR = ROOT / 'docs' / 'qualification' / 'evidence' / 'sonic-rift-voice'
 KOKORO_VOICES = [
     'am_adam', 'am_onyx', 'af_nova', 'af_bella', 'af_sky',
     'bm_george', 'af_sarah', 'am_michael', 'bf_emma',
-    'af_heart', 'bf_alice', 'bm_daniel',
-]
+    'af_heart', 'bf_alice', 'bm_daniel', 'am_fenrir',
+]  # am_adam is served by the mock but must never be offered by C-Suite
 
 
 def make_wav_bytes(duration_sec=0.25, sample_rate=16000):
@@ -149,7 +149,10 @@ def run_viewport(browser, origin, sr_url, mock: MockState, width: int, height: i
         q('#saveSonicRiftConfig').click()
         q('#loadSonicRift').click()
         expect(q('#sonicRiftStatus')).to_contain_text('Connected · 1 model(s), 12 voice(s)')
+        assert q('#sr-voice-alex option[value="am_adam"]').count() == 0
         q('#applyKokoroDefaults').click()
+        expect(q('#sr-voice-alex')).to_have_value('')
+        q('#sr-voice-alex').select_option('am_fenrir')
         q('#saveVoiceProfile').click()
         expect(q('#voiceProfileStatus')).to_contain_text('Voice profile saved')
 
@@ -160,7 +163,7 @@ def run_viewport(browser, origin, sr_url, mock: MockState, width: int, height: i
         while len(mock.speech_calls) == before_calls and time.monotonic() < deadline:
             page.wait_for_timeout(50)
         assert len(mock.speech_calls) > before_calls
-        assert mock.speech_calls[-1]['voice'] == 'am_adam'
+        assert mock.speech_calls[-1]['voice'] == 'am_fenrir'
 
         # Enable Sonic Rift voice in Consult & 3D Boardroom
         q('#nav-consult').click()
@@ -184,7 +187,7 @@ def run_viewport(browser, origin, sr_url, mock: MockState, width: int, height: i
             page.wait_for_timeout(50)
         recent = mock.speech_calls[before_calls:]
         assert any(c['voice'] == 'am_michael' for c in recent), f'Missing Daniel voice: {recent}; voiceStatus={q("#voiceStatus").inner_text()}'
-        assert any(c['voice'] == 'am_adam' for c in recent), f'Missing Alex voice: {recent}; voiceStatus={q("#voiceStatus").inner_text()}'
+        assert any(c['voice'] == 'am_fenrir' for c in recent), f'Missing Alex voice: {recent}; voiceStatus={q("#voiceStatus").inner_text()}'
 
         # Outage fail-closed without breaking text workspace
         mock.fail_speech = True

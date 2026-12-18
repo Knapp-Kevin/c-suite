@@ -4,8 +4,11 @@ import {strictJson} from './strict-json.mjs';
 export const DEFAULT_SONIC_RIFT_URL='http://127.0.0.1:8765';
 export const DEFAULT_KOKORO_MODEL='hexgrad/Kokoro-82M';
 export const VOICE_PROVIDERS=['none','sonic-rift-local','browser-local-speech'];
+// Owner policy: voices too widely used elsewhere to identify an executive are never offered or synthesized.
+export const BLOCKED_VOICES=Object.freeze(['am_adam']);
+export const isBlockedVoice=id=>BLOCKED_VOICES.includes(String(id??'').trim().toLowerCase());
+// Alex has no default: the owner chooses his voice.
 export const DEFAULT_KOKORO_VOICES=Object.freeze({
- alex:'am_adam',
  marcus:'am_onyx',
  priya:'af_nova',
  elena:'af_bella',
@@ -27,7 +30,7 @@ export function validateSonicRiftUrl(raw){
  return u.origin;
 }
 
-export function validateVoiceProfileJson(raw,validAgentIds){
+export function validateVoiceProfileJson(raw,validAgentIds,{dropBlocked=false}={}){
  if(typeof raw!=='string'||raw.length>16000)throw new BoardError('Invalid voice profile');
  let p;try{p=strictJson(raw)}catch{throw new BoardError('Invalid voice profile')}
  const expectedKeys=['schemaVersion','provider','endpoint','model','rate','voices'];
@@ -39,6 +42,7 @@ export function validateVoiceProfileJson(raw,validAgentIds){
  if(!p.voices||typeof p.voices!=='object'||Array.isArray(p.voices)||Object.keys(p.voices).length>validAgentIds.size)throw new BoardError('Invalid voice assignments');
  const voices={};
  for(const [id,voiceId] of Object.entries(p.voices)){
+  if(isBlockedVoice(voiceId)){if(dropBlocked)continue;throw new BoardError('Voice '+voiceId+' is not permitted in C-Suite')}
   if(!validAgentIds.has(id)||typeof voiceId!=='string'||!voiceId.trim()||voiceId!==voiceId.trim()||voiceId.length>120||/[\u0000-\u001f]/.test(voiceId))throw new BoardError('Invalid officer voice assignment');
   voices[id]=voiceId;
  }
@@ -66,10 +70,11 @@ export function createSonicRiftClient({baseUrl=DEFAULT_SONIC_RIFT_URL,token='',f
   origin,
   async health({signal}={}){return reqJson('/v1/health',{signal})},
   async models({signal}={}){const d=await reqJson('/v1/models',{signal});return Array.isArray(d?.data)?d.data:[]},
-  async voices({signal}={}){const d=await reqJson('/v1/voices',{signal});return Array.isArray(d?.data)?d.data:[]},
+  async voices({signal}={}){const d=await reqJson('/v1/voices',{signal});return Array.isArray(d?.data)?d.data.filter(v=>!isBlockedVoice(v?.id??v?.name)):[]},
   async synthesize({input,model=DEFAULT_KOKORO_MODEL,voice,speed=1,signal}={}){
    if(typeof input!=='string'||!input.trim()||input.length>16000)throw new BoardError('Speech text must be 1–16000 characters',400);
    if(typeof voice!=='string'||!voice.trim()||voice.length>120)throw new BoardError('Valid voice identifier required',400);
+   if(isBlockedVoice(voice))throw new BoardError('Voice '+voice.trim()+' is not permitted in C-Suite',400);
    if(typeof model!=='string'||!model.trim()||model.length>200)throw new BoardError('Valid speech model required',400);
    if(typeof speed!=='number'||!Number.isFinite(speed)||speed<0.5||speed>2)throw new BoardError('Speech speed must be between 0.5 and 2.0',400);
    let res;

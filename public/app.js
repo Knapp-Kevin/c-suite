@@ -46,7 +46,8 @@ function populatePanelVoiceProfiles(voices,preferred){
   select.id='voice-'+a.id;select.setAttribute('aria-label',a.name+' voice');
   for(const v of voices){const option=el('option',v.label);option.value=v.id;select.append(option)}
   const wanted=preferred?.[a.id];
-  select.value=(wanted&&voices.some(v=>v.id===wanted))?wanted:voices[i%voices.length].id;
+  if(preferred&&!(wanted&&voices.some(v=>v.id===wanted))){const option=el('option','Choose a voice for '+a.name);option.value='';select.prepend?select.prepend(option):select.append(option);select.value=''}
+  else select.value=(wanted&&voices.some(v=>v.id===wanted))?wanted:voices[i%voices.length].id;
   select.onchange=()=>{$('voiceConsent').checked=false;voiceControls()};
   label.append(select);$('voiceProfiles').append(label);voiceProfiles.push({id:a.id,select});
  }
@@ -1136,10 +1137,11 @@ function renderSonicRiftOfficerVoices(){
  for(const a of state.agents){
   const row=el('div'),label=el('label',a.name+' voice'),select=el('select');
   select.id='sr-voice-'+a.id;select.setAttribute('aria-label',a.name+' Sonic Rift voice');
-  for(const v of catalog){const o=el('option',v.label);o.value=v.id;select.append(o)}
   const cur=sonicRiftSavedVoices[a.id];
-  if(cur&&!catalog.some(v=>v.id===cur)){const o=el('option',cur);o.value=cur;select.append(o)}
-  if(cur)select.value=cur;
+  if(!cur){const o=el('option','Choose a voice for '+a.name);o.value='';select.append(o)}
+  for(const v of catalog){const o=el('option',v.label);o.value=v.id;select.append(o)}
+  if(cur&&!catalog.some(v=>v.id===cur)&&!(sonicRiftModule?.BLOCKED_VOICES??['am_adam']).includes(cur)){const o=el('option',cur);o.value=cur;select.append(o)}
+  select.value=cur&&[...select.options].some(o=>o.value===cur)?cur:'';
   select.onchange=()=>{sonicRiftSavedVoices[a.id]=select.value};
   const previewBtn=el('button','Preview '+a.name.split(' ')[0],'secondary');
   previewBtn.type='button';
@@ -1203,7 +1205,7 @@ $('loadSonicRift').onclick=()=>workspaceOperation(async()=>{
  sonicRiftCatalog=voices.map(x=>({id:x.id??x.name,label:(x.name??x.id)+(x.language?' ('+x.language+')':'')}));
  sonicRiftLoaded=true;
  if(!Object.keys(sonicRiftSavedVoices).length){
-  for(const a of state.agents)sonicRiftSavedVoices[a.id]=sr.DEFAULT_KOKORO_VOICES[a.id]??sonicRiftCatalog[0]?.id??'';
+  for(const a of state.agents)sonicRiftSavedVoices[a.id]=sr.DEFAULT_KOKORO_VOICES[a.id]??'';
  }
  renderSonicRiftOfficerVoices();
  $('sonicRiftStatus').textContent='Connected · '+models.length+' model(s), '+voices.length+' voice(s) on '+h.endpoint;
@@ -1216,7 +1218,7 @@ $('applyKokoroDefaults').onclick=async()=>{
  $('voiceProfileStatus').textContent='Applied 9 distinct Kokoro preset voices; save explicitly to persist.';
 };
 $('saveVoiceProfile').onclick=()=>workspaceOperation(async()=>{
- const profileJson=JSON.stringify({schemaVersion:1,provider:voiceProviderChoice,endpoint:$('sonicRiftEndpoint').value.trim(),model:$('sonicRiftModel').value||'hexgrad/Kokoro-82M',rate:Number($('voiceRate').value)||1,voices:sonicRiftSavedVoices});
+ const profileJson=JSON.stringify({schemaVersion:1,provider:voiceProviderChoice,endpoint:$('sonicRiftEndpoint').value.trim(),model:$('sonicRiftModel').value||'hexgrad/Kokoro-82M',rate:Number($('voiceRate').value)||1,voices:Object.fromEntries(Object.entries(sonicRiftSavedVoices).filter(([,v])=>v))});
  await api('/api/voice/profile',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({action:'save',profileJson})});
  $('voiceProfileStatus').textContent='Voice profile saved to workspace (no tokens or consent saved).';
 });

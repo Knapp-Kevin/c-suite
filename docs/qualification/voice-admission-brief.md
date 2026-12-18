@@ -51,3 +51,48 @@ Direct registry and toolchain inspection on the Windows 10 AMD64 host observed:
 - **Licensing (`Sonic Rift` & `Kokoro-82M`):** Sonic Rift and `hexgrad/Kokoro-82M` are Apache-2.0; per Sonic Rift's `docs/runtime-license-inventory.md`, transitive G2P/audio packages (`espeakng-loader`, `phonemizer-fork`, `misaki`, `spacy`) require separate wheel license inspection before commercial/binary redistribution.
 - **Delivered integration & synthetic qualification:** Implemented `src/sonic-rift.mjs`, server proxy + workspace `.voice-profile.json` persistence in `src/server.mjs`, `public/sonic-rift-voice.mjs`, `#voiceSettingsSection` in `public/index.html`/`public/app.js`, 3D boardroom active-speaker sync, `tests/sonic-rift-voice.test.mjs` (**3/3 PASS**), and `tools/qualify-sonic-rift-voice.py` (**PASS** at `1280×900` and `390×844` against loopback mock Sonic Rift API, `0` external requests).
 - **Remaining live workstation acceptance for `#13`:** Start Sonic Rift's local API on `127.0.0.1:8765` with `hexgrad/Kokoro-82M`, verify live audible 9-executive playback, measure RTX 5070 Ti concurrent 3D+TTS latency/VRAM/RTF, and verify interactive Narrator/NVDA coexistence.
+
+## Live Kokoro voice on the workstation (2026-12-18)
+
+**Environment.** Sonic Rift's Kokoro engine environment was created at `C:\dev\mythologiq\sonic-rift\sr-main\engines\kokoro\.venv` following Sonic Rift's own engine recipe (`this_voice_thing/engines/kokoro.py`): Python 3.11, `torch==2.8.0`/`torchaudio==2.8.0` (cu128, served from the existing uv cache), `kokoro==0.9.4`, `misaki[en,zh]==0.9.4`, `transformers>=4.45,<5`, `soundfile`, `en_core_web_sm 3.8.0`, with `spacy-curated-transformers` and `curated-tokenizers` removed as Sonic Rift does. Kokoro-82M weights and voices came from the existing Hugging Face cache; nothing large was downloaded.
+
+**Smart App Control.** The host enforces Smart App Control (`VerifiedAndReputablePolicyState=1`; Code Integrity events 3033/3077). It blocked the native extensions of the newest resolver picks: `thinc 10.0.0` (`numpy_ops`) and `thinc 8.3.11` (`premap_ids`). `spacy==3.8.4` with `thinc==8.3.4` (and `blis 1.2.1`) load and work. The policy was not changed or bypassed. Those pins are the only deviation from Sonic Rift's unpinned engine install.
+
+**Host.** Sonic Rift's API normally runs inside its PySide6 desktop app. [`tools/sonic-rift-kokoro-host.py`](../../tools/sonic-rift-kokoro-host.py), started by [`Start-Sonic-Rift-Voice.cmd`](../../Start-Sonic-Rift-Voice.cmd), serves Sonic Rift's own `LocalApiServer` (same endpoints, same bearer authentication) from the Kokoro environment without the GUI:
+- It binds to 127.0.0.1 only and refuses to start without a 32–128 character token.
+- It runs offline (`HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE`).
+- It runs one synthesis at a time and returns buffered WAV only.
+- It never logs text. Temporary WAVs are deleted after they are sent, and stale temporary folders are purged on start.
+- It stops synthesis at the next Kokoro chunk when the client disconnects.
+- It lists all 28 English presets (`a*`/`b*`).
+
+**Defect fixed: cancellation did not reach Sonic Rift.** The C-Suite speech proxy listened for `req` `close`, which has already fired once the body is read. Cancelling in the browser therefore never aborted upstream synthesis. Measured before the fix, a disconnect left the generation slot busy for 3.27 s and the synthesis completed. It now listens on the response: the slot is released in 0.09 s and the host records a cancellation. A regression test covers it in `tests/sonic-rift-voice.test.mjs`.
+
+**Owner policy: `am_adam` is not permitted.** The owner rejected `am_adam` as too generic and too widely used elsewhere. C-Suite now:
+- filters it from catalogs;
+- rejects it at the speech proxy, in the adapter and in profile validation;
+- drops it from stored profiles on read.
+
+Alex therefore has no default. The owner chooses his voice from the remaining presets; candidate samples were rendered locally to `local/sonic-rift/alex-candidates/` (git-ignored). The live qualification assigns `am_fenrir` to Alex only as a test choice.
+
+**Live qualification.** Command: `python -B tools/qualify-sonic-rift-live.py`, with the host running. Receipt: `evidence/sonic-rift-voice/live-receipt.json`. Status: PASS. Real Kokoro synthesis on the RTX 5070 Ti, played through standalone Microsoft Edge with audio output on; consultation text came from a loopback fixture provider.
+- **Previews:** all nine executives previewed with the configured voice. Time from click to playing audio was 0.20–0.28 s.
+- **Direct consultation:** reached Alex's assigned voice with the active-speaker marker on Alex.
+- **Council (4 executives):**
+  - Playback was sequential; at most one clip played at any moment.
+  - Every clip's speaker marker matched its voice.
+  - The 3D boardroom held 50.3 fps idle and 50.0 fps during synthesis and playback.
+  - GPU total was 10.9 GB in use at 60% utilisation; the host itself had 0.56 GB allocated and 0.86 GB reserved.
+- **Stop:** pausing took 44 ms, and nothing played after Stop.
+- **Cancel during synthesis:** the slot was released in 0.44 s; the host recorded 1 cancelled and 0 completed.
+- **Mute and Disable:** no synthesis requests were sent while muted or disabled.
+- **Service failure:** with the host process killed, the reply text still arrived and voice failed closed. The host restarted in 9.5 s, and playback recovered after reloading voices.
+- **Isolation:** no page requests left the C-Suite origin, and the host held 0 non-loopback connections.
+- **Credentials:** the token is entered once and cleared from the field. Saving it as an organization setting is refused, and it is never echoed.
+
+Direct synthesis measurements (`am_*`/`af_*`/`bf_*`/`bm_*`, about 6 s utterances): real-time factor 0.025–0.029, about 0.15–0.20 s per utterance after warm-up. Warm-up is about 18 s cold and about 4 s warm.
+
+**Not yet accepted.**
+- Owner listening judgement on all nine voices. The owner has heard the voices and rejected `am_adam`. `af_nova`/`af_sky` (Priya/Nadia) measured close in pitch and spectral centroid (160/154 Hz, about 2150 Hz), so they need a listening check.
+- Narrator/NVDA coexistence with speech.
+- Embedded WebView2 playback (blocked by native-execution policy, #17).

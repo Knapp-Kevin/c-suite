@@ -161,7 +161,7 @@ const server=createServer(async(req,res)=>{
    let profile=null;
    try{
     const raw=await readFile(voiceProfileFilePath,'utf8');
-    try{profile=validateVoiceProfileJson(raw,new Set(library.agents.keys()));sessionVoice.endpoint=JSON.parse(profile).endpoint}catch{profile=raw}
+    try{profile=validateVoiceProfileJson(raw,new Set(library.agents.keys()),{dropBlocked:true});sessionVoice.endpoint=JSON.parse(profile).endpoint}catch{profile=raw}
    }catch(e){if(e?.code!=='ENOENT')throw new BoardError('Failed to read voice profile',500)}
    return json(res,200,{profile,endpoint:sessionVoice.endpoint,hasToken:!!sessionVoice.token});
   }
@@ -215,7 +215,8 @@ const server=createServer(async(req,res)=>{
    const input=await body(req);
    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['input','model','voice','speed'].includes(k)))throw new BoardError('Only speech text, model, voice, and speed are permitted');
    const ctrl=new AbortController();
-   req.once('close',()=>{if(!res.writableEnded)ctrl.abort()});
+   // The request stream has already closed once its body is read; the response closes when the client disconnects.
+   res.once('close',()=>{if(!res.writableFinished)ctrl.abort()});
    const client=createSonicRiftClient({baseUrl:sessionVoice.endpoint,token:sessionVoice.token});
    const result=await client.synthesize({input:input.input,model:input.model,voice:input.voice,speed:input.speed??1,signal:ctrl.signal});
    res.writeHead(200,{'Content-Type':result.contentType,'Content-Length':String(result.audio.length),'X-Audio-Watermark':result.watermark,'Cache-Control':'no-store'});

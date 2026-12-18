@@ -118,6 +118,10 @@ if(!(process.env.C_SUITE_ALLOW_LOOPBACK_MOCKS==='1'&&process.env.C_SUITE_NO_BROW
  for(const name of ['C_SUITE_ALLOW_LOOPBACK_MOCKS','C_SUITE_OPENROUTER_BASE_URL','C_SUITE_ANTHROPIC_BASE_URL','C_SUITE_OPENAI_BASE_URL'])delete process.env[name];
 }
 process.env.C_SUITE_DB_PATH=profile.path;
+// Optional local voice: Start-Sonic-Rift-Voice.cmd keeps its loopback bearer token here.
+if(!process.env.C_SUITE_SONIC_RIFT_TOKEN){
+ try{const t=readFileSync(fileURLToPath(new URL('../local/sonic-rift/api-token',import.meta.url)),'utf8').trim();if(/^[A-Za-z0-9_-]{32,128}$/.test(t))process.env.C_SUITE_SONIC_RIFT_TOKEN=t}catch{}
+}
 
 const releaseLock=appMode?await acquireLaunchLock(lockFile):()=>{};
 let boundUrl=defaultUrl;

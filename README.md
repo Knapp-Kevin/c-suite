@@ -199,4 +199,11 @@ From a clean checkout, run `npm run qualify:w1` to collect exact-commit native, 
 
 ### Optional Sonic Rift local voice
 
-If you run [Sonic Rift](https://github.com/Knapp-Kevin/sonic-rift) locally on `http://127.0.0.1:8765` (with `hexgrad/Kokoro-82M` and 9 preset voices), open **Runtime settings** -> **Local voice & Sonic Rift**, select **Sonic Rift (local neural API)**, click **Connect & load voices**, assign or apply the 9 Kokoro preset voices, and save your voice profile. In **Consult**, expand **Optional local voice**, load voices, and explicitly check the session consent box. Text remains authoritative whenever Sonic Rift is offline or disabled.
+Voice is optional; text is always the authoritative record.
+
+1. One-time setup: Sonic Rift's Kokoro engine environment (`<sonic-rift>\engines\kokoro\.venv`, see [voice admission brief](docs/qualification/voice-admission-brief.md)) and the `hexgrad/Kokoro-82M` weights in your local Hugging Face cache.
+2. Double-click [Start-Sonic-Rift-Voice.cmd](Start-Sonic-Rift-Voice.cmd). It serves Sonic Rift's local speech API on `http://127.0.0.1:8765` without its desktop UI, offline, with a random bearer token kept in `local\sonic-rift\api-token` (git-ignored). Set `SONIC_RIFT_HOME` if your checkout is not `C:\dev\mythologiq\sonic-rift\sr-main`.
+3. Start C-Suite as usual; the launcher picks up that token. In **Runtime settings → Local voice & Sonic Rift**, choose **Sonic Rift (local neural API)**, click **Connect & load voices**, apply the Kokoro defaults (or pick your own per executive), preview, and save the voice profile.
+4. In **Consult**, expand **Optional local voice**, load voices, tick the session consent box and enable. Replies are read one at a time; **Stop**, **Mute** and **Disable** take effect immediately, and stopping also stops synthesis on the GPU.
+
+Live qualification (`python -B tools/qualify-sonic-rift-live.py`, with the voice host running) exercises real synthesis and playback in Microsoft Edge; it is not a substitute for listening yourself.

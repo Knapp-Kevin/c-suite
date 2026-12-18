@@ -12,6 +12,8 @@ import {createSonicRiftVoiceAdapter} from '../public/sonic-rift-voice.mjs';
 import {createVoiceQueue} from '../public/voice-queue.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
+// Alex has no product default; tests assign a non-default voice explicitly.
+const TEST_VOICES=Object.freeze({...DEFAULT_KOKORO_VOICES,alex:'am_fenrir'});
 const AGENTS=new Set(['alex','marcus','priya','elena','nadia','adrian','morgan','daniel','samira']);
 
 test('validateSonicRiftUrl enforces 127.0.0.1 HTTP loopback without credentials, queries, or path traversal',()=>{
@@ -23,7 +25,10 @@ test('validateSonicRiftUrl enforces 127.0.0.1 HTTP loopback without credentials,
 });
 
 test('validateVoiceProfileJson accepts 9 distinct Kokoro voices and rejects tokens or consent fields',()=>{
- const valid=JSON.stringify({schemaVersion:1,provider:'sonic-rift-local',endpoint:'http://127.0.0.1:8765',model:'hexgrad/Kokoro-82M',rate:1,voices:DEFAULT_KOKORO_VOICES});
+ const valid=JSON.stringify({schemaVersion:1,provider:'sonic-rift-local',endpoint:'http://127.0.0.1:8765',model:'hexgrad/Kokoro-82M',rate:1,voices:TEST_VOICES});
+ assert.equal(DEFAULT_KOKORO_VOICES.alex,undefined);
+ assert.throws(()=>validateVoiceProfileJson(JSON.stringify({...JSON.parse(JSON.stringify({schemaVersion:1,provider:'sonic-rift-local',endpoint:'http://127.0.0.1:8765',model:'hexgrad/Kokoro-82M',rate:1})),voices:{...TEST_VOICES,alex:'am_adam'}}),AGENTS),/not permitted/);
+ assert.equal(JSON.parse(validateVoiceProfileJson(JSON.stringify({schemaVersion:1,provider:'sonic-rift-local',endpoint:'http://127.0.0.1:8765',model:'hexgrad/Kokoro-82M',rate:1,voices:{...TEST_VOICES,alex:'am_adam'}}),AGENTS,{dropBlocked:true})).voices.alex,undefined);
  const normalized=validateVoiceProfileJson(valid,AGENTS);
  assert.equal(Object.keys(JSON.parse(normalized).voices).length,9);
  assert.throws(()=>validateVoiceProfileJson(JSON.stringify({...JSON.parse(valid),token:'secret'}),AGENTS),/Invalid voice profile schema/);
@@ -40,7 +45,7 @@ test('Sonic Rift HTTP proxy, Bearer auth redaction, non-saving buffered WAV, Sto
    if(req.headers.authorization!=='Bearer sr-secret-token-99'){res.writeHead(401,{'Content-Type':'application/json'});res.end(JSON.stringify({error:{message:'Unauthorized'}}));return}
    if(req.url==='/v1/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,model:'hexgrad/Kokoro-82M',busy:false}));return}
    if(req.url==='/v1/models'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({object:'list',data:[{id:'hexgrad/Kokoro-82M',backend:'kokoro'}]}));return}
-   if(req.url==='/v1/voices'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({object:'list',data:Object.values(DEFAULT_KOKORO_VOICES).map(id=>({id,name:id,language:'en'}))}));return}
+   if(req.url==='/v1/voices'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({object:'list',data:[...Object.values(TEST_VOICES),'am_adam'].map(id=>({id,name:id,language:'en'}))}));return}
    if(req.url==='/v1/audio/speech'){
     if(failSpeech){res.writeHead(503);res.end();return}
     const parsed=JSON.parse(body);
@@ -78,11 +83,13 @@ test('Sonic Rift HTTP proxy, Bearer auth redaction, non-saving buffered WAV, Sto
   const health=await (await fetch(o1+'/api/voice/sonic-rift/health')).json();
   assert.equal(health.reachable,true);
   const voices=await (await fetch(o1+'/api/voice/sonic-rift/voices')).json();
-  assert.equal(voices.voices.length,9);
+  assert.equal(voices.voices.length,9);assert.ok(!voices.voices.some(v=>v.id==='am_adam'),'blocked voice offered');
 
   // Speech proxy rejects extra/unauthorized fields (never forwards org context or credentials)
   const rejectExtra=await fetch(o1+'/api/voice/sonic-rift/speech',{method:'POST',headers:{origin:o1,'x-boardroom-request':'1','Content-Type':'application/json'},body:JSON.stringify({input:'Hello',model:'hexgrad/Kokoro-82M',voice:'am_adam',speed:1,organization:'secret'})});
   assert.equal(rejectExtra.status,400);
+  const blocked=await fetch(o1+'/api/voice/sonic-rift/speech',{method:'POST',headers:{origin:o1,'x-boardroom-request':'1','Content-Type':'application/json'},body:JSON.stringify({input:'Hello',model:'hexgrad/Kokoro-82M',voice:'AM_ADAM ',speed:1})});
+  assert.equal(blocked.status,400);assert.match((await blocked.json()).error,/not permitted/);
 
   // Queue + adapter sequential playback & Stop-silence
   const played=[];
@@ -98,13 +105,13 @@ test('Sonic Rift HTTP proxy, Bearer auth redaction, non-saving buffered WAV, Sto
     });
    }
   });
-  const queue=createVoiceQueue({adapter,admission:{providerId:'sonic-rift-local',approved:true,dataHandling:'local-only',cost:'zero',remoteFallback:false},profiles:DEFAULT_KOKORO_VOICES});
+  const queue=createVoiceQueue({adapter,admission:{providerId:'sonic-rift-local',approved:true,dataHandling:'local-only',cost:'zero',remoteFallback:false},profiles:TEST_VOICES});
   assert.equal(queue.enable(true),true);
   assert.equal(queue.enqueue({officerId:'alex',text:'Alex speaks first.'}),true);
   assert.equal(queue.enqueue({officerId:'daniel',text:'Daniel speaks second.'}),true);
   await new Promise(r=>setTimeout(r,200));
   assert.equal(calls.length,2);
-  assert.equal(calls[0].voice,'am_adam');
+  assert.equal(calls[0].voice,'am_fenrir');
   assert.equal(calls[1].voice,'am_michael');
   assert.equal(calls[0].stream,false);
   assert.equal(played.length,2);
@@ -117,7 +124,7 @@ test('Sonic Rift HTTP proxy, Bearer auth redaction, non-saving buffered WAV, Sto
   assert.equal(queue.status().enabled,false);
 
   // Save workspace voice profile -> restart on a DIFFERENT port -> profile persists without token
-  const vProf=JSON.stringify({schemaVersion:1,provider:'sonic-rift-local',endpoint:srUrl,model:'hexgrad/Kokoro-82M',rate:1,voices:DEFAULT_KOKORO_VOICES});
+  const vProf=JSON.stringify({schemaVersion:1,provider:'sonic-rift-local',endpoint:srUrl,model:'hexgrad/Kokoro-82M',rate:1,voices:TEST_VOICES});
   const saveProf=await fetch(o1+'/api/voice/profile',{method:'POST',headers:{origin:o1,'x-boardroom-request':'1','Content-Type':'application/json'},body:JSON.stringify({action:'save',profileJson:vProf})});
   assert.equal(saveProf.status,200);
   s1.kill();await once(s1,'exit');s1=null;
@@ -135,4 +142,24 @@ test('Sonic Rift HTTP proxy, Bearer auth redaction, non-saving buffered WAV, Sto
   await new Promise(resolve=>srServer.close(resolve));
   rmSync(dbDir,{recursive:true,force:true});
  }
+});
+
+test('client disconnect from the speech proxy aborts the upstream Sonic Rift request',{timeout:20000},async()=>{
+ let upstreamClosedAt=0,upstreamStartedAt=0;
+ const sr=createServer((req,res)=>{
+  req.resume();req.on('end',()=>{upstreamStartedAt=Date.now();res.on('close',()=>{if(!res.writableFinished)upstreamClosedAt=Date.now()});setTimeout(()=>{if(!res.destroyed){res.writeHead(200,{'Content-Type':'audio/wav'});res.end('RIFF')}},5000)});
+ });
+ await new Promise(resolve=>sr.listen(0,'127.0.0.1',resolve));
+ const dbDir=mkdtempSync(join(tmpdir(),'cs-sr-cancel-'));
+ const child=spawn(process.execPath,['src/server.mjs'],{cwd:root,env:{...process.env,PORT:'0',C_SUITE_DB_PATH:join(dbDir,'w.sqlite'),C_SUITE_SONIC_RIFT_URL:'http://127.0.0.1:'+sr.address().port,C_SUITE_SONIC_RIFT_TOKEN:'t'},stdio:['ignore','pipe','pipe']});
+ try{
+  const origin=await new Promise((resolve,reject)=>{let out='';const t=setTimeout(()=>reject(Error('timeout '+out)),8000);child.stdout.on('data',d=>{out+=d;const m=/C-Suite boardroom: (http:\/\/127\.0\.0\.1:\d+)/.exec(out);if(m){clearTimeout(t);resolve(m[1])}})});
+  const ctrl=new AbortController();
+  const pending=fetch(origin+'/api/voice/sonic-rift/speech',{method:'POST',signal:ctrl.signal,headers:{origin,'x-boardroom-request':'1','Content-Type':'application/json'},body:JSON.stringify({input:'Fictional briefing.',voice:'am_onyx'})}).catch(e=>e.name);
+  for(const t0=Date.now();!upstreamStartedAt&&Date.now()-t0<5000;)await new Promise(r=>setTimeout(r,20));assert.ok(upstreamStartedAt,'upstream never received the request');
+  const abortedAt=Date.now();ctrl.abort();assert.equal(await pending,'AbortError');
+  while(!upstreamClosedAt&&Date.now()-abortedAt<3000)await new Promise(r=>setTimeout(r,20));
+  assert.ok(upstreamClosedAt,'upstream request stayed open after the client disconnected');
+  assert.ok(upstreamClosedAt-abortedAt<1000);
+ }finally{child.kill();await once(child,'exit');sr.close();rmSync(dbDir,{recursive:true,force:true})}
 });
