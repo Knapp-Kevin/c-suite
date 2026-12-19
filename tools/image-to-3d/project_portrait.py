@@ -254,8 +254,12 @@ xs_ = vr[fr0, 0]; cmid = np.abs(xs_ - np.median(xs_)) < 0.25 * np.ptp(xs_)
 ref = np.median(proj[fr0][cmid], 0)
 
 
-def skin(cc, sig=0.16):
-    return np.exp(-(((cc - ref) ** 2).sum(1)) / sig ** 2)
+def skin(cc):
+    """Skin score from chromaticity, with a wide brightness band: highlights and shadowed skin
+    count, black or grey hair, cloth and background do not."""
+    ch = cc / (cc.sum(1, keepdims=True) + 1e-4); rch = ref / ref.sum()
+    lr = (cc @ LUM) / (ref @ LUM)
+    return np.exp(-((ch - rch) ** 2).sum(1) / 0.05 ** 2) * np.clip((lr - 0.3) / 0.2, 0, 1) * np.clip((3.2 - lr) / 0.4, 0, 1)
 
 
 gcn = np.clip(gc * np.clip(ref / (np.median(gc[fr0][cmid], 0) + 1e-4), 0.7, 2.0), 0, 1)
@@ -293,10 +297,30 @@ Adj = sp_.coo_matrix((np.ones(len(E) * 2, np.float32), (np.r_[E[:, 0], E[:, 1]],
 deg = np.asarray(Adj.sum(1)).ravel() + 1e-6
 # "face core": surface whose photographed surroundings are skin (covers skin the camera could
 # not see: behind spectacle lenses, beside the nose, the far cheek)
-m_ = (head & (wgt > 0.5)).astype(np.float32); num = m_ * sp.astype(np.float32); den = m_.copy()
-for _ in range(60):
-    num = 0.5 * num + 0.5 * (Adj @ num) / deg; den = 0.5 * den + 0.5 * (Adj @ den) / deg
-core = np.where(head, np.clip((num / np.maximum(den, 1e-6) - 0.55) / 0.2, 0, 1) * (den > 1e-4), 0).astype(np.float32)
+# Harmonic over the unphotographed head surface, with photographed vertices as the boundary
+# (1 on skin, 0 elsewhere), so a hidden patch enclosed by skin scores high however large it is.
+from scipy.sparse.linalg import splu
+kn_ = head & (wgt > 0.5); un_ = np.nonzero(head & ~kn_)[0]
+core = np.zeros(len(v), np.float32); core[kn_] = sp[kn_]
+if len(un_):
+    A_uu = Adj[un_][:, un_]; A_uk = Adj[un_][:, np.nonzero(kn_)[0]]
+    dg_ = np.asarray(Adj[un_].sum(1)).ravel()   # neighbours outside the head count as 0
+    core[un_] = splu((sp_.diags(dg_ + 1e-3) - A_uu).tocsc().astype(np.float64)).solve((A_uk @ sp[kn_]).astype(np.float64))
+print('harmonic core: unphotographed', len(un_), 'raw>0.5', int((core[un_] > 0.5).sum()))
+# Spatial test as well (the mesh is not one connected sheet): photographed surface close by is
+# skin, and it lies on several sides of the vertex.
+hs_ = np.ptp(v[head, 2])
+kv_ = np.nonzero(kn_)[0][::3]
+dkn, ikn = cKDTree(v[kv_]).query(v[un_], k=40, distance_upper_bound=0.12 * hs_)
+okn = np.isfinite(dkn); ikn = np.where(okn, ikn, 0)
+cnt = okn.sum(1)
+frac = (sp[kv_][ikn] * okn).sum(1) / np.maximum(cnt, 1)
+dirs = (v[kv_][ikn] - v[un_][:, None, :]); dirs /= np.linalg.norm(dirs, axis=2, keepdims=True) + 1e-9
+spread = 1.0 - np.linalg.norm((dirs * okn[..., None]).sum(1), axis=1) / np.maximum(cnt, 1)
+encl = (cnt >= 20) & (frac > 0.8) & (spread > 0.25)
+print('spatially enclosed by skin', int(encl.sum()), 'head size', round(float(hs_), 3))
+core[un_] = np.maximum(core[un_], np.where(encl, 1.0, 0.0))
+core = np.where(head, np.clip((core - 0.5) / 0.2, 0, 1), 0).astype(np.float32)
 # --- mirror fill: the side of the face the camera cannot see takes the photo of the side it can.
 # Sagittal plane of the head (in the camera frame): normal (cos a, sin a, 0), offset t.
 skin_v = np.nonzero(head & (sg > 0.45))[0]
@@ -377,26 +401,129 @@ d['photo_g'] = pg; d['mirror_g'] = mg
 print('delight gain mean', round(float(pg[bi].mean()), 3), 'max', round(float(Gimg.max()), 2))
 Image.fromarray((np.clip(img * Gimg[..., None], 0, 1) * 255).astype(np.uint8)).save(dst.replace('.npz', '-delight.png'))
 
-# --- skin left with neither view: smooth photo skin tone, keeping the Gaussian shading detail
-left = head & ((sg > 0.5) | (core > 0.5)) & (wgt + mw < 0.6)
-gsk = np.nonzero(head & (sp > 0.6) & (wgt > 0.75))[0]
-if left.sum() and len(gsk) > 50:
-    dk2, ik2 = cKDTree(v[gsk]).query(v[left], k=12)
+# --- skin the camera could not see (beside the nose, behind spectacle lenses, the far cheek):
+# membrane-interpolate the photographed skin across the mesh, so hidden patches continue the
+# surrounding skin instead of showing the generator's shadows or a misplaced mirror image.
+unk = head & ((sg > 0.5) | (core > 0.4)) & (wgt < 0.75)
+srcm = head & (wgt >= 0.75) & (sp > 0.55)
+for _ in range(2):   # grow over small non-skin specks (lens glare, frame shadows) inside the face core
+    unk |= head & (core > 0.6) & (wgt < 0.75) & ((Adj @ unk.astype(np.float32)) > 0)
+ui_ = np.nonzero(unk)[0]
+if len(ui_) and srcm.sum() > 50:
+    A_uu = Adj[ui_][:, ui_]; A_us = Adj[ui_][:, np.nonzero(srcm)[0]]
+    dg = np.asarray(A_uu.sum(1)).ravel() + np.asarray(A_us.sum(1)).ravel()
+    rhs = A_us @ proj[srcm]
+    # weak pull to the local photographed skin tone keeps patches with no photographed border defined
+    dk2, ik2 = cKDTree(v[srcm]).query(v[ui_], k=12)
     wk2 = 1.0 / (dk2 + 5e-3); wk2 /= wk2.sum(1, keepdims=True)
-    tone = (proj[gsk][ik2] * wk2[..., None]).sum(1)
-    gl = gc_adj[left] @ LUM
-    detail = np.clip(gl / ((gc_adj[gsk][ik2] @ LUM) * wk2).sum(1).clip(0.05), 0.7, 1.2)
-    keep = np.clip((wgt + mw)[left] / 0.6, 0, 1)[:, None]
-    gc_adj[left] = np.clip(tone * detail[:, None], 0, 1) * (1 - keep) + gc_adj[left] * keep
-    print('skin toned', int(left.sum()))
+    tone = (proj[srcm][ik2] * wk2[..., None]).sum(1)
+    lam = 0.02
+    M = (sp_.diags(dg + lam) - A_uu).tocsc().astype(np.float64)
+    fillc = splu(M).solve((rhs + lam * tone).astype(np.float64))
+    shade = np.clip((gc_adj[ui_] @ LUM) / ((gc_adj[srcm][ik2] @ LUM) * wk2).sum(1).clip(0.05), 0.92, 1.05)
+    gc_adj[ui_] = np.clip(fillc * shade[:, None], 0, 1)
+    mw[ui_] = 0
+    print('skin filled', len(ui_))
 
 base = mproj * mw[:, None] + gc_adj * (1 - mw[:, None])
 d['colors'] = (proj * wgt[:, None] + base * (1 - wgt[:, None])).astype(np.float32)
 d['gauss_adj'] = gc_adj.astype(np.float32)
 d['photo_w'] = wgt.astype(np.float32)
+d['skin_fill'] = unk.astype(np.float32); d['head'] = head.astype(np.float32); d['sg'] = sg.astype(np.float32); d['sp'] = sp.astype(np.float32); d['core'] = core
 d['photo_px'] = np.stack([uf, wf], 1).astype(np.float32)   # in the 518 preprocessed frame
 d['mirror_w'] = mw.astype(np.float32)
 d['mirror_px'] = mpx
+# --- standard face mesh: the fitted MediaPipe face (clean, symmetric topology) replaces the
+# generator's face. Its texture comes straight from the portrait, with the far side mirrored.
+if os.environ.get('FACE_LM'):
+    import face_mask
+    P = np.load(os.environ['FACE_LM'])['lm'][:468].astype(np.float64)
+    photo_full = cv2.imread(os.environ['PHOTO_FULL']); Hp, Wp = photo_full.shape[:2]
+    bx0, by0, bx1, by1 = [float(x) for x in os.environ['BOX'].split(',')]
+    kx = 518.0 / (bx1 - bx0); k1 = 1024.0 / Wp
+    lu = (P[:, 0] * k1 - bx0) * kx; lw = (P[:, 1] * k1 - by0) * kx; lz = P[:, 2] * k1 * kx
+    # the same lighting gain the bust's photo texture gets, in portrait pixels
+    Mg = np.array([[1 / (k1 * kx), 0, bx0 / k1], [0, 1 / (k1 * kx), by0 / k1]], np.float32)
+    Gfull = cv2.warpAffine(Gimg, Mg, (Wp, Hp), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0)
+    T, wdir, (Vc, uvc, Fc, mirc), _ = face_mask.build(photo_full, P, gain=Gfull)
+    cv2.imwrite(dst.replace('.npz', '-face.png'), T)
+    # depth: MediaPipe gives relative depth in pixels; seat it on the generator's front surface
+    li_ = (np.clip(np.round(lw).astype(int), 0, H - 1), np.clip(np.round(lu).astype(int), 0, W - 1))
+    zg = zbuf[li_]; okz = np.isfinite(zg) & (wdir > 0.6); zg = np.where(np.isfinite(zg), zg, 0.0)
+    zl = lz / s_
+    # robust fit of depth scale, tilt and offset to the generator's surface where the photo shows skin
+    spl = skin(bilinear(img, lu, lw)); print('face depth points', int(okz.sum()), 'on skin', int((okz & (spl > 0.4)).sum()))
+    if (okz & (spl > 0.4)).sum() >= 150: okz &= spl > 0.4
+    A_ = np.stack([zl, (lu - W / 2) / s_, (lw - H / 2) / s_, np.ones(len(zl))], 1); wz = okz.astype(np.float64)
+    for _ in range(8):
+        co_ = np.linalg.lstsq(A_ * wz[:, None], zg * wz, rcond=None)[0] if True else None
+        co_[0] = np.clip(co_[0], 0.85, 1.25); co_[1:3] = np.clip(co_[1:3], -0.45, 0.45)
+        res_ = np.where(okz, zg - A_ @ co_, 0.0); co_[3] += np.median(res_[okz]); res_ = np.where(okz, zg - A_ @ co_, 0.0)
+        wz = okz / (1.0 + (res_ / 0.008) ** 2)
+    a_d = float(co_[0]); Yc = A_ @ co_
+    print('face depth fit', np.round(co_, 3))
+    pf = p[3] / (p[3] + Yc) if p[3] > 0 else np.ones_like(Yc)
+    Mc = np.stack([(lu - W / 2 - p[1]) / (s_ * pf), Yc, -(lw - H / 2 - p[2]) / (s_ * pf)], 1)
+    Mv = np.stack([c_ * Mc[:, 0] - sn_ * Mc[:, 1], sn_ * Mc[:, 0] + c_ * Mc[:, 1], Mc[:, 2]], 1)   # mesh frame
+    print('face mesh depth scale', round(a_d, 2), 'fit residual', round(float(np.median(np.abs(zg[okz] - Yc[okz]))), 4))
+    # drop the outermost ring (hairline, jaw edge): the generator keeps those
+    def boundary(F_):
+        E_ = np.sort(np.concatenate([F_[:, [0, 1]], F_[:, [1, 2]], F_[:, [2, 0]]]), 1)
+        ue, ct = np.unique(E_, axis=0, return_counts=True)
+        return np.unique(ue[ct == 1])
+    Fk = Fc[~np.isin(Fc, boundary(Fc)).any(1)]
+    bnd = boundary(Fk)
+    fnm = np.cross(Mv[Fk[:, 1]] - Mv[Fk[:, 0]], Mv[Fk[:, 2]] - Mv[Fk[:, 0]])
+    to_cam = np.array([c_ * 0 - sn_ * -1.0, sn_ * 0 + c_ * -1.0, 0.0])   # camera direction (-Y in the camera frame) in the mesh frame
+    if np.median(fnm @ to_cam) < 0: Fk = Fk[:, ::-1]
+    mn = face_mask.vnormals(Mv, Fk)
+    # Seam: the generator's surface is shrink-wrapped to sit just under the mask's outer ring and
+    # eased back to its own shape over a few centimetres beyond it; what the mask's interior
+    # covers is removed.
+    eps_ = 0.006 * hs_
+    # rings in from the mask's edge, per vertex; only what lies two rings in is cut away, so the
+    # decimated generator surface always overlaps the mask's rim
+    dep = np.full(len(Mv), 99); dep[bnd] = 0
+    for k_ in range(1, 4):
+        nx = np.unique(Fk[(dep[Fk] == k_ - 1).any(1)]); dep[nx[dep[nx] == 99]] = k_
+    fdep = dep[Fk].min(1); inner_f = fdep >= 2
+    def samples(F_, n_=5):
+        bar = np.array([[i, j, n_ - i - j] for i in range(n_ + 1) for j in range(n_ + 1 - i)], np.float64) / n_
+        pts = np.einsum('kb,fbc->fkc', bar, Mv[F_]).reshape(-1, 3)
+        nr = np.einsum('kb,fbc->fkc', bar, mn[F_]).reshape(-1, 3)
+        return pts, nr / (np.linalg.norm(nr, axis=1, keepdims=True) + 1e-9)
+    (S_in, N_in), (S_out, N_out) = samples(Fk[inner_f]), samples(Fk[~inner_f])
+    S_all = np.concatenate([S_in, S_out]); N_all = np.concatenate([N_in, N_out])
+    npt = len(S_out) // int((~inner_f).sum())
+    E_all = np.concatenate([np.full(len(S_in), 0.02 * hs_), np.repeat(np.where(fdep[~inner_f] == 0, eps_, 0.014 * hs_), npt)])
+    dS, iS = cKDTree(S_all).query(v)
+    rel = v - S_all[iS]; hgt = (rel * N_all[iS]).sum(1)
+    lat = np.linalg.norm(rel - hgt[:, None] * N_all[iS], axis=1)
+    # removed only where the vertex sits squarely under the mask's interior; anything off its
+    # edge (under the chin, beside the jaw) stays, so no view looks into the hollow bust
+    # (and whatever inner surface the generator left up to a fifth of a head behind the mask:
+    # with the skin in front of it gone it would be laid out and baked as if it were visible)
+    covered = (iS < len(S_in)) & (lat < 0.012 * hs_) & (dS < 0.06 * hs_)
+    wl = np.clip(1.0 - np.maximum(lat - 0.01 * hs_, 0) / (0.12 * hs_), 0, 1) ** 2
+    wh = np.clip(2.0 - np.abs(hgt) / (0.05 * hs_), 0, 1)
+    wf_ = np.clip(((vn * N_all[iS]).sum(1) + 0.1) / 0.4, 0, 1)
+    mv_ = ~covered & (hgt > -E_all[iS])   # only ever pushed back under the mask; the skirt closes what is left
+    print('seam: moved', int((mv_ & (wl * wh * wf_ > 0.5)).sum()), 'removed', int(covered.sum()))
+    v = v - np.where(mv_, (hgt + E_all[iS]) * wl * wh * wf_, 0.0)[:, None] * N_all[iS]
+    f = f[~covered[f].any(1)]
+    d['vertices'] = v.astype(np.float32); d['faces'] = f
+    used = np.unique(Fk); remap = np.full(len(Mv), -1); remap[used] = np.arange(len(used))
+    FV = Mv[used]; FF = remap[Fk]; FUV = uvc[used]
+    # a skirt: the mask's rim turned back into the head, so no angle sees a gap behind its edge
+    E3 = np.concatenate([FF[:, [0, 1]], FF[:, [1, 2]], FF[:, [2, 0]]])
+    key = np.sort(E3, 1); _, inv_, cnt_ = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+    be = E3[cnt_[inv_.ravel()] == 1]
+    rim = np.unique(be); rmap = np.full(len(FV), -1); rmap[rim] = len(FV) + np.arange(len(rim))
+    nrm_ = mn[used][rim]; nrm_ /= np.linalg.norm(nrm_, axis=1, keepdims=True) + 1e-9
+    FV = np.concatenate([FV, FV[rim] - 0.07 * hs_ * nrm_]); FUV = np.concatenate([FUV, FUV[rim]])
+    FF = np.concatenate([FF, np.stack([be[:, 1], be[:, 0], rmap[be[:, 0]]], 1), np.stack([be[:, 1], rmap[be[:, 0]], rmap[be[:, 1]]], 1)])
+    d['face_v'] = FV.astype(np.float32); d['face_f'] = FF.astype(np.int32); d['face_uv'] = FUV.astype(np.float32)
+    print('face mesh', len(used), 'vertices', len(Fk), 'triangles; generator faces removed under it', int(covered.sum()), 'vertices')
 d['projection'] = np.array([*p, YAW[0]], np.float64)
 np.savez_compressed(dst, **d)
 print('projected', round(float(sel.mean()), 3), 'gain', np.round(gain, 2))

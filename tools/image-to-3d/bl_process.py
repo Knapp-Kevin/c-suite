@@ -4,7 +4,9 @@ blender -b --python bl_process.py -- <in.npz> <out.glb> <preview.png> [target_fa
 """
 import sys, math, os
 import numpy as np
-import bpy, bmesh
+import bpy, bmesh, time
+_t0 = time.time()
+def _tick(nm): print('TIME', nm, round(time.time() - _t0, 1), flush=True)
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 src, out_glb, preview = argv[:3]
@@ -33,6 +35,12 @@ if HAS_PHOTO:
     ct, st = math.cos(turn), math.sin(turn)
     v = np.stack([ct * v[:, 0] - st * v[:, 1], st * v[:, 0] + ct * v[:, 1], v[:, 2]], 1)
     yaw -= turn
+HAS_FACE = HAS_PHOTO and 'face_v' in d.files and bool(os.environ.get('FACE_TEX'))
+FACE_PX = 640   # the face mesh's own square of the atlas, bottom left
+if HAS_FACE:
+    fv_ = d['face_v'].astype(np.float64); ff_ = d['face_f'].astype(np.int64); fuv_ = d['face_uv'].astype(np.float64)
+    fv_ = np.stack([ct * fv_[:, 0] - st * fv_[:, 1], st * fv_[:, 0] + ct * fv_[:, 1], fv_[:, 2]], 1)
+    target -= len(ff_)
 
 me = bpy.data.meshes.new('Bust')
 me.vertices.add(len(v)); me.vertices.foreach_set('co', v.ravel())
@@ -70,8 +78,8 @@ for vert in bm.verts:
             if o.index not in seen: seen.add(o.index); stack.append(o)
     islands.append(isl)
 islands.sort(key=len, reverse=True)
-for isl in islands[1:]:
-    bmesh.ops.delete(bm, geom=isl, context='VERTS')
+_drop = [x for isl in islands[1:] for x in isl]
+if _drop: bmesh.ops.delete(bm, geom=_drop, context='VERTS')
 if HAS_PHOTO:
     # Soften the generator's lumpy hair: smooth what the portrait does not texture, above the shoulders.
     lay_w = bm.verts.layers.float['PW']; lay_m = bm.verts.layers.float['MW']
@@ -81,6 +89,7 @@ if HAS_PHOTO:
         bmesh.ops.smooth_vert(bm, verts=hair, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
 bm.to_mesh(me); bm.free()
 
+_tick('loaded')
 hi = ob
 hi.name = 'Hi'
 mat_hi = bpy.data.materials.new('HiMat'); mat_hi.use_nodes = True
@@ -124,6 +133,22 @@ bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.act
 dec = lo.modifiers.new('dec', 'DECIMATE'); dec.ratio = min(1.0, target / max(1, len(lo_me.polygons)))
 bpy.ops.object.modifier_apply(modifier='dec')
 for a_ in list(lo_me.color_attributes): lo_me.color_attributes.remove(a_)
+if HAS_FACE:
+    # Decimation leaves the bust coarse enough to poke through the face mesh here and there:
+    # push what ends up in front of the mask (inside its outline) back under it.
+    from mathutils.bvhtree import BVHTree as _B2
+    from mathutils import Vector as _V2
+    ta_ = fuv_[ff_]; ua_ = np.abs(np.cross(ta_[:, 1] - ta_[:, 0], ta_[:, 2] - ta_[:, 0]))
+    mk_ = ff_[ua_ > 1e-12]                                  # the mask itself, without its skirt
+    mb_ = _B2.FromPolygons(fv_.tolist(), mk_.tolist())
+    hd_ = float(np.ptp(fv_[:, 2])); eps2 = 0.012 * hd_; npush = 0
+    for vv in lo_me.vertices:
+        loc, nr, _, dist = mb_.find_nearest(vv.co, 0.12 * hd_)
+        if loc is None: continue
+        rel_ = vv.co - loc; h_ = rel_.dot(nr)
+        if (rel_ - h_ * nr).length > 0.01 * hd_ or h_ < -eps2: continue   # off the mask's edge, or already under it
+        vv.co = vv.co - (h_ + eps2) * nr; npush += 1
+    print('FACE pushed under the mask', npush, 'vertices')
 bpy.ops.object.shade_smooth()
 # decimation can flip a few faces in tight creases (mouth corners); make them consistent
 bm_ = bmesh.new(); bm_.from_mesh(lo_me)
@@ -134,7 +159,13 @@ bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces)
 # turn it, or it bakes from the wrong side and shades dark.
 from mathutils.bvhtree import BVHTree as _BVH
 from mathutils import Vector as _V
-bvh_ = _BVH.FromBMesh(bm_)
+def occluders(bm__):
+    # what blocks a view of the bust: the bust itself and, in front of it, the face mesh
+    vs_ = [x.co[:] for x in bm__.verts]; ps_ = [[x.index for x in fc.verts] for fc in bm__.faces]
+    if HAS_FACE:
+        n0_ = len(vs_); vs_ += fv_.tolist(); ps_ += (ff_ + n0_).tolist()
+    return _BVH.FromPolygons(vs_, ps_)
+bvh_ = occluders(bm_)
 dirs_ = [_V((math.sin(a_), -math.cos(a_), e_)).normalized() for a_ in np.radians(np.arange(0, 360, 30)) for e_ in (0.0, 0.5)] + [_V((0, 0, 1))]
 nflip = 0
 for fc in bm_.faces:
@@ -155,6 +186,7 @@ sn = np.array([vv.normal[:] for vv in bm_.verts], np.float32); bm_.free()
 on = np.zeros(len(lo_me.vertices) * 3, np.float32); lo_me.vertices.foreach_get('normal', on); on = on.reshape(-1, 3)
 cn = 0.3 * on + 0.7 * sn; cn /= np.linalg.norm(cn, axis=1, keepdims=True) + 1e-9
 lo_me.normals_split_custom_set_from_vertices(cn.tolist())
+_tick('lo ready')
 TEX = int(argv[4]) if len(argv) > 4 else 1024
 if HAS_PHOTO:
     # Atlas 2W x W: left square = the face, laid out flat as seen from the direction that hides
@@ -165,7 +197,7 @@ if HAS_PHOTO:
     zs = [vv.co.z for vv in bm.verts]; zt = min(zs) + 0.45 * (max(zs) - min(zs))
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
-    bvh = BVHTree.FromBMesh(bm)
+    bvh = occluders(bm)
     cents = [(fc, fc.calc_center_median()) for fc in bm.faces]
     photo_dir = Vector((-math.sin(yaw), -math.cos(yaw), 0.0))
     def layout(ang, full):
@@ -192,7 +224,12 @@ if HAS_PHOTO:
     uvly = bm.loops.layers.uv.active
     for fc in front:
         for l in fc.loops:
-            r = rot(l.vert.co); l[uvly].uv = (0.5 * (0.5 + (r[0] - mid[0]) / span), 0.5 + (r[2] - mid[1]) / span)
+            r = rot(l.vert.co)
+            if HAS_FACE:   # the rest of the head's front shares the left square with the face mesh
+                kk = min((TEX - FACE_PX - 24) / (hi_[0] - lo_[0]), (TEX - 16) / (hi_[1] - lo_[1]))
+                l[uvly].uv = ((FACE_PX + 12 + (TEX - FACE_PX - 24) / 2 + (r[0] - mid[0]) * kk) / (2 * TEX), (TEX / 2 + (r[2] - mid[1]) * kk) / TEX)
+            else:
+                l[uvly].uv = (0.5 * (0.5 + (r[0] - mid[0]) / span), 0.5 + (r[2] - mid[1]) / span)
     bm.to_mesh(lo_me); bm.free()
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
@@ -217,6 +254,25 @@ bsdf.inputs['Roughness'].default_value = 0.62
 nt.nodes.active = tn
 lo_me.materials.append(mat)
 
+_tick('uv done')
+if HAS_FACE:
+    fm = bpy.data.meshes.new('Face')
+    fm.vertices.add(len(fv_)); fm.vertices.foreach_set('co', fv_.ravel())
+    fm.loops.add(ff_.size); fm.loops.foreach_set('vertex_index', ff_.ravel())
+    fm.polygons.add(len(ff_)); fm.polygons.foreach_set('loop_start', np.arange(0, ff_.size, 3)); fm.polygons.foreach_set('loop_total', np.full(len(ff_), 3))
+    fm.update(); fm.validate()
+    fl_ = fm.uv_layers.new(name='UVMap')
+    fuva = np.stack([fuv_[:, 0] * FACE_PX / (2 * TEX), fuv_[:, 1] * FACE_PX / TEX], 1).astype(np.float32)
+    fl_.data.foreach_set('uv', fuva[ff_.ravel()].ravel())
+    fm.polygons.foreach_set('use_smooth', np.ones(len(ff_), bool))
+    fm.materials.append(mat)
+    fo = bpy.data.objects.new('Face', fm); bpy.context.scene.collection.objects.link(fo)
+    fnr = np.zeros(len(fv_) * 3, np.float32); fm.vertices.foreach_get('normal', fnr)
+    fm.normals_split_custom_set_from_vertices(fnr.reshape(-1, 3).tolist())
+    bpy.ops.object.select_all(action='DESELECT'); fo.select_set(True); lo.select_set(True); bpy.context.view_layer.objects.active = lo
+    bpy.ops.object.join()
+    lo_me = lo.data
+    print('FACE mesh joined', len(ff_), 'triangles')
 sc = bpy.context.scene
 sc.render.engine = 'CYCLES'
 sc.cycles.samples = 1
@@ -235,7 +291,9 @@ sc.render.bake.max_ray_distance = float(os.environ.get("RAYD", "0.03"))
 sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
 sc.render.bake.margin = 8
 sc.render.bake.use_clear = False
+_tick('pre-bake')
 bpy.ops.object.bake(type='DIFFUSE')
+_tick('baked')
 # Texels whose bake ray missed the source keep the sentinel: grow the neighbouring colours into them.
 pxa = np.array(img.pixels[:], np.float32).reshape(img.size[1], img.size[0], 4)
 miss = (pxa[..., 0] > 0.9) & (pxa[..., 1] < 0.1) & (pxa[..., 2] > 0.9)
@@ -262,6 +320,7 @@ for c0, w0_ in lv[-2::-1]:
     has = w0_ > 0
     up = np.where(has[..., None], c0 / np.maximum(w0_, 1e-6)[..., None], up)
 pxa[miss, :3] = up[miss]; pxa[..., 3] = 1
+_tick('filled')
 if HAS_PHOTO:
     # Repair faces whose bake ray hit an inner shell of the source (they come out near black):
     # compare each face's texel with the colour the source has at that place, repaint the outliers.
@@ -295,7 +354,18 @@ if HAS_PHOTO:
             colr = np.clip(w0[..., None] * ec[0] + w1[..., None] * ec[1] + w2[..., None] * ec[2], 0, 1)
             pxa[y0:y1, x0:x1, :3][ins] = colr[ins]; fixed += 1
     print('BAKE repaired faces', fixed)
+if HAS_FACE:
+    import struct, zlib
+    ft = bpy.data.images.load(os.environ['FACE_TEX']); ft.colorspace_settings.name = 'Non-Color'   # raw sRGB values, as the atlas holds
+    fa = np.array(ft.pixels[:], np.float32).reshape(ft.size[1], ft.size[0], 4)
+    ys_ = (np.arange(FACE_PX) + 0.5) * ft.size[1] / FACE_PX - 0.5; xs_ = (np.arange(FACE_PX) + 0.5) * ft.size[0] / FACE_PX - 0.5
+    y0_ = np.clip(np.floor(ys_).astype(int), 0, ft.size[1] - 2); x0_ = np.clip(np.floor(xs_).astype(int), 0, ft.size[0] - 2)
+    ay = np.clip(ys_ - y0_, 0, 1)[:, None, None]; ax = np.clip(xs_ - x0_, 0, 1)[None, :, None]
+    g_ = lambda yy, xx: fa[yy][:, xx, :3]
+    pxa[:FACE_PX, :FACE_PX, :3] = (g_(y0_, x0_) * (1 - ay) * (1 - ax) + g_(y0_, x0_ + 1) * (1 - ay) * ax
+                                   + g_(y0_ + 1, x0_) * ay * (1 - ax) + g_(y0_ + 1, x0_ + 1) * ay * ax)
 img.pixels.foreach_set(pxa.ravel())
+_tick('repaired')
 img.filepath_raw = out_glb.replace('.glb', '.png'); img.file_format = 'PNG'; img.save()
 hi.hide_render = True
 bpy.ops.object.select_all(action='DESELECT'); lo.select_set(True); bpy.context.view_layer.objects.active = lo
@@ -315,6 +385,7 @@ lco = np.array([vv.co[:] for vv in lo.data.vertices])
 json.dump({'faces': len(me.polygons), 'min': lco.min(0).tolist(), 'max': lco.max(0).tolist(),
            'bottomColor': srgb_b.tolist(), 'bottomWidth': float(np.ptp(co[band, 0])), 'bottomDepth': float(np.ptp(co[band, 1]))},
           open(out_glb.replace('.glb', '.json'), 'w'), indent=1)
+_tick('exported')
 # Preview: three-quarter and front views
 sc = bpy.context.scene
 sc.cycles.samples = 32
