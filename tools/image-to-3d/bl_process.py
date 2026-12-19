@@ -2,7 +2,7 @@
 
 blender -b --python bl_process.py -- <in.npz> <out.glb> <preview.png> [target_faces]
 """
-import sys, math
+import sys, math, os
 import numpy as np
 import bpy, bmesh
 
@@ -13,6 +13,22 @@ target = int(argv[3]) if len(argv) > 3 else 24000
 bpy.ops.wm.read_factory_settings(use_empty=True)
 d = np.load(src)
 v, f, c = d['vertices'].astype(np.float64), d['faces'].astype(np.int64), d['colors'].astype(np.float32)
+PHOTO = os.environ.get('PHOTO'); HAS_PHOTO = bool(PHOTO) and 'photo_px' in d.files
+if HAS_PHOTO:
+    # TRELLIS crop box in the 1024 px resized portrait; normalised coords are resolution-free
+    bx0, by0, bx1, by1 = [float(x) for x in os.environ['BOX'].split(',')]
+    px = d['photo_px'].astype(np.float64)
+    pu = (bx0 + px[:, 0] * (bx1 - bx0) / 518.0) / 1024.0
+    pv = 1.0 - (by0 + px[:, 1] * (by1 - by0) / 518.0) / 1024.0
+    pw = d['photo_w'].astype(np.float32)
+    c = d['gauss_adj'].astype(np.float32)
+    yaw = float(d['projection'][4])
+    # Turn the bust so the portrait camera becomes its front (up to 30 degrees): the face
+    # then looks forward as in the portrait, the shoulders keep some of the pose.
+    turn = max(-math.radians(30), min(math.radians(30), yaw))
+    ct, st = math.cos(turn), math.sin(turn)
+    v = np.stack([ct * v[:, 0] - st * v[:, 1], st * v[:, 0] + ct * v[:, 1], v[:, 2]], 1)
+    yaw -= turn
 
 me = bpy.data.meshes.new('Bust')
 me.vertices.add(len(v)); me.vertices.foreach_set('co', v.ravel())
@@ -23,6 +39,9 @@ attr = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
 lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).astype(np.float32)
 rgba = np.concatenate([lin, np.ones((len(c), 1), np.float32)], 1)
 attr.data.foreach_set('color', rgba.ravel())
+if HAS_PHOTO:
+    a_uv = me.attributes.new('PUV', 'FLOAT2', 'POINT'); a_uv.data.foreach_set('vector', np.stack([pu, pv], 1).astype(np.float32).ravel())
+    a_w = me.attributes.new('PW', 'FLOAT', 'POINT'); a_w.data.foreach_set('value', pw)
 ob = bpy.data.objects.new('Bust', me); bpy.context.scene.collection.objects.link(ob)
 bpy.context.view_layer.objects.active = ob; ob.select_set(True)
 
@@ -51,22 +70,81 @@ hi.name = 'Hi'
 mat_hi = bpy.data.materials.new('HiMat'); mat_hi.use_nodes = True
 nh = mat_hi.node_tree; bh = nh.nodes['Principled BSDF']
 vc = nh.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'
-nh.links.new(vc.outputs['Color'], bh.inputs['Base Color'])
+if HAS_PHOTO:
+    nv = len(me.vertices)
+    puv = np.zeros(nv * 2, np.float32); me.attributes['PUV'].data.foreach_get('vector', puv); puv = puv.reshape(-1, 2)
+    li = np.zeros(len(me.loops), np.int64); me.loops.foreach_get('vertex_index', li)
+    uvl = me.uv_layers.new(name='Photo'); uvl.data.foreach_set('uv', puv[li].ravel())
+    ti = nh.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(PHOTO); ti.extension = 'EXTEND'; ti.interpolation = 'Cubic'
+    um = nh.nodes.new('ShaderNodeUVMap'); um.uv_map = 'Photo'; nh.links.new(um.outputs['UV'], ti.inputs['Vector'])
+    at = nh.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'PW'
+    mx = nh.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
+    nh.links.new(at.outputs['Fac'], mx.inputs['Factor'])
+    nh.links.new(vc.outputs['Color'], mx.inputs[6]); nh.links.new(ti.outputs['Color'], mx.inputs[7])
+    nh.links.new(mx.outputs[2], bh.inputs['Base Color'])
+else:
+    nh.links.new(vc.outputs['Color'], bh.inputs['Base Color'])
 me.materials.append(mat_hi)
 
 lo_me = me.copy(); lo_me.materials.clear()
+while lo_me.uv_layers: lo_me.uv_layers.remove(lo_me.uv_layers[0])
+for nm in ('PUV', 'PW'):
+    if nm in lo_me.attributes: lo_me.attributes.remove(lo_me.attributes[nm])
 lo = bpy.data.objects.new('Bust', lo_me); bpy.context.scene.collection.objects.link(lo)
 bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = lo; lo.select_set(True)
 dec = lo.modifiers.new('dec', 'DECIMATE'); dec.ratio = min(1.0, target / max(1, len(lo_me.polygons)))
 bpy.ops.object.modifier_apply(modifier='dec')
 for a_ in list(lo_me.color_attributes): lo_me.color_attributes.remove(a_)
 bpy.ops.object.shade_smooth()
-bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
-bpy.ops.object.mode_set(mode='OBJECT')
-
+# decimation can flip a few faces in tight creases (mouth corners); make them consistent
+bm_ = bmesh.new(); bm_.from_mesh(lo_me)
+flipped_before = sum(1 for fc in bm_.faces if fc.normal.dot(fc.calc_center_median()) < 0)
+bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces); bm_.to_mesh(lo_me); bm_.free()
+print('RECALC normals; inward-ish faces before', flipped_before)
 TEX = int(argv[4]) if len(argv) > 4 else 1024
-img = bpy.data.images.new('BustTex', TEX, TEX)
+if HAS_PHOTO:
+    # Atlas 2W x W: left square = the face, laid out as the camera sees it; right square = the rest.
+    lo_me.uv_layers.new(name='UVMap')
+    bm = bmesh.new(); bm.from_mesh(lo_me); bm.faces.ensure_lookup_table()
+    cy_, sy_ = math.cos(yaw), math.sin(yaw)
+    def rot(co): return (cy_ * co.x - sy_ * co.y, sy_ * co.x + cy_ * co.y, co.z)
+    zs = [vv.co.z for vv in bm.verts]; zt = min(zs) + 0.45 * (max(zs) - min(zs))
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    bvh = BVHTree.FromBMesh(bm)
+    cam_dir = Vector((sy_, -cy_, 0.0))  # towards the portrait camera, in mesh space
+    front = []
+    for fc in bm.faces:
+        n = rot(fc.normal); cz = fc.calc_center_median().z
+        ok = cz > zt and -n[1] > 0.25
+        if ok:
+            # any part hidden from the camera means its planar UVs would overlap another face's
+            cc = fc.calc_center_median()
+            probes = [cc] + [cc + 0.9 * (l.vert.co - cc) for l in fc.loops]
+            ok = all(bvh.ray_cast(pp + cam_dir * 1e-3, cam_dir)[0] is None for pp in probes)
+        fc.select = not ok
+        if ok: front.append(fc)
+    pts = np.array([[rot(l.vert.co)[0], rot(l.vert.co)[2]] for fc in front for l in fc.loops])
+    lo_, hi_ = pts.min(0), pts.max(0); span = (hi_ - lo_).max() * 1.04; mid = (lo_ + hi_) / 2
+    uvly = bm.loops.layers.uv.active
+    for fc in front:
+        for l in fc.loops:
+            r = rot(l.vert.co); l[uvly].uv = (0.5 * (0.5 + (r[0] - mid[0]) / span), 0.5 + (r[2] - mid[1]) / span)
+    bm.to_mesh(lo_me); bm.free()
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    uvd = lo_me.uv_layers['UVMap'].data
+    for poly in lo_me.polygons:
+        if poly.select:
+            for k in poly.loop_indices:
+                uu, vv_ = uvd[k].uv; uvd[k].uv = (0.5 + 0.5 * uu, vv_)
+    img = bpy.data.images.new('BustTex', TEX * 2, TEX)
+else:
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    img = bpy.data.images.new('BustTex', TEX, TEX)
 mat = bpy.data.materials.new('BustMat'); mat.use_nodes = True
 nt = mat.node_tree; bsdf = nt.nodes['Principled BSDF']
 tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = img
@@ -88,8 +166,8 @@ except Exception as e:
 bpy.ops.object.select_all(action='DESELECT')
 hi.select_set(True); lo.select_set(True); bpy.context.view_layer.objects.active = lo
 sc.render.bake.use_selected_to_active = True
-sc.render.bake.cage_extrusion = 0.02
-sc.render.bake.max_ray_distance = 0.05
+sc.render.bake.cage_extrusion = float(os.environ.get("CAGE", "0.04"))
+sc.render.bake.max_ray_distance = float(os.environ.get("RAYD", "0.08"))
 sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
 sc.render.bake.margin = 8
 bpy.ops.object.bake(type='DIFFUSE')
@@ -127,6 +205,8 @@ for loc, e in [((2, -3, 3), 250), ((-3, -2, 1), 80)]:
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 tgt = bpy.data.objects.new('t', None); sc.collection.objects.link(tgt)
 cons = cam.constraints.new('TRACK_TO'); cons.target = tgt
+if os.environ.get('HIPREV'):
+    hi.hide_render = False; ob.hide_render = True; ob = hi
 for i, ang in enumerate([0, 35, 90]):
     r = 2.3; a = math.radians(ang)
     cam.location = (r * math.sin(a), -r * math.cos(a), 0.1)
