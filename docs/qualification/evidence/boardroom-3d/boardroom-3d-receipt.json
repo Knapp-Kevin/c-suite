@@ -51,8 +51,8 @@
         "renderer": "WebKit WebGL",
         "loadedAssets": 10,
         "drawCount": 2,
-        "startMs": 257.19999999925494,
-        "lastFrameMs": 0.09999999776482582,
+        "startMs": 231.70000000298023,
+        "lastFrameMs": 0.09999999403953552,
         "lost": false,
         "reducedMotion": false,
         "glError": 0
@@ -65,11 +65,11 @@
         "frameIntervalMs": {
           "n": 29,
           "p50": 16.700000000000045,
-          "p95": 33.299999999999955
+          "p95": 16.799999999999955
         },
         "drawMs": {
           "n": 30,
-          "p50": 0.09999999776482582,
+          "p50": 0.09999999403953552,
           "p95": 0.20000000298023224
         }
       },
@@ -82,18 +82,18 @@
       "memory": {
         "before3d": {
           "status": "OBSERVED",
-          "usedBytes": 2079932,
+          "usedBytes": 2018260,
           "totalBytes": 4268032
         },
         "afterLoad": {
           "status": "OBSERVED",
-          "usedBytes": 3045504,
+          "usedBytes": 2938600,
           "totalBytes": 5390336
         },
         "afterSample": {
           "status": "OBSERVED",
-          "usedBytes": 3908168,
-          "totalBytes": 7749632
+          "usedBytes": 3905488,
+          "totalBytes": 7487488
         },
         "gpuPeak": null,
         "processPeak": null
@@ -113,8 +113,8 @@
         "renderer": "WebKit WebGL",
         "loadedAssets": 10,
         "drawCount": 2,
-        "startMs": 240.09999999776483,
-        "lastFrameMs": 0.10000000149011612,
+        "startMs": 227.59999999403954,
+        "lastFrameMs": 0.09999999403953552,
         "lost": false,
         "reducedMotion": false,
         "glError": 0
@@ -127,12 +127,12 @@
         "frameIntervalMs": {
           "n": 29,
           "p50": 16.699999999999818,
-          "p95": 16.800000000000182
+          "p95": 16.700000000000045
         },
         "drawMs": {
           "n": 30,
-          "p50": 0.09999999776482582,
-          "p95": 0.19999999925494194
+          "p50": 0.09999999403953552,
+          "p95": 0.19999998807907104
         }
       },
       "frameGate": {
@@ -149,12 +149,12 @@
         },
         "afterLoad": {
           "status": "OBSERVED",
-          "usedBytes": 2957720,
+          "usedBytes": 2946468,
           "totalBytes": 5390336
         },
         "afterSample": {
           "status": "OBSERVED",
-          "usedBytes": 4003632,
+          "usedBytes": 3916516,
           "totalBytes": 7487488
         },
         "gpuPeak": null,

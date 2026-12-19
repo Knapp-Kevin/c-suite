@@ -43,12 +43,18 @@ void main(){
  float specScale=1.0;
  float fill=0.10;
  float key=1.0;
+ float wrap=0.0;
+ float amb=1.0;
  if(uUseFaceTex>2.5){
-  albedo=texture(uFaceTex,vUv).rgb*1.12;
-  key=0.62;
+  // Portrait busts carry the photo's own studio lighting: light them softly (wrapped
+  // diffuse, more ambient) so the room's lamps do not carve a second set of shadows.
+  albedo=texture(uFaceTex,vUv).rgb*1.10;
+  key=0.40;
   hlMask=0.45;
-  specScale=0.18;
-  fill=0.34;
+  specScale=0.10;
+  fill=0.30;
+  wrap=0.55;
+  amb=1.75;
  }else if(uUseFaceTex>1.5){
   vec3 scr=texture(uFaceTex,vec2(vUv.x,1.0-vUv.y)).rgb;
   outColor=vec4(scr,1.0);
@@ -62,15 +68,15 @@ void main(){
  vec3 L1=normalize(vec3(1.8,4.6,2.8)-vWorldPos);
  vec3 L2=normalize(vec3(-3.6,2.4,2.2)-vWorldPos);
  vec3 L3=normalize(vec3(0.0,2.8,-4.5)-vWorldPos);
- float d1=max(dot(N,L1),0.0);
- float d2=max(dot(N,L2),0.0);
- float d3=max(dot(N,L3),0.0);
+ float d1=max((dot(N,L1)+wrap)/(1.0+wrap),0.0);
+ float d2=max((dot(N,L2)+wrap)/(1.0+wrap),0.0);
+ float d3=max((dot(N,L3)+wrap)/(1.0+wrap),0.0);
  vec3 H1=normalize(L1+V);
  float specPow=mix(64.0,8.0,clamp(uRoughness,0.05,1.0));
  float spec=pow(max(dot(N,H1),0.0),specPow)*mix(0.22,0.85,uMetallic)*(1.0-uRoughness*0.6)*specScale;
  float sky=0.5+0.5*N.y;
  float fresnel=pow(1.0-max(dot(N,V),0.0),3.0);
- vec3 lit=albedo*(mix(vec3(0.16,0.15,0.15),vec3(0.30,0.32,0.36),sky)+fill*max(dot(N,V),0.0)*vec3(1.0,0.96,0.90)+key*d1*vec3(0.84,0.80,0.75)+d2*vec3(0.28,0.34,0.42)+d3*vec3(0.18,0.22,0.30));
+ vec3 lit=albedo*(amb*mix(vec3(0.16,0.15,0.15),vec3(0.30,0.32,0.36),sky)+fill*max(dot(N,V),0.0)*vec3(1.0,0.96,0.90)+key*d1*vec3(0.84,0.80,0.75)+d2*vec3(0.28,0.34,0.42)+d3*vec3(0.18,0.22,0.30));
  lit+=spec*mix(vec3(1.0,0.97,0.92),albedo,uMetallic);
  lit+=uEmissive+uHighlight*(0.12+0.88*fresnel)*hlMask;
  outColor=vec4(pow(clamp(lit,0.0,1.0),vec3(0.94)),uBaseColor.a);

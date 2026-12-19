@@ -37,10 +37,10 @@
         0.215,
         0.235
       ],
-      "bytes": 395680,
-      "sha256": "115ae9506e71ac7cbd49ecda3b24e13d672f4adc74b931f30397b6149de93f52",
-      "gitBlobSha1": "feb6a8d7952792ff021a198827ec721e40382772",
-      "triangles": 5320,
+      "bytes": 375272,
+      "sha256": "d2cbf4cfc6ff80c3403ad3a16180378cf911fa29bb35010b7f0c176d94d03efc",
+      "gitBlobSha1": "8dd1811e06489c35dc24416bb06f7a50862275fc",
+      "triangles": 5619,
       "materials": 5,
       "nodes": [
         "SeatRoot_alex",
@@ -66,7 +66,7 @@
       "fallback": "text-and-original-portrait",
       "bustSource": {
         "path": "presentation/sources/busts/alex.glb",
-        "sha256": "2b8a3840f3c35de0e975d77d6eac15d65d73dadc3015f559ce4c4ed8be1fb813",
+        "sha256": "b3b0b8f3e4487cac892a13224e5f78222ed64bd2e38162f324f7c953e8c2ea85",
         "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
       }
     },
@@ -82,10 +82,10 @@
         0.21,
         0.235
       ],
-      "bytes": 364848,
-      "sha256": "14d4463ef6b4b4428a387f6deae80acdc0011a50dec47650f2a2eeed50e9cefa",
-      "gitBlobSha1": "596f12db13f5bdeb531368ea7c73c15b1e981965",
-      "triangles": 5320,
+      "bytes": 383488,
+      "sha256": "7dc0dc0b8b24a9addbc61d556623fc8ec8dc89c36197e643ef31d35e56638daa",
+      "gitBlobSha1": "8b18cc006510ac213b28b37fa843970438f1e34e",
+      "triangles": 5619,
       "materials": 5,
       "nodes": [
         "SeatRoot_marcus",
@@ -111,7 +111,7 @@
       "fallback": "text-and-original-portrait",
       "bustSource": {
         "path": "presentation/sources/busts/marcus.glb",
-        "sha256": "1e095105792a21b3b2550614d33de6f2f9f6887faa87def669cd2e93b0072e2c",
+        "sha256": "0b3c03c463374a0cd7c8548286d4c12dfa514454fe00a811c53af7f58dd3e5b1",
         "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
       }
     },
@@ -127,10 +127,10 @@
         0.205,
         0.23
       ],
-      "bytes": 394620,
-      "sha256": "5beb5465acc739c1bc8d75f4a869328599973abe05e19b5157c74d8c8f3ae43c",
-      "gitBlobSha1": "92195f608d787c84937a95c3b0a6f37432774cbb",
-      "triangles": 5320,
+      "bytes": 441752,
+      "sha256": "e4bf011fca53262b60801bef85afa2f8fffc4a75ae34842a3d1216bf96b03e95",
+      "gitBlobSha1": "e3c93f28b2527d34344112101ffa38209a9a2877",
+      "triangles": 5619,
       "materials": 5,
       "nodes": [
         "SeatRoot_priya",
@@ -156,7 +156,7 @@
       "fallback": "text-and-original-portrait",
       "bustSource": {
         "path": "presentation/sources/busts/priya.glb",
-        "sha256": "a5bd0f0b6d95bc4c239e3596363d375e954474c659dc787069751bca6879d4ae",
+        "sha256": "6408daeea11cbf7518a4355cffccf1baaca439b8fe1205db1f092e311a86d914",
         "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
       }
     },
@@ -172,10 +172,10 @@
         0.205,
         0.23
       ],
-      "bytes": 411600,
-      "sha256": "4c718606454260d1a2a8bc3163a62476ce2f3e3d88288e5e1c7eee6421a5d270",
-      "gitBlobSha1": "6b43a26d5af8a239afc7985aa63cbc7f53f1c95d",
-      "triangles": 5320,
+      "bytes": 415392,
+      "sha256": "5047cab641864fd78ee9cf79d5c718adae7782733950203d9fb69cf4595f0188",
+      "gitBlobSha1": "247955dbac6a308d71bf53aef3be2e0503b35cd6",
+      "triangles": 5620,
       "materials": 5,
       "nodes": [
         "SeatRoot_elena",
@@ -201,7 +201,7 @@
       "fallback": "text-and-original-portrait",
       "bustSource": {
         "path": "presentation/sources/busts/elena.glb",
-        "sha256": "895fe6d02a2ec7f23070c1a2c2f1a0964b31bb2c01480c3a244bbd4a921f86c5",
+        "sha256": "31dc1e2a91537575ea3cb384ce97c428928d41690417a8216ee9c4f9f330fe8a",
         "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
       }
     },
@@ -217,10 +217,10 @@
         0.21,
         0.235
       ],
-      "bytes": 410508,
-      "sha256": "326fc854b657b039427f2ac9c455436fd34d655f08584b1dc560f88bff81ee7e",
-      "gitBlobSha1": "02116fe7a07e9d76a1fa0c7bc1e423bfd1cfe016",
-      "triangles": 5320,
+      "bytes": 404344,
+      "sha256": "53d9847c3be59769b8f882d1fffb66fc909b1c212195d574431f3f26ff5dee76",
+      "gitBlobSha1": "c7003cfac680ef632eb9dd65bf9fb13595014881",
+      "triangles": 5619,
       "materials": 5,
       "nodes": [
         "SeatRoot_nadia",
@@ -246,7 +246,7 @@
       "fallback": "text-and-original-portrait",
       "bustSource": {
         "path": "presentation/sources/busts/nadia.glb",
-        "sha256": "38c29f183d110251141b42bbe17d58e857b4325be8c2c68c19bd49c395d889cf",
+        "sha256": "c63bed5397a6d4f360b36c669e3e601e6600d10d0be5ca43e52d966a6642736b",
         "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
       }
     },
@@ -262,10 +262,10 @@
         0.215,
         0.24
       ],
-      "bytes": 360280,
-      "sha256": "663f9ef3a0d60b07f70452e26382f5f977af083760ca9d75205fd23a59f8446a",
-      "gitBlobSha1": "07e69ce008003cca614665da43a4070774bcfe9c",
-      "triangles": 5320,
+      "bytes": 398272,
+      "sha256": "81693f413ce86b08472ca5f8da8750dcf455f52b6e4ab7467a92d374733fe037",
+      "gitBlobSha1": "6491d0595f3d2909192e1f23a3cea840ee4c00c7",
+      "triangles": 5619,
       "materials": 5,
       "nodes": [
         "SeatRoot_adrian",
@@ -291,7 +291,7 @@
       "fallback": "text-and-original-portrait",
       "bustSource": {
         "path": "presentation/sources/busts/adrian.glb",
-        "sha256": "e1cb2ada265c70608e1203b575289d281c66e71952a5254bcb3c1795f3416815",
+        "sha256": "6085c5dcc9ff24bbe3c848e3036f7ac9b33e5eb1fcede06b4edd85e6e33b4e0d",
         "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
       }
     },
@@ -307,10 +307,10 @@
         0.21,
         0.235
       ],
-      "bytes": 408076,
-      "sha256": "e11079378a747a66777f92d9abf9f91245325b2d01de6645c314b77e5412ac5e",
-      "gitBlobSha1": "9098b88dba831a5d80b8b041ee61ba7bdf160a25",
-      "triangles": 5320,
+      "bytes": 426116,
+      "sha256": "0c7ab9aaaa9ef17d2dd6e2d3dc5b795c8e8c0248e75de68e5498c5f8e2a26bd1",
+      "gitBlobSha1": "e84df39474d8f456dcfa196407885e777cfef554",
+      "triangles": 5620,
       "materials": 5,
       "nodes": [
         "SeatRoot_morgan",
@@ -336,7 +336,7 @@
       "fallback": "text-and-original-portrait",
       "bustSource": {
         "path": "presentation/sources/busts/morgan.glb",
-        "sha256": "3f7d75c8cba13b18ad4045f66f8f2d6bb9a944a7efc95f63041d1ea4db8a999a",
+        "sha256": "b05bfbee4922a0a8780a265a808a52ee626aadd32eb19036c6b06788ce595935",
         "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
       }
     },
@@ -352,10 +352,10 @@
         0.215,
         0.235
       ],
-      "bytes": 361544,
-      "sha256": "cbc3971aa9045ba43d7ab70ce0ce9f56630f837de113a5db63787899b7d88f74",
-      "gitBlobSha1": "1a0d76b22db6e4cb1f07dc98614cfed552a6bfeb",
-      "triangles": 5320,
+      "bytes": 382692,
+      "sha256": "9d48a9faf8751732a5ea9dee6ffea13895886b5dc4bf328b3b1c9e1e4d32396d",
+      "gitBlobSha1": "a8e4f4a1899db971df72fdba97a770c79eeb294b",
+      "triangles": 5620,
       "materials": 5,
       "nodes": [
         "SeatRoot_daniel",
@@ -381,7 +381,7 @@
       "fallback": "text-and-original-portrait",
       "bustSource": {
         "path": "presentation/sources/busts/daniel.glb",
-        "sha256": "8f0c8df343b1accb43de035af548206120fa4639281bb0d1e13dac5f2f9c00c1",
+        "sha256": "0ff31b71f1b17802181f017079bf11502e7dff8eb1cbd82477abbbde72bdcfe8",
         "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
       }
     },
@@ -397,10 +397,10 @@
         0.205,
         0.23
       ],
-      "bytes": 410188,
-      "sha256": "13ab9bff035c7d4357af8c15ee5e38009a96d734f63ca8e24d724d2dda444890",
-      "gitBlobSha1": "83ef1ec9d55ad08c660e9654e5ded126ac0e6522",
-      "triangles": 5319,
+      "bytes": 431624,
+      "sha256": "5196530afa0794e2ed5ff708aecd022c4934b3a7c3c70ff02bbc91237f4d06a9",
+      "gitBlobSha1": "5ffd78799173f70493b2f2b473069dbfbf65f538",
+      "triangles": 5620,
       "materials": 5,
       "nodes": [
         "SeatRoot_samira",
@@ -426,7 +426,7 @@
       "fallback": "text-and-original-portrait",
       "bustSource": {
         "path": "presentation/sources/busts/samira.glb",
-        "sha256": "44b40fe840c0fd1a92f4af550002f2af64f3f861411f5bcba1c0d506a5513786",
+        "sha256": "83c926df62cb6785cfcf5389e68321251bdde082154c3cf9113466b2c7869399",
         "generator": "microsoft/TRELLIS-image-large (MIT), generated locally from the canonical portrait"
       }
     }

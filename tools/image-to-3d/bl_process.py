@@ -21,6 +21,10 @@ if HAS_PHOTO:
     pu = (bx0 + px[:, 0] * (bx1 - bx0) / 518.0) / 1024.0
     pv = 1.0 - (by0 + px[:, 1] * (by1 - by0) / 518.0) / 1024.0
     pw = d['photo_w'].astype(np.float32)
+    mpx = d['mirror_px'].astype(np.float64); mwt = d['mirror_w'].astype(np.float32)
+    pg = d['photo_g'].astype(np.float32) ** 2.2; mg = d['mirror_g'].astype(np.float32) ** 2.2   # sRGB gain -> linear
+    mu = (bx0 + mpx[:, 0] * (bx1 - bx0) / 518.0) / 1024.0
+    mv = 1.0 - (by0 + mpx[:, 1] * (by1 - by0) / 518.0) / 1024.0
     c = d['gauss_adj'].astype(np.float32)
     yaw = float(d['projection'][4])
     # Turn the bust so the portrait camera becomes its front (up to 30 degrees): the face
@@ -42,6 +46,11 @@ attr.data.foreach_set('color', rgba.ravel())
 if HAS_PHOTO:
     a_uv = me.attributes.new('PUV', 'FLOAT2', 'POINT'); a_uv.data.foreach_set('vector', np.stack([pu, pv], 1).astype(np.float32).ravel())
     a_w = me.attributes.new('PW', 'FLOAT', 'POINT'); a_w.data.foreach_set('value', pw)
+    a_m = me.attributes.new('MUV', 'FLOAT2', 'POINT'); a_m.data.foreach_set('vector', np.stack([mu, mv], 1).astype(np.float32).ravel())
+    a_mw = me.attributes.new('MW', 'FLOAT', 'POINT'); a_mw.data.foreach_set('value', mwt)
+    me.attributes.new('PG', 'FLOAT', 'POINT').data.foreach_set('value', pg)
+    me.attributes.new('MG', 'FLOAT', 'POINT').data.foreach_set('value', mg)
+    me.attributes.new('FIN', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', d['colors'].astype(np.float32).ravel())
 ob = bpy.data.objects.new('Bust', me); bpy.context.scene.collection.objects.link(ob)
 bpy.context.view_layer.objects.active = ob; ob.select_set(True)
 
@@ -63,6 +72,13 @@ for vert in bm.verts:
 islands.sort(key=len, reverse=True)
 for isl in islands[1:]:
     bmesh.ops.delete(bm, geom=isl, context='VERTS')
+if HAS_PHOTO:
+    # Soften the generator's lumpy hair: smooth what the portrait does not texture, above the shoulders.
+    lay_w = bm.verts.layers.float['PW']; lay_m = bm.verts.layers.float['MW']
+    zs_ = [x.co.z for x in bm.verts]; zc = min(zs_) + 0.55 * (max(zs_) - min(zs_))
+    hair = [x for x in bm.verts if x.co.z > zc and x[lay_w] < 0.15 and x[lay_m] < 0.15]
+    for _ in range(int(os.environ.get('HAIR_SMOOTH', '10'))):
+        bmesh.ops.smooth_vert(bm, verts=hair, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
 bm.to_mesh(me); bm.free()
 
 hi = ob
@@ -80,7 +96,20 @@ if HAS_PHOTO:
     at = nh.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'PW'
     mx = nh.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
     nh.links.new(at.outputs['Fac'], mx.inputs['Factor'])
-    nh.links.new(vc.outputs['Color'], mx.inputs[6]); nh.links.new(ti.outputs['Color'], mx.inputs[7])
+    muv = np.zeros(nv * 2, np.float32); me.attributes['MUV'].data.foreach_get('vector', muv); muv = muv.reshape(-1, 2)
+    uvm = me.uv_layers.new(name='Mirror'); uvm.data.foreach_set('uv', muv[li].ravel())
+    tm = nh.nodes.new('ShaderNodeTexImage'); tm.image = bpy.data.images.load(os.environ['MPHOTO']) if os.environ.get('MPHOTO') else ti.image; tm.extension = 'EXTEND'; tm.interpolation = 'Cubic'
+    umm = nh.nodes.new('ShaderNodeUVMap'); umm.uv_map = 'Mirror'; nh.links.new(umm.outputs['UV'], tm.inputs['Vector'])
+    atm = nh.nodes.new('ShaderNodeAttribute'); atm.attribute_name = 'MW'
+    mxm = nh.nodes.new('ShaderNodeMix'); mxm.data_type = 'RGBA'
+    nh.links.new(atm.outputs['Fac'], mxm.inputs['Factor'])
+    def gained(tex, name):   # photo colour x per-vertex lighting gain
+        ga = nh.nodes.new('ShaderNodeAttribute'); ga.attribute_name = name
+        vm = nh.nodes.new('ShaderNodeVectorMath'); vm.operation = 'SCALE'
+        nh.links.new(tex.outputs['Color'], vm.inputs[0]); nh.links.new(ga.outputs['Fac'], vm.inputs['Scale'])
+        return vm.outputs['Vector']
+    nh.links.new(vc.outputs['Color'], mxm.inputs[6]); nh.links.new(gained(tm, 'MG'), mxm.inputs[7])
+    nh.links.new(mxm.outputs[2], mx.inputs[6]); nh.links.new(gained(ti, 'PG'), mx.inputs[7])
     nh.links.new(mx.outputs[2], bh.inputs['Base Color'])
 else:
     nh.links.new(vc.outputs['Color'], bh.inputs['Base Color'])
@@ -88,7 +117,7 @@ me.materials.append(mat_hi)
 
 lo_me = me.copy(); lo_me.materials.clear()
 while lo_me.uv_layers: lo_me.uv_layers.remove(lo_me.uv_layers[0])
-for nm in ('PUV', 'PW'):
+for nm in ('PUV', 'PW', 'MUV', 'MW', 'PG', 'MG', 'FIN'):
     if nm in lo_me.attributes: lo_me.attributes.remove(lo_me.attributes[nm])
 lo = bpy.data.objects.new('Bust', lo_me); bpy.context.scene.collection.objects.link(lo)
 bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = lo; lo.select_set(True)
@@ -99,31 +128,65 @@ bpy.ops.object.shade_smooth()
 # decimation can flip a few faces in tight creases (mouth corners); make them consistent
 bm_ = bmesh.new(); bm_.from_mesh(lo_me)
 flipped_before = sum(1 for fc in bm_.faces if fc.normal.dot(fc.calc_center_median()) < 0)
-bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces); bm_.to_mesh(lo_me); bm_.free()
-print('RECALC normals; inward-ish faces before', flipped_before)
+bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces)
+# The source has inner shells, so "consistent" is not always "outward". A face that can be seen
+# from outside (nothing between it and a far viewer) while its normal points away is flipped:
+# turn it, or it bakes from the wrong side and shades dark.
+from mathutils.bvhtree import BVHTree as _BVH
+from mathutils import Vector as _V
+bvh_ = _BVH.FromBMesh(bm_)
+dirs_ = [_V((math.sin(a_), -math.cos(a_), e_)).normalized() for a_ in np.radians(np.arange(0, 360, 30)) for e_ in (0.0, 0.5)] + [_V((0, 0, 1))]
+nflip = 0
+for fc in bm_.faces:
+    cc = fc.calc_center_median(); vote = 0
+    for dv in dirs_:
+        nd = fc.normal.dot(dv)
+        if abs(nd) > 0.3 and bvh_.ray_cast(cc + dv * 1e-3, dv)[0] is None:
+            vote += 1 if nd > 0 else -1
+    if vote < 0: fc.normal_flip(); nflip += 1
+bm_.to_mesh(lo_me); bm_.free()
+print('RECALC normals; inward-ish faces before', flipped_before, '; flipped to face out', nflip)
+# Shade with the normals of a smoothed copy: the low-poly silhouette stays, the facets go.
+bm_ = bmesh.new(); bm_.from_mesh(lo_me)
+for _ in range(int(os.environ.get('NORMAL_SMOOTH', '6'))):
+    bmesh.ops.smooth_vert(bm_, verts=bm_.verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+bm_.normal_update()
+sn = np.array([vv.normal[:] for vv in bm_.verts], np.float32); bm_.free()
+on = np.zeros(len(lo_me.vertices) * 3, np.float32); lo_me.vertices.foreach_get('normal', on); on = on.reshape(-1, 3)
+cn = 0.3 * on + 0.7 * sn; cn /= np.linalg.norm(cn, axis=1, keepdims=True) + 1e-9
+lo_me.normals_split_custom_set_from_vertices(cn.tolist())
 TEX = int(argv[4]) if len(argv) > 4 else 1024
 if HAS_PHOTO:
-    # Atlas 2W x W: left square = the face, laid out as the camera sees it; right square = the rest.
+    # Atlas 2W x W: left square = the face, laid out flat as seen from the direction that hides
+    # the least of it (usually straight on to the face, not the portrait camera, so the nose
+    # does not push an eye corner out of the island); right square = the rest.
     lo_me.uv_layers.new(name='UVMap')
     bm = bmesh.new(); bm.from_mesh(lo_me); bm.faces.ensure_lookup_table()
-    cy_, sy_ = math.cos(yaw), math.sin(yaw)
-    def rot(co): return (cy_ * co.x - sy_ * co.y, sy_ * co.x + cy_ * co.y, co.z)
     zs = [vv.co.z for vv in bm.verts]; zt = min(zs) + 0.45 * (max(zs) - min(zs))
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
     bvh = BVHTree.FromBMesh(bm)
-    cam_dir = Vector((sy_, -cy_, 0.0))  # towards the portrait camera, in mesh space
-    front = []
-    for fc in bm.faces:
-        n = rot(fc.normal); cz = fc.calc_center_median().z
-        ok = cz > zt and -n[1] > 0.25
-        if ok:
-            # any part hidden from the camera means its planar UVs would overlap another face's
-            cc = fc.calc_center_median()
-            probes = [cc] + [cc + 0.9 * (l.vert.co - cc) for l in fc.loops]
-            ok = all(bvh.ray_cast(pp + cam_dir * 1e-3, cam_dir)[0] is None for pp in probes)
-        fc.select = not ok
-        if ok: front.append(fc)
+    cents = [(fc, fc.calc_center_median()) for fc in bm.faces]
+    photo_dir = Vector((-math.sin(yaw), -math.cos(yaw), 0.0))
+    def layout(ang, full):
+        ca, sa = math.cos(ang), math.sin(ang)
+        cam_dir = Vector((-sa, -ca, 0.0))   # towards the viewer, in mesh space
+        okf, area = [], 0.0
+        for fc, cc in cents:
+            if cc.z <= zt or fc.normal.dot(cam_dir) <= 0.25: continue
+            if not full and fc.normal.dot(photo_dir) <= 0.25: continue   # score what the portrait shows
+            probes = [cc] + ([cc + 0.9 * (l.vert.co - cc) for l in fc.loops] if full else [])
+            # any part hidden from this direction means its planar UVs would overlap another face's
+            if all(bvh.ray_cast(pp + cam_dir * 1e-3, cam_dir)[0] is None for pp in probes):
+                okf.append(fc); area += fc.calc_area() * fc.normal.dot(cam_dir)
+        return area, okf
+    best_a = max((layout(yaw + math.radians(o), False)[0], yaw + math.radians(o)) for o in range(-32, 33, 8))[1]
+    _, front = layout(best_a, True)
+    print('LAYOUT direction', round(math.degrees(best_a - yaw)), 'deg off the camera; front faces', len(front))
+    cy_, sy_ = math.cos(best_a), math.sin(best_a)
+    def rot(co): return (cy_ * co.x - sy_ * co.y, sy_ * co.x + cy_ * co.y, co.z)
+    fs = set(front)
+    for fc in bm.faces: fc.select = fc not in fs
     pts = np.array([[rot(l.vert.co)[0], rot(l.vert.co)[2]] for fc in front for l in fc.loops])
     lo_, hi_ = pts.min(0), pts.max(0); span = (hi_ - lo_).max() * 1.04; mid = (lo_ + hi_) / 2
     uvly = bm.loops.layers.uv.active
@@ -140,6 +203,7 @@ if HAS_PHOTO:
             for k in poly.loop_indices:
                 uu, vv_ = uvd[k].uv; uvd[k].uv = (0.5 + 0.5 * uu, vv_)
     img = bpy.data.images.new('BustTex', TEX * 2, TEX)
+    img.generated_color = (1, 0, 1, 1)   # sentinel: texels the bake never reaches
 else:
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
@@ -166,11 +230,72 @@ except Exception as e:
 bpy.ops.object.select_all(action='DESELECT')
 hi.select_set(True); lo.select_set(True); bpy.context.view_layer.objects.active = lo
 sc.render.bake.use_selected_to_active = True
-sc.render.bake.cage_extrusion = float(os.environ.get("CAGE", "0.04"))
-sc.render.bake.max_ray_distance = float(os.environ.get("RAYD", "0.08"))
+sc.render.bake.cage_extrusion = float(os.environ.get("CAGE", "0.012"))
+sc.render.bake.max_ray_distance = float(os.environ.get("RAYD", "0.03"))
 sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
 sc.render.bake.margin = 8
+sc.render.bake.use_clear = False
 bpy.ops.object.bake(type='DIFFUSE')
+# Texels whose bake ray missed the source keep the sentinel: grow the neighbouring colours into them.
+pxa = np.array(img.pixels[:], np.float32).reshape(img.size[1], img.size[0], 4)
+miss = (pxa[..., 0] > 0.9) & (pxa[..., 1] < 0.1) & (pxa[..., 2] > 0.9)
+for _ in range(2):   # and the rim next to it, which the bake's filter blended with the sentinel
+    miss = miss | np.roll(miss, 1, 0) | np.roll(miss, -1, 0) | np.roll(miss, 1, 1) | np.roll(miss, -1, 1)
+print('BAKE missed texels', int(miss.sum()))
+for _ in range(48):
+    if not miss.any(): break
+    acc = np.zeros_like(pxa[..., :3]); cnt = np.zeros(miss.shape, np.float32)
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        ok_n = np.roll(~miss, (dy, dx), (0, 1)); acc += np.roll(pxa[..., :3], (dy, dx), (0, 1)) * ok_n[..., None]; cnt += ok_n
+    fillp = miss & (cnt > 0)
+    pxa[fillp, :3] = acc[fillp] / cnt[fillp, None]; miss &= ~fillp
+# whatever is left (empty atlas space): push-pull fill, so no sentinel can bleed in through mipmaps
+lv = [(pxa[..., :3] * (~miss)[..., None], (~miss).astype(np.float32))]
+while lv[-1][1].shape[0] > 1 and lv[-1][1].shape[1] > 1:
+    c0, w0_ = lv[-1]
+    c1 = c0[0::2, 0::2] + c0[1::2, 0::2] + c0[0::2, 1::2] + c0[1::2, 1::2]
+    w1_ = w0_[0::2, 0::2] + w0_[1::2, 0::2] + w0_[0::2, 1::2] + w0_[1::2, 1::2]
+    lv.append((c1, w1_))
+up = lv[-1][0] / np.maximum(lv[-1][1], 1e-6)[..., None]
+for c0, w0_ in lv[-2::-1]:
+    up = np.repeat(np.repeat(up, 2, 0), 2, 1)[: c0.shape[0], : c0.shape[1]]
+    has = w0_ > 0
+    up = np.where(has[..., None], c0 / np.maximum(w0_, 1e-6)[..., None], up)
+pxa[miss, :3] = up[miss]; pxa[..., 3] = 1
+if HAS_PHOTO:
+    # Repair faces whose bake ray hit an inner shell of the source (they come out near black):
+    # compare each face's texel with the colour the source has at that place, repaint the outliers.
+    from mathutils.kdtree import KDTree
+    hm_ = hi.data; nh_ = len(hm_.vertices)
+    hco = np.zeros(nh_ * 3, np.float32); hm_.vertices.foreach_get('co', hco); hco = hco.reshape(-1, 3)
+    fin = np.zeros(nh_ * 3, np.float32); hm_.attributes['FIN'].data.foreach_get('vector', fin); fin = fin.reshape(-1, 3)
+    kd = KDTree(nh_)
+    for i_, co_ in enumerate(hco): kd.insert(co_, i_)
+    kd.balance()
+    exp = np.array([np.mean([fin[j] for _, j, _ in kd.find_n(vv.co, 4)], 0) for vv in lo_me.vertices])
+    uvd = lo_me.uv_layers['UVMap'].data
+    Hh, Ww = pxa.shape[:2]; fixed = 0
+    for poly in lo_me.polygons:
+        li_ = list(poly.loop_indices)
+        uv_ = np.array([uvd[k].uv[:] for k in li_]) * [Ww, Hh]
+        ec = exp[[lo_me.loops[k].vertex_index for k in li_]]
+        cu, cv_ = uv_.mean(0)
+        got = pxa[int(np.clip(cv_, 0, Hh - 1)), int(np.clip(cu, 0, Ww - 1)), :3]
+        if got.max() < 0.03 and ec.mean() > 0.2:   # pure black where the source is not dark
+            x0, y0 = np.floor(uv_.min(0)).astype(int) - 2; x1, y1 = np.ceil(uv_.max(0)).astype(int) + 3
+            x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, Ww), min(y1, Hh)
+            gy, gx = np.mgrid[y0:y1, x0:x1] + 0.5
+            a_, b_, c_ = uv_
+            den_ = (b_[1] - c_[1]) * (a_[0] - c_[0]) + (c_[0] - b_[0]) * (a_[1] - c_[1])
+            if abs(den_) < 1e-9: continue
+            w0 = ((b_[1] - c_[1]) * (gx - c_[0]) + (c_[0] - b_[0]) * (gy - c_[1])) / den_
+            w1 = ((c_[1] - a_[1]) * (gx - c_[0]) + (a_[0] - c_[0]) * (gy - c_[1])) / den_
+            w2 = 1 - w0 - w1
+            ins = (w0 > -0.15) & (w1 > -0.15) & (w2 > -0.15)
+            colr = np.clip(w0[..., None] * ec[0] + w1[..., None] * ec[1] + w2[..., None] * ec[2], 0, 1)
+            pxa[y0:y1, x0:x1, :3][ins] = colr[ins]; fixed += 1
+    print('BAKE repaired faces', fixed)
+img.pixels.foreach_set(pxa.ravel())
 img.filepath_raw = out_glb.replace('.glb', '.png'); img.file_format = 'PNG'; img.save()
 hi.hide_render = True
 bpy.ops.object.select_all(action='DESELECT'); lo.select_set(True); bpy.context.view_layer.objects.active = lo
