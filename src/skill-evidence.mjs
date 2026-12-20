@@ -175,6 +175,17 @@ export const INPUT_CARDS=[
       "Assurance artifacts, audit period coverage and control exceptions",
       "Unverified vendor claims and compensating control requirements"
     ]
+  },
+  {
+    "id": "learning-evidence-progression",
+    "version": "1.1.0",
+    "sourceTree": "d9d9e22a4f363f833ef841d1789fb72871c347da",
+    "source": "skills/packages/learning-evidence-progression/1.1.0/SKILL.md",
+    "inputs": [
+      "Target capability, intended use and independent performance criteria",
+      "Self-described starting proficiency or consented diagnostic evidence and prerequisites",
+      "Available time, equipment, requested accommodations and preferred assessment format"
+    ]
   }
 ];
 export function activeInputCards(skills){return skills.map(s=>INPUT_CARDS.find(c=>c.id===s.id&&c.version===s.version&&c.sourceTree===s.sourceTree)).filter(Boolean).map(({id,inputs})=>({skillId:id,inputs}))}

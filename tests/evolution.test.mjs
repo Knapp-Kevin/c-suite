@@ -40,3 +40,14 @@ test('identity hashes and criterion IDs reject coercion',()=>{
  const v=observed();v.criteria[0].id=['authority'];assert.throws(()=>compareTrial(v),/criteria/);
  const w=observed();w.candidate.receipt.artifactSha256=[w.candidate.receipt.artifactSha256];assert.throws(()=>compareTrial(w),/receipt/);
 });
+test('blank or padded frozen identities cannot support paired improvement',()=>{
+ for(const key of ['caseId','model']){
+  for(const value of ['   ',' padded ']){
+   const t=observed();t[key]=value;
+   if(key==='model')for(const side of [t.baseline,t.candidate])side.receipt.actualModel=value;
+   assert.throws(()=>compareTrial(t),/identity/);
+  }
+ }
+ const t=observed();t.candidate.receipt.id=' '+t.baseline.receipt.id+' ';
+ assert.throws(()=>compareTrial(t),/receipt/);
+});

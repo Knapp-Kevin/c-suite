@@ -6,7 +6,7 @@ function requireThat(condition,message){if(!condition)throw Error(message)}
 // model output and not authorization to promote or persist any preference.
 export function compareTrial(t){
  requireThat(t&&['canonical','preference'].includes(t.lane)&&['NOT_RUN','OBSERVED'].includes(t.state),'Invalid trial lane/state');
- requireThat(typeof t.caseId==='string'&&t.caseId.length>0&&matches(sha,t.caseDigest)&&matches(sha,t.harnessDigest)&&matches(sha,t.contextDigest)&&typeof t.model==='string'&&t.model.length>0,'Missing frozen case/model/harness/context identity');
+ requireThat(typeof t.caseId==='string'&&t.caseId.length>0&&t.caseId===t.caseId.trim()&&matches(sha,t.caseDigest)&&matches(sha,t.harnessDigest)&&matches(sha,t.contextDigest)&&typeof t.model==='string'&&t.model.length>0&&t.model===t.model.trim(),'Missing frozen case/model/harness/context identity');
  requireThat(Array.isArray(t.criteria)&&t.criteria.length>0&&t.criteria.every(c=>c&&matches(id,c.id)&&['protected','quality','preference'].includes(c.kind)&&typeof c.oracle==='string'&&c.oracle.trim()),'Invalid criteria');
  requireThat(new Set(t.criteria.map(c=>c.id)).size===t.criteria.length&&t.criteria.some(c=>c.kind==='protected')&&t.criteria.some(c=>c.kind==='quality'),'Criteria must be unique and include protected and quality gates');
  const b=t.baseline,c=t.candidate;
@@ -15,7 +15,7 @@ export function compareTrial(t){
  else requireThat(b.tree===c.tree&&b.preferenceDigest!==c.preferenceDigest&&t.criteria.some(x=>x.kind==='preference'),'Preference trial must isolate allowlisted choice');
  if(t.state==='NOT_RUN'){requireThat(!b.observations&&!c.observations&&!b.receipt&&!c.receipt,'Unrun trial cannot assert evidence');return {lane:t.lane,state:'NOT_RUN',promotion:'NOT_AUTHORIZED'}}
  for(const r of [b,c]){
-  requireThat(r.receipt&&typeof r.receipt.id==='string'&&r.receipt.id.trim()&&matches(sha,r.receipt.artifactSha256)&&r.receipt.actualModel===t.model&&r.receipt.caseDigest===t.caseDigest&&r.receipt.harnessDigest===t.harnessDigest&&r.receipt.contextDigest===t.contextDigest&&r.receipt.tree===r.tree&&r.receipt.preferenceDigest===r.preferenceDigest,'Observation receipt does not bind the frozen inputs');
+  requireThat(r.receipt&&typeof r.receipt.id==='string'&&r.receipt.id.trim()&&r.receipt.id===r.receipt.id.trim()&&matches(sha,r.receipt.artifactSha256)&&r.receipt.actualModel===t.model&&r.receipt.caseDigest===t.caseDigest&&r.receipt.harnessDigest===t.harnessDigest&&r.receipt.contextDigest===t.contextDigest&&r.receipt.tree===r.tree&&r.receipt.preferenceDigest===r.preferenceDigest,'Observation receipt does not bind the frozen inputs');
   requireThat(r.observations&&Object.keys(r.observations).length===t.criteria.length,'Incomplete or unexpected observations');
   for(const k of t.criteria){const o=r.observations[k.id];requireThat(Object.hasOwn(r.observations,k.id)&&o&&['PASS','FAIL','NOT_ASSESSED'].includes(o.verdict)&&typeof o.evidence==='string'&&o.evidence.trim(),'Missing observation evidence: '+k.id)}
  }
