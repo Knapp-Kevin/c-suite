@@ -5,6 +5,33 @@ import {strictJson} from './strict-json.mjs';
 const digest=(algorithm,value)=>createHash(algorithm).update(value).digest('hex');
 export const sha256=value=>digest('sha256',value);
 export function gitBlob(bytes){return digest('sha1',Buffer.concat([Buffer.from('blob '+bytes.length+'\0'),bytes]));}
+// Reconstruct the exact Git tree for the registry's regular, non-executable
+// package files. The registry contract uses 100644 for every file, independent
+// of Windows/POSIX checkout permissions; directories have Git mode 40000.
+export function gitPackageTree(files){
+ if(!Array.isArray(files)||!files.length)throw Error('Invalid package file manifest');
+ const root=new Map();
+ for(const f of files){
+  if(typeof f?.path!=='string'||typeof f.gitBlobSha1!=='string'||!/^[a-f0-9]{40}$/.test(f.gitBlobSha1)||f.path.includes('\\')||f.path.includes('\0'))throw Error('Invalid package file manifest');
+  const parts=f.path.split('/');
+  if(parts.some(x=>!x||x==='.'||x==='..'))throw Error('Invalid package file manifest');
+  let dir=root;
+  for(const part of parts.slice(0,-1)){
+   if(!dir.has(part))dir.set(part,new Map());
+   if(!(dir.get(part) instanceof Map))throw Error('Conflicting package paths');
+   dir=dir.get(part);
+  }
+  const name=parts.at(-1);
+  if(dir.has(name))throw Error('Duplicate or conflicting package path');
+  dir.set(name,f.gitBlobSha1);
+ }
+ const tree=dir=>{
+  const entries=[...dir].map(([name,value])=>({name,value,sub:value instanceof Map})).sort((a,b)=>Buffer.compare(Buffer.from(a.name+(a.sub?'/':'')),Buffer.from(b.name+(b.sub?'/':''))));
+  const bytes=Buffer.concat(entries.map(({name,value,sub})=>Buffer.concat([Buffer.from((sub?'40000':'100644')+' '+name+'\0'),Buffer.from(sub?tree(value):value,'hex')])));
+  return digest('sha1',Buffer.concat([Buffer.from('tree '+bytes.length+'\0'),bytes]));
+ };
+ return tree(root);
+}
 const json=async p=>strictJson(await readFile(p,'utf8'));
 const slug=/^[a-z][a-z0-9-]{0,79}$/;
 function inside(root,p){const f=resolve(root,p),r=relative(root,f);if(!r||r==='..'||r.startsWith('..'+sep))throw Error('Unsafe path');return f}
@@ -20,6 +47,7 @@ export async function loadLibrary(root){
  for(const p of registry.packages){
   const key=p.id+'@'+p.version;
   if(!slug.test(p.id)||!/^\d+\.\d+\.\d+$/.test(p.version)||!/^[a-f0-9]{40}$/.test(p.sourceTree)||p.executable!==false||p.path!=='skills/packages/'+p.id+'/'+p.version||packages.has(key))throw Error('Invalid package: '+key);
+  if(gitPackageTree(p.files)!==p.sourceTree)throw Error('Skill package tree mismatch: '+key);
   const dir=inside(root,p.path),actual=await list(dir),expected=p.files.map(x=>x.path).sort();
   if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('Incomplete package: '+key);
   for(const f of p.files)if(gitBlob(await readFile(inside(dir,f.path)))!==f.gitBlobSha1)throw Error('Skill integrity mismatch: '+f.path);
