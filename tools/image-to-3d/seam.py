@@ -38,7 +38,7 @@ def face_plane(face, pairs):
     return axis, offset
 
 
-def cheek_support(face, pairs, vertices, normals, observed, hidden):
+def cheek_support(face, pairs, vertices, normals, observed, hidden, reach=0.065, debug=None):
     """Accept only nearby reflected skin with matching orientation near the fitted face."""
     plane = face_plane(face, pairs)
     out = np.zeros(len(vertices))
@@ -56,7 +56,9 @@ def cheek_support(face, pairs, vertices, normals, observed, hidden):
     dist, ix = cKDTree(vertices[src]).query(reflected)
     mirrored = normals[ids] - 2 * (normals[ids] @ axis)[:, None] * axis
     agreement = (mirrored * normals[src[ix]]).sum(axis=1)
-    out[ids] = band * np.clip((0.065 - dist / height) / 0.04, 0, 1) * np.clip((agreement - 0.4) / 0.35, 0, 1)
+    if debug is not None:
+        debug.update(ids=ids, band=band, dist=dist / height, agreement=agreement)
+    out[ids] = band * np.clip((reach - dist / height) / (reach * 0.6), 0, 1) * np.clip((agreement - 0.4) / 0.35, 0, 1)
     return out
 
 

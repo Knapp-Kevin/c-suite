@@ -36,6 +36,20 @@ if HAS_PHOTO:
 HAS_HAIR = HAS_PHOTO and 'hair_uv' in d.files and bool(os.environ.get('HAIR_TEX'))
 HAS_FACE = HAS_PHOTO and 'face_v' in d.files and bool(os.environ.get('FACE_TEX'))
 FACE_PX = 640   # the face mesh's own square of the atlas, bottom left
+# HEAD=<head.npz from head_fit.py>: a fitted anatomical head replaces the generator's head and the face graft
+HAS_HEAD = HAS_PHOTO and bool(os.environ.get('HEAD'))
+if HAS_HEAD:
+    HAS_FACE = False
+    hd = np.load(os.environ['HEAD'])
+    fv_ = hd['v'].astype(np.float64); ff_ = hd['f'].astype(np.int64); huv_ = hd['uv'].astype(np.float32); hn_ = hd['n'].astype(np.float64)
+    rot_ = lambda a_: np.stack([ct * a_[:, 0] - st * a_[:, 1], st * a_[:, 0] + ct * a_[:, 1], a_[:, 2]], 1)
+    fv_ = rot_(fv_); hn_ = rot_(hn_)
+    HRW, HRH, _, _ = [int(x) for x in hd['rect']]
+    target -= len(ff_)
+    HAS_SHEET = 'hair_v' in hd.files and len(hd['hair_f']) > 0          # long hair: a sculpted sheet (hair_mass.py)
+    if HAS_SHEET:
+        sv_ = rot_(hd['hair_v'].astype(np.float64)); sf_ = hd['hair_f'].astype(np.int64); suv_ = hd['hair_uv'].astype(np.float32); sn_ = rot_(hd['hair_n'].astype(np.float64))
+        target -= len(sf_)
 if HAS_FACE:
     fv_ = d['face_v'].astype(np.float64); ff_ = d['face_f'].astype(np.int64); fuv_ = d['face_uv'].astype(np.float64)
     fv_ = np.stack([ct * fv_[:, 0] - st * fv_[:, 1], st * fv_[:, 0] + ct * fv_[:, 1], fv_[:, 2]], 1)
@@ -63,6 +77,8 @@ if HAS_PHOTO:
         me.attributes.new('HUV', 'FLOAT2', 'POINT').data.foreach_set('vector', d['hair_uv'].astype(np.float32).ravel())
         me.attributes.new('HW', 'FLOAT', 'POINT').data.foreach_set('value', d['hair_w'].astype(np.float32))
         me.attributes.new('HG', 'FLOAT', 'POINT').data.foreach_set('value', d['hair_g'].astype(np.float32) ** 2.2)
+    if HAS_HEAD:
+        me.attributes.new('Keep', 'FLOAT', 'POINT').data.foreach_set('value', hd['keep'].astype(np.float32))
     me.attributes.new('FIN', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', d['colors'].astype(np.float32).ravel())
 ob = bpy.data.objects.new('Bust', me); bpy.context.scene.collection.objects.link(ob)
 bpy.context.view_layer.objects.active = ob; ob.select_set(True)
@@ -70,6 +86,9 @@ bpy.context.view_layer.objects.active = ob; ob.select_set(True)
 # TRELLIS is Z-up; glTF export converts Blender Z-up to Y-up.
 # Keep the largest connected piece only (drops floaters).
 bm = bmesh.new(); bm.from_mesh(me)
+if HAS_HEAD:
+    kp_ = bm.verts.layers.float['Keep']
+    bmesh.ops.delete(bm, geom=[x for x in bm.verts if x[kp_] < 0.5], context='VERTS')
 bm.verts.ensure_lookup_table()
 seen = set(); islands = []
 for vert in bm.verts:
@@ -83,7 +102,8 @@ for vert in bm.verts:
             if o.index not in seen: seen.add(o.index); stack.append(o)
     islands.append(isl)
 islands.sort(key=len, reverse=True)
-_drop = [x for isl in islands[1:] for x in isl]
+# with a fitted head the rest falls into pieces (clothes, hair): keep every sizeable one
+_drop = [x for isl in islands[1:] for x in isl if not HAS_HEAD or len(isl) < 0.03 * len(islands[0])]
 if _drop: bmesh.ops.delete(bm, geom=_drop, context='VERTS')
 if HAS_HAIR:
     # Soften the generator's lumpy hair: smooth what the portrait does not texture, above the shoulders.
@@ -143,7 +163,7 @@ me.materials.append(mat_hi)
 
 lo_me = me.copy(); lo_me.materials.clear()
 while lo_me.uv_layers: lo_me.uv_layers.remove(lo_me.uv_layers[0])
-for nm in ('PUV', 'PW', 'MUV', 'MW', 'PG', 'MG', 'FIN', 'HUV', 'HW', 'HG', 'Cheek'):
+for nm in ('PUV', 'PW', 'MUV', 'MW', 'PG', 'MG', 'FIN', 'HUV', 'HW', 'HG', 'Cheek', 'Keep'):
     if nm in lo_me.attributes: lo_me.attributes.remove(lo_me.attributes[nm])
 lo = bpy.data.objects.new('Bust', lo_me); bpy.context.scene.collection.objects.link(lo)
 bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = lo; lo.select_set(True)
@@ -179,8 +199,10 @@ from mathutils import Vector as _V
 def occluders(bm__):
     # what blocks a view of the bust: the bust itself and, in front of it, the face mesh
     vs_ = [x.co[:] for x in bm__.verts]; ps_ = [[x.index for x in fc.verts] for fc in bm__.faces]
-    if HAS_FACE:
+    if HAS_FACE or HAS_HEAD:
         n0_ = len(vs_); vs_ += fv_.tolist(); ps_ += (ff_ + n0_).tolist()
+    if HAS_HEAD and HAS_SHEET:
+        n0_ = len(vs_); vs_ += sv_.tolist(); ps_ += (sf_ + n0_).tolist()
     return _BVH.FromPolygons(vs_, ps_)
 bvh_ = occluders(bm_)
 dirs_ = [_V((math.sin(a_), -math.cos(a_), e_)).normalized() for a_ in np.radians(np.arange(0, 360, 30)) for e_ in (0.0, 0.5)] + [_V((0, 0, 1))]
@@ -210,7 +232,7 @@ if HAS_PHOTO:
     # does not push an eye corner out of the island); right square = the rest.
     lo_me.uv_layers.new(name='UVMap')
     bm = bmesh.new(); bm.from_mesh(lo_me); bm.faces.ensure_lookup_table()
-    zs = [vv.co.z for vv in bm.verts]; zt = min(zs) + 0.45 * (max(zs) - min(zs))
+    zs = [vv.co.z for vv in bm.verts]; zt = min(zs) + (0.08 if HAS_HEAD else 0.45) * (max(zs) - min(zs))
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
     bvh = occluders(bm)
@@ -241,7 +263,12 @@ if HAS_PHOTO:
     for fc in front:
         for l in fc.loops:
             r = rot(l.vert.co)
-            if HAS_FACE:   # the rest of the head's front shares the left square with the face mesh
+            if HAS_HEAD:   # the front of the clothes: its own rectangle under the head island
+                fx0, fy0, fx1, fy1 = [float(q_) for q_ in hd['front_rect']]          # image pixels, y down
+                sw_, sh_ = fx1 - fx0 - 16, fy1 - fy0 - 16
+                kk = min(sw_ / (hi_[0] - lo_[0]), sh_ / (hi_[1] - lo_[1]))
+                l[uvly].uv = ((fx0 + 8 + sw_ / 2 + (r[0] - mid[0]) * kk) / (2 * TEX), (TEX - (fy0 + fy1) / 2 + (r[2] - mid[1]) * kk) / TEX)
+            elif HAS_FACE:   # the rest of the head's front shares the left square with the face mesh
                 kk = min((TEX - FACE_PX - 24) / (hi_[0] - lo_[0]), (TEX - 16) / (hi_[1] - lo_[1]))
                 l[uvly].uv = ((FACE_PX + 12 + (TEX - FACE_PX - 24) / 2 + (r[0] - mid[0]) * kk) / (2 * TEX), (TEX / 2 + (r[2] - mid[1]) * kk) / TEX)
             else:
@@ -254,7 +281,12 @@ if HAS_PHOTO:
     for poly in lo_me.polygons:
         if poly.select:
             for k in poly.loop_indices:
-                uu, vv_ = uvd[k].uv; uvd[k].uv = (0.5 + 0.5 * uu, vv_)
+                uu, vv_ = uvd[k].uv
+                if HAS_HEAD:
+                    rx0, ry0, rx1, ry1 = [float(q_) for q_ in hd['rest_rect']]            # image pixels, y down
+                    uvd[k].uv = ((rx0 + 6 + uu * (rx1 - rx0 - 12)) / (2 * TEX), (TEX - ry1 + 6 + vv_ * (ry1 - ry0 - 12)) / TEX)
+                else:
+                    uvd[k].uv = (0.5 + 0.5 * uu, vv_)
     img = bpy.data.images.new('BustTex', TEX * 2, TEX)
     img.generated_color = (1, 0, 1, 1)   # sentinel: texels the bake never reaches
 else:
@@ -302,6 +334,22 @@ if HAS_FACE:
     bpy.ops.object.join()
     lo_me = lo.data
     print('FACE mesh joined', len(ff_), 'triangles')
+def join_head(fv_, ff_, huv_, hn_):
+    global lo_me
+    fm = bpy.data.meshes.new('Head')
+    fm.vertices.add(len(fv_)); fm.vertices.foreach_set('co', fv_.ravel())
+    fm.loops.add(ff_.size); fm.loops.foreach_set('vertex_index', ff_.ravel())
+    fm.polygons.add(len(ff_)); fm.polygons.foreach_set('loop_start', np.arange(0, ff_.size, 3)); fm.polygons.foreach_set('loop_total', np.full(len(ff_), 3))
+    fm.update(); fm.validate()
+    fm.uv_layers.new(name='UVMap').data.foreach_set('uv', huv_.reshape(-1, 2).ravel())
+    fm.polygons.foreach_set('use_smooth', np.ones(len(ff_), bool))
+    fm.materials.append(mat)
+    fo = bpy.data.objects.new('Head', fm); bpy.context.scene.collection.objects.link(fo)
+    fm.normals_split_custom_set_from_vertices(hn_.tolist())
+    bpy.ops.object.select_all(action='DESELECT'); fo.select_set(True); lo.select_set(True); bpy.context.view_layer.objects.active = lo
+    bpy.ops.object.join()
+    lo_me = lo.data
+    print('HEAD joined', len(ff_), 'triangles')
 sc = bpy.context.scene
 sc.render.engine = 'CYCLES'
 sc.cycles.samples = 1
@@ -390,6 +438,12 @@ if HAS_FACE:
     g_ = lambda yy, xx: fa[yy][:, xx, :3]
     pxa[:FACE_PX, :FACE_PX, :3] = (g_(y0_, x0_) * (1 - ay) * (1 - ax) + g_(y0_, x0_ + 1) * (1 - ay) * ax
                                    + g_(y0_ + 1, x0_) * ay * (1 - ax) + g_(y0_ + 1, x0_ + 1) * ay * ax)
+if HAS_HEAD:
+    ht = bpy.data.images.load(os.environ['HEAD'].replace('.npz', '.png')); ht.alpha_mode = 'CHANNEL_PACKED'; ht.colorspace_settings.name = 'Non-Color'
+    ha = np.array(ht.pixels[:], np.float32).reshape(ht.size[1], ht.size[0], 4)       # bottom row first, as the atlas
+    sub_ = pxa[TEX - HRH:, :HRW, :3]; sub_[ha[:, :, 3] > 0.5] = ha[:, :, :3][ha[:, :, 3] > 0.5]
+    join_head(fv_, ff_, huv_, hn_)
+    if HAS_SHEET: join_head(sv_, sf_, suv_, sn_)
 img.pixels.foreach_set(pxa.ravel())
 img.filepath_raw = out_glb.replace('.glb', '.png'); img.file_format = 'PNG'; img.save()
 hi.hide_render = True

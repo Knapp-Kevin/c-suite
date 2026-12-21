@@ -582,10 +582,21 @@ if os.environ.get('FACE_LM'):
     Mc = np.stack([(lu - W / 2 - p[1]) / (s_ * pf), Yc, -(lw - H / 2 - p[2]) / (s_ * pf)], 1)
     Mv = np.stack([c_ * Mc[:, 0] - sn_ * Mc[:, 1], sn_ * Mc[:, 0] + c_ * Mc[:, 1], Mc[:, 2]], 1)   # mesh frame
     print('face mesh depth scale', round(a_d, 2), 'fit residual', round(float(np.median(np.abs(zg[okz] - Yc[okz]))), 4))
+    # for the fitted head (head_fit.py): the landmarks in the mesh frame and the portrait camera
+    d['lm_mesh'] = Mv.astype(np.float32)
+    d['cam'] = np.array([s_, p[1], p[2], p[3], c_, sn_, W, H, kx, k1, bx0, by0], np.float64)
+    d['gain_img'] = Gimg.astype(np.float16)
+    d['head_height'] = np.float32(hs_)
     from seam import cheek_support, rim_matches, face_plane
     # Use the fitted face in mesh space to recover unobserved skin missed by
     # generator colour classification. Transfer only broad tone, never features.
-    cheek = cheek_support(Mv, mirc, v, vn, srcm, head & (wgt < 0.5) & ~unk)
+    _dbg = {}
+    cheek = cheek_support(Mv, mirc, v, vn, srcm, head & (wgt < 0.5) & ~unk, reach=float(os.environ.get('CHEEK_REACH', '0.065')), debug=_dbg)
+    if _dbg:
+        nb_ = _dbg['band'] > 0
+        print('face cheek band', int(nb_.sum()), 'of hidden', len(_dbg['ids']), 'unk in head', int((head & unk & (wgt < 0.5)).sum()),
+              '| dist q25/50/75', np.round(np.quantile(_dbg['dist'][nb_], [.25, .5, .75]), 3) if nb_.any() else None,
+              '| agreement q25/50/75', np.round(np.quantile(_dbg['agreement'][nb_], [.25, .5, .75]), 2) if nb_.any() else None)
     patch = np.flatnonzero(cheek > 0)
     if len(patch) and srcm.sum() >= 12:
         axis, offset = face_plane(Mv, mirc)

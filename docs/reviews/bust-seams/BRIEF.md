@@ -84,3 +84,15 @@ GPU); no new rendering engine.
    blending today; alpha test would be a small change.
 4. Anything in `project_portrait.py`, `face_mask.py` or `bl_process.py` that is
    plainly wrong or needlessly fragile.
+
+## Status, 2026-12-21
+
+Quinn's corrections (434dc4a) were run on Daniel, Marcus, Adrian and Morgan
+and compared with the shipped graft: `graft-shipped-vs-quinn-corrections.jpg`
+(rows alternate shipped, corrected). The cheek transfer covers too little of
+the mesh to close the far side. A continuous head fitted from a CC0 MakeHuman
+template was then prototyped for all nine:
+`graft-shipped-vs-continuous-head-daniel-marcus-alex.jpg`,
+`continuous-head-daniel-marcus-adrian-alex-morgan.jpg` and
+`continuous-head-hair-sheet-priya-nadia-elena-samira.jpg`. It is not in
+production; the open defects are listed in `tools/image-to-3d/README.md`.

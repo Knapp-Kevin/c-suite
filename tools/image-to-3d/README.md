@@ -99,3 +99,55 @@ normals can leave the original problem intact. The projection uses the
 fitted face plane to extend observed skin tone close to the mask only.
 It cannot reconstruct missing anatomy or separate hair locks. Keep the
 production GLBs unchanged until visual review and renderer qualification.
+
+## Continuous fitted head (prototype, not in production)
+
+`head_one.sh <id> <seed>` builds a bust whose face, temples, ears, cranium, jaw
+and neck are one fitted surface instead of a face mesh grafted onto the
+generator's head. Production busts in `presentation/sources/busts` are still
+the graft; nothing here replaces them until the result is visually accepted.
+
+- **Template.** `head_template.npz` is the head and neck of the MakeHuman
+  `hm08` base mesh (1,323 vertices, 2,598 triangles after symmetric
+  decimation, eye and mouth openings capped). The base mesh is CC0: its file
+  header states it was "explicitly released as CC0" in September 2020, and
+  section C of MakeHuman's `LICENSE.md` lists it among the CC0 assets.
+  `head_template.py cut|bind` and `bl_template.py` regenerate the file from
+  `base.obj`; the binding stores the 468 MediaPipe landmarks as points on the
+  template surface.
+- **Fit.** `head_fit.py` places the template by the fitted MediaPipe landmarks
+  (similarity, then a biharmonic warp that fades with distance from the face),
+  so the frontal identity is the portrait's: landmark residual after the fit
+  is about 0.004 head heights. Hair volume and neck width come from the
+  generator's outer surface; the generator keeps clothing and shoulders.
+- **Ownership.** Every head vertex is skin or hair: from the portrait where it
+  is seen, from its mirror twin, from an anatomical prior, and a harmonic
+  spread for the rest. Ears, inner face and neck are always skin.
+- **Texture.** Baked per texel in linear RGB: the portrait where seen, the
+  mirrored portrait, then a harmonic skin tone (pigmentation only; carried
+  tone is not allowed to fall to the portrait's cast shadow) or a strand tile
+  at the harmonic hair tone.
+- **Long hair.** `hair_mass.py` replaces the generator's hair shell with one
+  opaque sheet rooted under the scalp, following the hair's measured outline,
+  standing off the neck, with alternating tapered tips. No alpha.
+- **Atlas.** Still one 2048x1024 atlas and about 4,800 triangles: head island
+  top left, clothes front bottom left, neck island, hair sheet strip and the
+  remaining clothes on the right.
+
+`hall.sh <ids...>` reruns fit and Blender for several busts; `cmp2.py` renders
+two output directories side by side at 0, 35, 90, -90 and 180 degrees.
+
+### Findings (2026-12-21)
+
+- Quinn's cheek transfer (`seam.cheek_support`) runs and its four tests pass,
+  but on the real meshes it reaches only 693 to 2,095 of roughly 400,000
+  vertices: the mirrored point usually lands on the shell's inner face
+  (median normal agreement about -0.9) and beyond the 0.065 reach. The result
+  is patches of skin on the far side, not a closed cheek. Widening the reach
+  to 0.12 gives larger patches of the same kind. See
+  `docs/reviews/bust-seams/graft-shipped-vs-quinn-corrections.jpg`.
+- The continuous head removes the mask outline and the hood on short hair and
+  gives real ears, far cheek and neck. Open defects: ragged skin and dark
+  fragments where the neck meets the collar, blocky tone steps on the far
+  cheek and around the ears, flat strand tile on the back of the head, and
+  hair sheets that still frame the face too closely on Nadia and Samira.
