@@ -5,7 +5,8 @@ import {ARTIFACT_CONTRACT,parseArtifactReply} from './artifacts.mjs';
 export async function providerSmoke(adapter,model){
  if(typeof model!=='string'||!model.endsWith(':free')||model==='openrouter/free')throw new BoardError('Exact free model ID required');
  const matches=(await adapter.models()).filter(m=>m?.id===model);
- if(matches.length!==1||!isFree(matches[0])||!matches[0].architecture?.input_modalities?.includes('text')||!matches[0].architecture?.output_modalities?.includes('text'))throw new BoardError('Exact zero-price text model unavailable',409);
+ const supportsText=values=>Array.isArray(values)&&values.includes('text');
+ if(matches.length!==1||!isFree(matches[0])||!supportsText(matches[0].architecture?.input_modalities)||!supportsText(matches[0].architecture?.output_modalities))throw new BoardError('Exact zero-price text model unavailable',409);
  const started=performance.now(),result=await adapter.complete({model,freeOnly:true,maxTokens:400,messages:[{role:'system',content:ARTIFACT_CONTRACT},{role:'user',content:'Fictional smoke test only. Produce one hypothetical bar chart in units: label A value 2, label B value 3. No other artifacts.'}]});
  if(result.model!==model||result.finishReason!=='stop'||parsePrice(result.usage?.cost)!==0)throw new BoardError('Smoke receipt model, completion or cost mismatch',502);
  const parsed=parseArtifactReply(result.text),a=parsed.artifacts[0];

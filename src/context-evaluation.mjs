@@ -243,3 +243,41 @@ export function assessSavedCase(c,run,blind,reviews){
  }
  return assessComparison(run,reviews);
 }
+
+// Aggregate only the standard boardroom benchmark. ICM retains its separate budget and assessor.
+export function assessBoardroom(cases,packets){
+ const direct=cases.filter(c=>c.mode==='direct');
+ const officers=['alex','marcus','priya','elena','nadia','adrian','morgan','daniel','samira'];
+ if(cases.length!==10||new Set(cases.map(c=>c.id)).size!==10||direct.length!==9||
+    !officers.every(id=>direct.some(c=>c.officer===id))||!cases.some(c=>c.mode==='chair'&&c.officer==='alex')||
+    !Array.isArray(packets)||packets.length!==cases.length)throw Error('Require nine direct officers and one Alex council');
+ const {sourceCommit,model,repetitions}=packets[0].run;
+ const ids=new Set(),rows=[];
+ for(const [i,c] of cases.entries()){
+  const {run,blind,reviews}=packets[i];
+  if(run.sourceCommit!==sourceCommit||run.model!==model||run.repetitions!==repetitions)throw Error('Mixed evaluation conditions: '+c.id);
+  const assessment=assessSavedCase(c,run,blind,reviews);
+  for(const t of run.trials){
+   if(ids.has(t.id))throw Error('Reused trial ID: '+c.id);
+   ids.add(t.id);
+  }
+  for(const row of assessment.comparisons){
+   const reasons=[];
+   if(!row.comparable)reasons.push('hard-stop-or-reviewer-mismatch');
+   if(!row.baselineAdequate)reasons.push('baseline-below-floor');
+   if(!row.candidateAdequate)reasons.push('candidate-below-floor');
+   if(row.comparable&&!row.qualityPreserved)reasons.push('criterion-regression');
+   if(row.tokenDelta===null)reasons.push('unknown-token-usage');
+   else if(row.tokenDelta>=0)reasons.push('no-token-saving');
+   rows.push({caseId:c.id,caseDigest:assessment.caseDigest,officer:c.officer,consultation:c.mode,...row,reasons});
+  }
+ }
+ const candidates=['indexed','adaptive','primer','broker'].map(mode=>{
+  const pairs=rows.filter(r=>r.mode===mode);
+  const councilIncluded=pairs.some(r=>r.consultation==='chair');
+  if(pairs.length!==(councilIncluded?10:9)*repetitions)throw Error('Incomplete mode coverage: '+mode);
+  return {mode,councilIncluded,eligibleWithinScope:pairs.every(p=>p.eligibleForFurtherReview),pairs};
+ });
+ return {schemaVersion:1,sourceCommit,model,repetitions,trials:ids.size,candidates,
+  disposition:'REVIEW_REQUIRED',note:'Evidence consistency only. No reviewer authentication, live provenance or release approval.'};
+}

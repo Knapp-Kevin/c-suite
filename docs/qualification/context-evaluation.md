@@ -88,3 +88,9 @@ trials and three delegated council trials through actual assembly with synthetic
 replies, plus two repetitions of the portfolio case and CLI refusal checks.
 Review scores are fixtures. No live calls, independent scoring, or quality
 acceptance. The five-case ICM authorization and 25-attempt cap are unchanged.
+
+### Offline review across the boardroom
+
+Run `node tools/context-evaluation.mjs assess-boardroom local/REVIEW_DIR` on existing evidence. Organize the ten standard cases by their IDs in benchmarks/context-cases.json. Each case directory contains private-evidence.json, blind-review.json and reviews.json. Only the blind packet goes to the reviewer. The command makes no model calls and grants no additional live trial authorization.
+
+The assessor revalidates each packet, requires one build, model and repetition count, and rejects reused trial IDs. A single repetition covers 45 direct trials and three council trials. Indexed and adaptive comparisons cover direct consultations only. Primer and broker include the council. Review the per-pair reasons in boardroom-comparison.json for quality regressions, reviewer mismatches, hard stops, unknown usage or insufficient savings. The output is created once and remains REVIEW_REQUIRED. Consistency checks cannot prove a reviewer was independent or a provider generated the replies. The separate ICM campaign retains its existing cap.

@@ -4,9 +4,10 @@ import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {loadLibrary} from '../src/library.mjs';
 import {openRouter} from '../src/openrouter.mjs';
-import {compareCase,assessSavedCase,allowedModes,CRITERIA,planIcmSuite,runIcmSuite,assessIcmSuite} from '../src/context-evaluation.mjs';
+import {assessBoardroom,compareCase,assessSavedCase,allowedModes,CRITERIA,planIcmSuite,runIcmSuite,assessIcmSuite} from '../src/context-evaluation.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),data=JSON.parse(await readFile(new URL('../benchmarks/context-cases.json',import.meta.url),'utf8'));
 const icmCases=[JSON.parse(await readFile(new URL('../benchmarks/icm-case.json',import.meta.url),'utf8')),...JSON.parse(await readFile(new URL('../benchmarks/icm-adversarial-cases.json',import.meta.url),'utf8')).cases];
+const standardCases=data.cases.slice();
 data.cases.push(...icmCases);
 const [action,id,model,out,reps='1',...extra]=process.argv.slice(2);
 const local=resolve(root,'local');
@@ -45,6 +46,16 @@ try{
   await saveCase(dir,r,sha);
   const valid=r.trials.length===allowedModes(c,{includeTaskCandidate:true}).length*Number(reps)&&r.trials.every(t=>t.valid);
   console.log(JSON.stringify({caseId:id,trials:r.trials.length,attemptedCalls:r.trials.reduce((n,t)=>n+t.metrics.attempted,0),output:dir,disposition:valid?'AWAITING_INDEPENDENT_REVIEW':'HALTED_INVALID_TRIAL'}));if(!valid)process.exitCode=2;
+ }else if(action==='assess-boardroom'){
+  if(!id||model!==undefined)throw Error('assess-boardroom local/REVIEW_DIR');
+  const dir=localPath(id),packets=[];
+  for(const c of standardCases){
+   const load=async name=>JSON.parse(await readFile(resolve(dir,c.id,name+'.json'),'utf8'));
+   packets.push({run:await load('private-evidence'),blind:await load('blind-review'),reviews:await load('reviews')});
+  }
+  const result=assessBoardroom(standardCases,packets);
+  await save(resolve(dir,'boardroom-comparison.json'),result);
+  console.log(JSON.stringify(result,null,2));
  }else if(action==='assess-icm'){
   if(!id||model!==undefined)throw Error('assess-icm local/SUITE_DIR');
   const dir=localPath(id),read=async path=>JSON.parse(await readFile(path,'utf8'));
@@ -57,5 +68,5 @@ try{
   const dir=localPath(id),run=JSON.parse(await readFile(resolve(dir,'private-evidence.json'),'utf8')),reviews=JSON.parse(await readFile(resolve(dir,'reviews.json'),'utf8'));
   const blind=JSON.parse(await readFile(resolve(dir,"blind-review.json"),"utf8"));
   const result=assessSavedCase(data.cases.find(c=>c.id===run.caseId),run,blind,reviews);await save(resolve(dir,'comparison.json'),result);console.log(JSON.stringify(result,null,2));
- }else throw Error('Usage: plan | plan-icm | run-icm EXACT_FREE_MODEL local/NEW_DIR | run CASE EXACT_FREE_MODEL local/NEW_DIR [1–3] | assess local/RUN_DIR | assess-icm local/SUITE_DIR');
+ }else throw Error('Usage: assess-boardroom local/REVIEW_DIR | plan | plan-icm | run-icm EXACT_FREE_MODEL local/NEW_DIR | run CASE EXACT_FREE_MODEL local/NEW_DIR [1–3] | assess local/RUN_DIR | assess-icm local/SUITE_DIR');
 }catch(e){console.error(e.message);process.exitCode=1}

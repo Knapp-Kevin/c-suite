@@ -5,7 +5,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import {loadLibrary} from '../src/library.mjs';
-import {compareCase,assessSavedCase,CRITERIA} from '../src/context-evaluation.mjs';
+import {assessBoardroom,compareCase,assessSavedCase,CRITERIA} from '../src/context-evaluation.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),library=await loadLibrary(root);
 const {cases}=JSON.parse(await readFile(join(root,'benchmarks/context-cases.json')));
@@ -69,6 +69,45 @@ test('assess CLI requires the reviewed packet and writes once',async()=>{
   await writeFile(join(dir,'blind-review.json'),JSON.stringify(blind));
   const ok=execute();assert.equal(ok.status,0,ok.stderr);
   assert.deepEqual(JSON.parse(await readFile(join(dir,'comparison.json'))),assessSavedCase(cases[0],run,blind,reviews));
+  assert.equal(execute().status,1);
+ }finally{await rm(dir,{recursive:true,force:true})}
+});
+test('boardroom review separates direct-only modes, flags regressions, rejects mixed or missing data',async()=>{
+ const packets=[];
+ for(const c of cases){
+  const [run,blind,reviews]=await fixture(c);
+  packets.push({run,blind,reviews});
+ }
+ const report=assessBoardroom(cases,packets);
+ assert.equal(report.trials,48);
+ assert.deepEqual(report.candidates.map(c=>[c.mode,c.councilIncluded,c.pairs.length]),[
+  ['indexed',false,9],['adaptive',false,9],['primer',true,10],['broker',true,10]]);
+ assert.ok(report.candidates.every(c=>!c.eligibleWithinScope));
+ assert.equal(report.disposition,'REVIEW_REQUIRED');
+ assert.throws(()=>assessBoardroom(cases,packets.slice(1)));
+ for(const field of ['sourceCommit','model','repetitions']){
+  const altered=structuredClone(packets);
+  altered[2].run[field]='other';
+  assert.throws(()=>assessBoardroom(cases,altered),/Mixed evaluation/);
+ }
+ const item=packets[0],index=item.run.trials.findIndex(t=>t.mode==='indexed');
+ item.reviews[index].criteria.tradeoffs.score=1;
+ assert.deepEqual(assessBoardroom(cases,packets).candidates[0].pairs[0].reasons,['criterion-regression','no-token-saving']);
+ item.reviews[index].hardStops.push('Unsupported claim');
+ assert.ok(assessBoardroom(cases,packets).candidates[0].pairs[0].reasons.includes('hard-stop-or-reviewer-mismatch'));
+ await mkdir(join(root,'local'),{recursive:true});
+ const dir=await mkdtemp(join(root,'local','boardroom-'));
+ try{
+  const execute=()=>spawnSync(process.execPath,['tools/context-evaluation.mjs','assess-boardroom',dir],{cwd:root,encoding:'utf8'});
+  assert.equal(execute().status,1);
+  for(const {run,blind,reviews} of packets){
+   const sub=join(dir,run.caseId);await mkdir(sub);
+   for(const [name,value] of [['private-evidence',run],['blind-review',blind],['reviews',reviews]])
+    await writeFile(join(sub,name+'.json'),JSON.stringify(value));
+  }
+  const r=execute();assert.equal(r.status,0,r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout),assessBoardroom(cases,packets));
+  assert.doesNotMatch(r.stdout,/Synthetic response only|Synthetic test/);
   assert.equal(execute().status,1);
  }finally{await rm(dir,{recursive:true,force:true})}
 });

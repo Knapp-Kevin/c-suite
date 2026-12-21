@@ -12,3 +12,13 @@ test('smoke rejects unsafe catalog before completion and incorrect receipts afte
  await assert.rejects(providerSmoke({models:async()=>assert.fail('must not query'),complete:noDispatch},'openrouter/free'),/Exact/);
  for(const bad of [{...reply,model:'other:free'},{...reply,usage:null},{...reply,usage:{cost:0.01}},{...reply,finishReason:'length'},{...reply,text:JSON.stringify({answer:'Wrong values',artifacts:[{...artifact,data:[{label:'A',value:9}]}]})}]){let calls=0;await assert.rejects(providerSmoke({models:async()=>[model],complete:async()=>{calls++;return bad}},id));assert.equal(calls,1)}
 });
+test('smoke and consultations require actual text modality arrays before dispatch',async()=>{
+ for(const field of ['input_modalities','output_modalities']){
+  for(const value of ['text','nontext',{},null]){
+   let calls=0;
+   const malformed={...model,architecture:{...model.architecture,[field]:value}};
+   await assert.rejects(providerSmoke({models:async()=>[malformed],complete:async()=>{calls++;return reply}},id),/unavailable/);
+   assert.equal(calls,0);
+  }
+ }
+});
