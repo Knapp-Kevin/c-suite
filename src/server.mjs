@@ -1,3 +1,4 @@
+import {localContext} from './gg-core.mjs';
 import {createServer} from 'node:http';
 import {createHash,randomUUID,timingSafeEqual} from 'node:crypto';
 import {meetingEvents} from './meeting-events.mjs';
@@ -21,7 +22,7 @@ const sessionEnv={...process.env};
 let allowPaid=sessionEnv.ALLOW_PAID_MODELS==='1';
 let sessionEpoch=0;
 const inAppCredentials=sessionEnv.C_SUITE_IN_APP_CREDS==='1';
-const PROVIDER_KEY_VARS={openrouter:'OPENROUTER_API_KEY',openai:'OPENAI_API_KEY',anthropic:'ANTHROPIC_API_KEY'};
+const PROVIDER_KEY_VARS={ggcore:'CORE_AUTH_TOKEN',openrouter:'OPENROUTER_API_KEY',openai:'OPENAI_API_KEY',anthropic:'ANTHROPIC_API_KEY'};
 const dbResolvedPath=resolve(root,sessionEnv.C_SUITE_DB_PATH??'local/workspace.sqlite');
 const profileFilePath=dbResolvedPath+'.inference-profile.json';
 const voiceProfileFilePath=dbResolvedPath+'.voice-profile.json';
@@ -88,7 +89,22 @@ const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&path==='/api/ready'){if(!readyMatch(req.headers['x-csuite-ready-probe']))return json(res,404,{error:'Not found'});return json(res,200,{ok:true,pid:process.pid,readyToken})}
   if(req.method==='GET'&&path==='/api/instance')return json(res,200,{productId:'com.csuite.boardroom',pid:process.pid,workspaceDbHash,instanceNonce});
   if(req.method==='GET'&&path==='/api/config')return json(res,200,{allowPaid,inAppCredentials,hasRuntimeProfile:true,sonicRiftSupported:true,factoryDefault:{provider:'openrouter',model:'openrouter/free',allowPaid:false},localVoiceEnabled:sessionEnv.C_SUITE_LOCAL_VOICE==='1',meetingEvents:true,hasKey:!!sessionEnv.OPENROUTER_API_KEY,providers:providerInfo(sessionEnv),agents:[...library.agents.values()].map(a=>({id:a.id,name:a.name,role:a.role,tagline:a.tagline,version:a.version,skills:a.skills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions})),crossoverSkills:a.crossoverSkills.map(s=>({id:s.id,version:s.version,sourceTree:s.sourceTree,preferenceOptions:s.preferenceOptions,reason:s.crossoverReason,capabilities:s.capabilities}))}))});
-  if(req.method==='GET'&&path==='/api/models'){const envSnap={...sessionEnv},paidSnap=allowPaid;const id=new URL(req.url,origin).searchParams.get('provider')??'openrouter';if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');if(id!=='openrouter'&&!paidSnap)throw new BoardError('Paid models disabled',403);const models=await routerFor(id,envSnap).models();return json(res,200,{provider:id,models:models.filter(m=>textModel(m)&&knownPrice(m)&&(paidSnap||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:id==='openrouter'&&isFree(m),priceSource:m.priceSource??'provider-catalog'}))})}
+  if(req.method==='GET'&&path==='/api/models'){const envSnap={...sessionEnv},paidSnap=allowPaid;const id=new URL(req.url,origin).searchParams.get('provider')??'openrouter';if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');if(!['openrouter','ggcore'].includes(id)&&!paidSnap)throw new BoardError('Paid models disabled',403);const models=await routerFor(id,envSnap).models();return json(res,200,{provider:id,models:models.filter(m=>textModel(m)&&knownPrice(m)&&(paidSnap||id==='ggcore'||isFree(m))).map(m=>({id:m.id,context_length:m.context_length,pricing:m.pricing,free:id==='ggcore'||id==='openrouter'&&isFree(m),priceSource:m.priceSource??'provider-catalog'}))})}
+  if(req.method==='POST'&&path==='/api/ggcore/check'){
+   if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
+   if(busy)return json(res,409,{error:'Meeting or workspace operation already in progress'});
+   busy=true;
+   try{
+    const {signal}=meetingCancellation(res,randomUUID());
+    const input=await body(req);
+    if(typeof input?.model!=='string'||Object.keys(input).length!==1)throw new BoardError('Choose one local model');
+    const adapter=routerFor('ggcore',{...sessionEnv});
+    const models=await adapter.models({signal});
+    if(!models.some(m=>m.id===input.model))throw new BoardError('Select an available GG-CORE model');
+    const reply=await adapter.complete({model:input.model,messages:[{role:'user',content:'Reply with the word READY.'}],maxTokens:32,signal});
+    return json(res,200,{generated:true,matched:reply.text.trim()==='READY',tokens:reply.usage.completion_tokens});
+   }finally{busy=false}
+  }
   if(req.method==='POST'&&path==='/api/runtime/credentials'){
    if(!inAppCredentials)return json(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['x-boardroom-request']!=='1'||!(req.headers['content-type']??'').startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
@@ -113,10 +129,12 @@ const server=createServer(async(req,res)=>{
       delete sessionEnv.OPENAI_MODELS_JSON;
      }
     }
+    if(input.provider==='ggcore')sessionEnv.C_SUITE_GG_CORE_CONTEXT=String(localContext(input.contextLength));
     sessionEnv[PROVIDER_KEY_VARS[input.provider]]=input.key;
     sessionEpoch++;
    }else if(input.action==='removeKey'){
     if(!PROVIDERS.includes(input.provider))throw new BoardError('Unknown inference provider');
+    if(input.provider==='ggcore')delete sessionEnv.C_SUITE_GG_CORE_CONTEXT;
     delete sessionEnv[PROVIDER_KEY_VARS[input.provider]];
     if(input.provider==='anthropic')delete sessionEnv.ANTHROPIC_MODEL_IDS;
     if(input.provider==='openai')delete sessionEnv.OPENAI_MODELS_JSON;

@@ -459,6 +459,8 @@ for(const id of ['artifactType','artifactStatus'])$(id).onchange=readArtifactFil
 $('artifactSearch').oninput=readArtifactFilters;
 $('clearArtifactFilters').onclick=()=>{resetArtifactFilters();renderArtifacts()};
 function controls(){
+ $('ggTest').hidden=state.globalProvider!=='ggcore';
+ $('checkGG').disabled=state.busy||!$('model').value;
  voiceControls();conferenceStopControls();pinnedKnowledgeControls();
  updateEditSummary();
  $('recoverMeeting').hidden=!state.recovery;$('recoverMeeting').disabled=state.busy||!state.recovery;
@@ -468,7 +470,7 @@ function controls(){
  const eligible=state.models.some(m=>m.id===$('model').value&&(m.free||(state.allowPaid&&$('paid').checked)));
  const enabled=!!state.org&&(!state.guidedPin||guidedPinCurrent())&&!state.persistenceFailed&&!state.busy&&routeReadiness()&&(!needsConsent()||$('providerConsent').checked)&&state.org.name===$('org').value.trim()&&state.org.context===$('context').value.trim();
  $('send').disabled=!enabled;
- for(const id of ['apply','reset','refresh','resetInferenceDefaults','globalProvider','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace','modelSearch','routeOfficer','routeProvider','routeModel','routeSearch','loadRouteModels','saveRoute','saveAllRoutes','clearRoute','saveInferenceProfile','validateInferenceProfile','forgetInferenceProfile','providerConsent','evidenceMode','primerMode','brokerMode','refreshEvidence','clearReassessment','artifactType','artifactStatus','artifactSearch','clearArtifactFilters','desktopKeyProvider','desktopKeyValue','saveDesktopKey','deleteDesktopKey','sessionKeyProvider','sessionKeyValue','sessionExtraModels','sessionOpenaiModels','saveSessionKey','removeSessionKey','sessionAllowPaid','voiceProvider','sonicRiftEndpoint','sonicRiftToken','saveSonicRiftConfig','clearSonicRiftToken','loadSonicRift','sonicRiftModel','applyKokoroDefaults','saveVoiceProfile','resetVoiceProfile'])$(id).disabled=state.busy;
+ for(const id of ['apply','reset','refresh','resetInferenceDefaults','globalProvider','mode','org','context','prompt','artifactMode','savedWorkspaces','listWorkspaces','openWorkspace','createWorkspace','updateWorkspace','includeKnowledge','knowledgeTitle','knowledgeBody','addKnowledge','listMeetings','meetingArchive','openMeetingArchive','previewDeletion','deletionConfirmation','deleteWorkspace','modelSearch','routeOfficer','routeProvider','routeModel','routeSearch','loadRouteModels','saveRoute','saveAllRoutes','clearRoute','saveInferenceProfile','validateInferenceProfile','forgetInferenceProfile','providerConsent','evidenceMode','primerMode','brokerMode','refreshEvidence','clearReassessment','artifactType','artifactStatus','artifactSearch','clearArtifactFilters','desktopKeyProvider','desktopKeyValue','saveDesktopKey','deleteDesktopKey','sessionKeyProvider','sessionKeyValue','ggContext','sessionExtraModels','sessionOpenaiModels','saveSessionKey','removeSessionKey','sessionAllowPaid','voiceProvider','sonicRiftEndpoint','sonicRiftToken','saveSonicRiftConfig','clearSonicRiftToken','loadSonicRift','sonicRiftModel','applyKokoroDefaults','saveVoiceProfile','resetVoiceProfile'])$(id).disabled=state.busy;
  $('paid').disabled=state.busy||!state.allowPaid;
  $('model').disabled=state.busy||!state.models.length;
  document.querySelectorAll('.officer,#inviteList input,#preferences select,#skillChoice').forEach(e=>e.disabled=state.busy);
@@ -535,11 +537,11 @@ function parseInferenceProfile(raw){
  const p=JSON.parse(raw);
  if(!p||Array.isArray(p)||![1,2].includes(p.schemaVersion))throw Error('Invalid inference profile');
  if(p.schemaVersion===1&&(Object.keys(p).length!==2||!p.assignments||Array.isArray(p.assignments)||typeof p.assignments!=='object'))throw Error('Invalid inference profile');
- if(p.schemaVersion===2&&(Object.keys(p).length!==3||!p.globalDefault||Array.isArray(p.globalDefault)||typeof p.globalDefault!=='object'||Object.keys(p.globalDefault).length!==2||!['openrouter','openai','anthropic'].includes(p.globalDefault.provider)||typeof p.globalDefault.model!=='string'||!p.globalDefault.model.trim()||p.globalDefault.model!==p.globalDefault.model.trim()||p.globalDefault.model.length>200||/[\u0000-\u001f]/.test(p.globalDefault.model)||!p.assignments||Array.isArray(p.assignments)||typeof p.assignments!=='object'))throw Error('Invalid inference profile');
+ if(p.schemaVersion===2&&(Object.keys(p).length!==3||!p.globalDefault||Array.isArray(p.globalDefault)||typeof p.globalDefault!=='object'||Object.keys(p.globalDefault).length!==2||!['openrouter','openai','anthropic','ggcore'].includes(p.globalDefault.provider)||typeof p.globalDefault.model!=='string'||!p.globalDefault.model.trim()||p.globalDefault.model!==p.globalDefault.model.trim()||p.globalDefault.model.length>200||/[\u0000-\u001f]/.test(p.globalDefault.model)||!p.assignments||Array.isArray(p.assignments)||typeof p.assignments!=='object'))throw Error('Invalid inference profile');
  if(Object.keys(p.assignments).length>state.agents.length)throw Error('Invalid inference profile');
  const routes=Object.create(null);
  for(const [id,r] of Object.entries(p.assignments)){
-  if(!agent(id)||!r||Array.isArray(r)||Object.keys(r).length!==2||!['openrouter','openai','anthropic'].includes(r.provider)||typeof r.model!=='string'||!r.model.trim()||r.model!==r.model.trim()||r.model.length>200||/[\u0000-\u001f]/.test(r.model))throw Error('Invalid saved officer assignment');
+  if(!agent(id)||!r||Array.isArray(r)||Object.keys(r).length!==2||!['openrouter','openai','anthropic','ggcore'].includes(r.provider)||typeof r.model!=='string'||!r.model.trim()||r.model!==r.model.trim()||r.model.length>200||/[\u0000-\u001f]/.test(r.model))throw Error('Invalid saved officer assignment');
   routes[id]={provider:r.provider,model:r.model,paid:true,verified:false};
  }
  const globalDefault=p.schemaVersion===2?{provider:p.globalDefault.provider,model:p.globalDefault.model}:{provider:'openrouter',model:'openrouter/free'};
@@ -582,7 +584,7 @@ async function restoreInferenceProfile(){
 function renderRouteAssignments(){const list=$('routeAssignments');list.replaceChildren();const defModel=$('model').value||state.globalModel||'unselected';const defLabel=state.globalProvider==='openrouter'&&defModel==='openrouter/free'?'Default: openrouter / openrouter/free':'Default: '+state.globalProvider+' / '+defModel;for(const a of state.agents){const route=state.officerInference[a.id];list.append(el('p',a.name+' · '+(route?route.provider+' / '+route.model+(route.verified?' · catalog checked':' · validation required'):defLabel)))}}
 function recheckAssignments(provider,models){
  for(const r of Object.values(state.officerInference))if(r.provider===provider){
-  const m=models.find(x=>x.id===r.model);r.verified=!!m;r.paid=provider!=='openrouter'||!m?.free;
+  const m=models.find(x=>x.id===r.model);r.verified=!!m;r.paid=!['openrouter','ggcore'].includes(provider)||!m?.free;
  }
  renderRouteAssignments();
 }
@@ -693,12 +695,22 @@ function renderInAppCredentials(){
  if(!show)return;
  $('sessionAllowPaid').checked=!!state.allowPaid;
  const pSel=$('sessionKeyProvider').value||'openrouter';
+ $('ggContextLabel').hidden=pSel!=='ggcore';
  $('sessionExtraModelsLabel').hidden=pSel!=='anthropic';
  $('sessionOpenaiModelsLabel').hidden=pSel!=='openai';
  const summary=state.providers.map(p=>p.label+': '+(p.hasKey?'configured in session':'not configured')).join(' · ');
  $('sessionKeyStatus').textContent=summary+' · Paid policy: '+(state.allowPaid?'allowed':'disabled (free-only)');
 }
-$('sessionKeyProvider').onchange=renderInAppCredentials;
+$('sessionKeyProvider').onchange=()=>{$('sessionKeyValue').value='';renderInAppCredentials()};
+$('checkGG').onclick=()=>workspaceOperation(async()=>{
+ const model=$('model').value;
+ if(state.globalProvider!=='ggcore'||!model)throw Error('Choose a GG-CORE model first');
+ $('ggResult').textContent='Testing local generation…';
+ try{
+  const r=await api('/api/ggcore/check',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({model})});
+  $('ggResult').textContent=model+' generated '+r.tokens+' tokens. '+(r.matched?'READY confirmed.':'Expected READY. Check model and prompt format.')+' Full consultation capacity is checked separately.';
+ }catch(e){$('ggResult').textContent='Local check failed. '+e.message}
+});
 async function applySessionCredentialResponse(d){
  globalModelsEpoch++;
  routeModelsEpoch++;
@@ -724,6 +736,7 @@ $('saveSessionKey').onclick=()=>workspaceOperation(async()=>{
  const key=$('sessionKeyValue').value.trim();
  if(!key||/\s/.test(key))throw Error('API key must be non-empty without whitespace');
  const payload={action:'setKey',provider,key};
+ if(provider==='ggcore')payload.contextLength=Number($('ggContext').value);
  if(provider==='anthropic')payload.extraModels=$('sessionExtraModels').value;
  if(provider==='openai')payload.modelsJson=$('sessionOpenaiModels').value;
  const d=await api('/api/runtime/credentials',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify(payload)});
@@ -901,7 +914,7 @@ function filterRoutes(){
  const matches=state.routeModels.filter(m=>modelLabel(m.id).toLowerCase().includes(query));
  select.replaceChildren();
  for(const m of matches){
-  const o=el('option',modelLabel(m.id)+(m.free?' · free':' · USD '+(Number(m.pricing.prompt)*1e6).toPrecision(4)+' / '+(Number(m.pricing.completion)*1e6).toPrecision(4)+' per M input/output tokens'));
+  const o=el('option',modelLabel(m.id)+(m.priceSource==='local-ipc'?' · local':m.free?' · free':' · USD '+(Number(m.pricing.prompt)*1e6).toPrecision(4)+' / '+(Number(m.pricing.completion)*1e6).toPrecision(4)+' per M input/output tokens'));
   o.value=m.id;select.append(o);
  }
  if(matches.some(m=>m.id===old))select.value=old;
@@ -933,8 +946,8 @@ $('loadRouteModels').onclick=()=>workspaceOperation(async()=>{
   if(epoch===routeModelsEpoch)throw e;
  }
 });
-$('saveRoute').onclick=()=>{if(state.busy)return;const officer=$('routeOfficer').value,provider=$('routeProvider').value,m=state.routeModels.find(x=>x.id===$('routeModel').value&&x.provider===provider);if(!agent(officer)||!m)return error('Select an officer and load its provider models');state.officerInference[officer]={provider,model:m.id,paid:provider!=='openrouter'||!m.free,verified:true};$('inferenceProfileStatus').textContent='Assignments changed; save explicitly to retain them.';$('providerConsent').checked=false;renderRouteAssignments();controls()};
-$('saveAllRoutes').onclick=()=>{if(state.busy)return;const provider=$('routeProvider').value,m=state.routeModels.find(x=>x.id===$('routeModel').value&&x.provider===provider);if(!m)return error('Load provider models and choose an exact model first');for(const a of state.agents)state.officerInference[a.id]={provider,model:m.id,paid:provider!=='openrouter'||!m.free,verified:true};$('inferenceProfileStatus').textContent='Assigned '+provider+' / '+m.id+' to all executives; save explicitly to retain them.';$('providerConsent').checked=false;renderRouteAssignments();controls()};
+$('saveRoute').onclick=()=>{if(state.busy)return;const officer=$('routeOfficer').value,provider=$('routeProvider').value,m=state.routeModels.find(x=>x.id===$('routeModel').value&&x.provider===provider);if(!agent(officer)||!m)return error('Select an officer and load its provider models');state.officerInference[officer]={provider,model:m.id,paid:!['openrouter','ggcore'].includes(provider)||!m.free,verified:true};$('inferenceProfileStatus').textContent='Assignments changed; save explicitly to retain them.';$('providerConsent').checked=false;renderRouteAssignments();controls()};
+$('saveAllRoutes').onclick=()=>{if(state.busy)return;const provider=$('routeProvider').value,m=state.routeModels.find(x=>x.id===$('routeModel').value&&x.provider===provider);if(!m)return error('Load provider models and choose an exact model first');for(const a of state.agents)state.officerInference[a.id]={provider,model:m.id,paid:!['openrouter','ggcore'].includes(provider)||!m.free,verified:true};$('inferenceProfileStatus').textContent='Assigned '+provider+' / '+m.id+' to all executives; save explicitly to retain them.';$('providerConsent').checked=false;renderRouteAssignments();controls()};
 $('clearRoute').onclick=()=>{if(state.busy)return;delete state.officerInference[$('routeOfficer').value];$('inferenceProfileStatus').textContent='Assignments changed; save explicitly to retain them.';$('providerConsent').checked=false;renderRouteAssignments();controls()};
 $('providerConsent').onchange=controls;$('includeKnowledge').onchange=controls;$('evidenceMode').onchange=controls;
 function renderModels(){
@@ -949,7 +962,7 @@ function renderModels(){
   $('model').append(placeholder);
  }
  for(const m of filtered){
-  const price=m.free?' · free':' · USD '+(Number(m.pricing.prompt)*1e6).toFixed(2)+' / '+(Number(m.pricing.completion)*1e6).toFixed(2)+' per M input/output tokens'+(m.priceSource==='local-config'?' · local config':'');
+  const price=m.priceSource==='local-ipc'?' · local':m.free?' · free':' · USD '+(Number(m.pricing.prompt)*1e6).toFixed(2)+' / '+(Number(m.pricing.completion)*1e6).toFixed(2)+' per M input/output tokens'+(m.priceSource==='local-config'?' · local config':'');
   const o=el('option',modelLabel(m.id)+' · '+Math.round(m.context_length/1000)+'k context'+price);
   o.value=m.id;
   $('model').append(o);

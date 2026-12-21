@@ -113,6 +113,7 @@ const lockFile=canonicalDb+'.launch.lock';
 const basePort=(appMode&&/^\d+$/.test(process.env.C_SUITE_APP_PORT??''))?Number(process.env.C_SUITE_APP_PORT):4173;
 const defaultUrl='http://127.0.0.1:'+basePort;
 
+delete process.env.CORE_AUTH_TOKEN;
 for(const name of ['OPENROUTER_API_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','OPENAI_MODELS_JSON','ANTHROPIC_MODELS_JSON','ANTHROPIC_MODEL_IDS','C_SUITE_DB_PATH','C_SUITE_OPENROUTER_MAX_USD_PER_M','C_SUITE_IN_APP_CREDS','C_SUITE_INSTANCE_NONCE'])delete process.env[name];
 if(!(process.env.C_SUITE_ALLOW_LOOPBACK_MOCKS==='1'&&process.env.C_SUITE_NO_BROWSER==='1')){
  for(const name of ['C_SUITE_ALLOW_LOOPBACK_MOCKS','C_SUITE_OPENROUTER_BASE_URL','C_SUITE_ANTHROPIC_BASE_URL','C_SUITE_OPENAI_BASE_URL'])delete process.env[name];
