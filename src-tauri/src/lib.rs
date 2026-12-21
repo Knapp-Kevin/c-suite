@@ -512,19 +512,51 @@ fn verify_backend_ready(
     stream
         .read_to_string(&mut raw)
         .map_err(|e| format!("Failed to read readiness response: {e}"))?;
-    let (head, body) = raw
-        .split_once("\r\n\r\n")
-        .ok_or_else(|| "Malformed readiness HTTP response".to_string())?;
-    let status_line = head.lines().next().unwrap_or("");
-    if !status_line.contains("200") {
-        return Err(format!("Backend readiness check failed ({status_line})"));
-    }
+    let body = readiness_body(&raw)?;
     let parsed: ReadyResponse = serde_json::from_str(body.trim())
         .map_err(|_| "Invalid backend readiness JSON payload".to_string())?;
     if !parsed.ok || parsed.pid != expected_pid || parsed.ready_token != expected_token {
         return Err("Backend readiness identity verification failed".to_string());
     }
     Ok(())
+}
+
+/// Extracts the JSON body of the readiness reply. Node answers HTTP/1.1 requests with chunked
+/// transfer encoding unless a length is set, so both framings are accepted.
+pub fn readiness_body(raw: &str) -> Result<String, String> {
+    let (head, body) = raw
+        .split_once("\r\n\r\n")
+        .ok_or_else(|| "Malformed readiness HTTP response".to_string())?;
+    let status_line = head.lines().next().unwrap_or("");
+    if status_line.split_whitespace().nth(1) != Some("200") {
+        return Err(format!("Backend readiness check failed ({status_line})"));
+    }
+    let chunked = head.lines().skip(1).any(|l| {
+        let l = l.to_ascii_lowercase();
+        l.starts_with("transfer-encoding:") && l.contains("chunked")
+    });
+    if !chunked {
+        return Ok(body.to_string());
+    }
+    let mut out = String::new();
+    let mut rest = body;
+    loop {
+        let (size_line, after) = rest
+            .split_once("\r\n")
+            .ok_or_else(|| "Malformed chunked readiness response".to_string())?;
+        let size = usize::from_str_radix(size_line.split(';').next().unwrap_or("").trim(), 16)
+            .map_err(|_| "Malformed chunked readiness response".to_string())?;
+        if size == 0 {
+            return Ok(out);
+        }
+        if size > 4096 || !after.is_char_boundary(size) || after.len() < size {
+            return Err("Malformed chunked readiness response".to_string());
+        }
+        out.push_str(&after[..size]);
+        rest = after[size..]
+            .strip_prefix("\r\n")
+            .ok_or_else(|| "Malformed chunked readiness response".to_string())?;
+    }
 }
 
 fn assert_authorized_caller(
@@ -1020,6 +1052,22 @@ mod tests {
 
         let with_extra_route = r#"{"schemaVersion":1,"assignments":{"alex":{"provider":"openrouter","model":"openrouter/free","apiKey":"secret"}}}"#;
         assert!(validate_inference_profile_json(with_extra_route).is_err());
+    }
+
+    #[test]
+    fn readiness_body_accepts_chunked_and_sized_replies() {
+        let json = r#"{"ok":true,"pid":7,"readyToken":"ab"}"#;
+        let chunked = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n{:x}\r\n{}\r\n0\r\n\r\n",
+            json.len(),
+            json
+        );
+        assert_eq!(readiness_body(&chunked).unwrap(), json);
+        let sized = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}", json.len(), json);
+        assert_eq!(readiness_body(&sized).unwrap(), json);
+        assert!(readiness_body("HTTP/1.1 404 Not Found\r\n\r\n{}").is_err());
+        assert!(readiness_body("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n").is_err());
+        assert!(readiness_body("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nff\r\nshort\r\n0\r\n\r\n").is_err());
     }
 
     #[test]

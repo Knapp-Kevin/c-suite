@@ -1,0 +1,36 @@
+{
+  "platform": "10.0.26300",
+  "node": "v24.19.0",
+  "application": "207b33c1ba1b4cbae4c432379bc367a90a6d0c0d5c2d5c3a901ee0b3195ee779",
+  "steps": [
+    "staged",
+    "install",
+    {
+      "mode": "normal",
+      "observedReadyMs": 5410,
+      "webviewNavigation": true,
+      "loopback": true
+    },
+    "normal workspace and shutdown verified",
+    "upgrade",
+    {
+      "mode": "crash",
+      "observedReadyMs": 3334,
+      "webviewNavigation": true,
+      "loopback": true
+    },
+    "crash workspace and shutdown verified",
+    {
+      "mode": "recovery",
+      "observedReadyMs": 1667,
+      "webviewNavigation": true,
+      "loopback": true
+    },
+    "recovery workspace and shutdown verified",
+    "uninstall",
+    "database unchanged on uninstall"
+  ],
+  "voice": "unverified",
+  "status": "PASS",
+  "manifest": "ddd3c0c5b3c31ddbf78cc69fa6e30da974dd20cd9bd43287e335be0dfd0f0c3d"
+}

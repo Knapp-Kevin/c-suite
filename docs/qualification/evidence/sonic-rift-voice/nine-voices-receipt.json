@@ -1,0 +1,158 @@
+{
+  "status": "PASS",
+  "host": {
+    "model": "Kokoro-82M",
+    "device": "cuda",
+    "engine": "kokoro"
+  },
+  "assignments": {
+    "alex": "bm_lewis",
+    "marcus": "am_onyx",
+    "priya": "af_nova",
+    "elena": "af_bella",
+    "nadia": "af_sky",
+    "adrian": "bm_george",
+    "morgan": "af_sarah",
+    "daniel": "am_michael",
+    "samira": "bf_emma"
+  },
+  "checks": {
+    "withoutConsent": {
+      "enableDisabled": true,
+      "testDisabled": true,
+      "speechRequests": 0
+    },
+    "tabStopsFromEnableToTest": 1,
+    "enterPlaysAllNine": {
+      "samples": [
+        {
+          "speaker": "alex",
+          "caption": "Voice test \u00b7 This is Alex Mercer. This is a local voice test.",
+          "ariaLive": "off",
+          "highlighted": [
+            "alex"
+          ],
+          "audioSec": 4.33
+        },
+        {
+          "speaker": "marcus",
+          "caption": "Voice test \u00b7 This is Marcus Vale. This is a local voice test.",
+          "ariaLive": "off",
+          "highlighted": [
+            "marcus"
+          ],
+          "audioSec": 3.9
+        },
+        {
+          "speaker": "priya",
+          "caption": "Voice test \u00b7 This is Priya Shah. This is a local voice test.",
+          "ariaLive": "off",
+          "highlighted": [
+            "priya"
+          ],
+          "audioSec": 3.65
+        },
+        {
+          "speaker": "elena",
+          "caption": "Voice test \u00b7 This is Elena Brooks. This is a local voice test.",
+          "ariaLive": "off",
+          "highlighted": [
+            "elena"
+          ],
+          "audioSec": 4
+        },
+        {
+          "speaker": "nadia",
+          "caption": "Voice test \u00b7 This is Nadia Chen. This is a local voice test.",
+          "ariaLive": "off",
+          "highlighted": [
+            "nadia"
+          ],
+          "audioSec": 3.8
+        },
+        {
+          "speaker": "adrian",
+          "caption": "Voice test \u00b7 This is Adrian Cross. This is a local voice test.",
+          "ariaLive": "off",
+          "highlighted": [
+            "adrian"
+          ],
+          "audioSec": 4.3
+        },
+        {
+          "speaker": "morgan",
+          "caption": "Voice test \u00b7 This is Morgan Ellis. This is a local voice test.",
+          "ariaLive": "off",
+          "highlighted": [
+            "morgan"
+          ],
+          "audioSec": 4.17
+        },
+        {
+          "speaker": "daniel",
+          "caption": "Voice test \u00b7 This is Daniel Reed. This is a local voice test.",
+          "ariaLive": "off",
+          "highlighted": [
+            "daniel"
+          ],
+          "audioSec": 4.25
+        },
+        {
+          "speaker": "samira",
+          "caption": "Voice test \u00b7 This is Samira Holt. This is a local voice test.",
+          "ariaLive": "off",
+          "highlighted": [
+            "samira"
+          ],
+          "audioSec": 3.88
+        }
+      ],
+      "maxConcurrent": 1,
+      "focusAfterCompletion": "voiceMute",
+      "statusLiveAfter": "polite"
+    },
+    "spaceOnStop": {
+      "silencedAfterMs": 9.5,
+      "laterSpeakers": 0,
+      "focus": "voiceMute"
+    },
+    "muteThenUnmute": {
+      "spaceStartsTest": true,
+      "playsWhileMuted": 0,
+      "replayedAfterUnmute": 0,
+      "synthesisRequestsAfterMute": 0
+    },
+    "speed": {
+      "from": "1",
+      "to": "1.5",
+      "playbackRate": [
+        1
+      ],
+      "requestFields": {
+        "speed": 1.5
+      }
+    },
+    "disable": {
+      "consentCleared": true,
+      "focus": "SUMMARY",
+      "testDisabled": true
+    },
+    "serviceFailure": {
+      "notice": true,
+      "consentCleared": true,
+      "browserSpeechCalls": 0,
+      "externalRequests": 0,
+      "replayedAfterRecovery": 0,
+      "recoveredFirstSpeaker": "alex"
+    },
+    "secondSession": {
+      "consent": false,
+      "test": true,
+      "log": 0
+    }
+  },
+  "externalPageRequests": [],
+  "pageErrors": [],
+  "scope": "real Kokoro synthesis played through Microsoft Edge (standalone, not WebView2), driven by keyboard events; audibility and screen-reader coexistence are not established here",
+  "date": "2026-12-21"
+}

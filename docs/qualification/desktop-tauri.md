@@ -1,6 +1,6 @@
 # Stage 1 Tauri v2 (Rust) Desktop Shell (#17)
 
-Status: **Stage 1 source hardened; previous Windows Rust tests/build passed at `56cd5f6`. Current native execution and release build are WDAC-blocked; the scripted staged-package lifecycle passed, but signed native installation and safe upgrade/uninstall acceptance remain open.**
+Status: **Unsigned debug build passed the scripted Windows lifecycle on 2026-12-21 (install, WebView2 navigation, loopback sidecar, persistence, shutdown, same-build upgrade, forced termination, recovery, uninstall). Release compilation is still blocked by Smart App Control, so a signed release build, cross-version upgrade, an isolated test account and performance comparison remain open.**
 
 ## Architecture & Stage 1 Hardening
 
@@ -64,3 +64,16 @@ The runner stages a fresh directory, installs into a unique temporary location a
 After normal exit the runner checks sidecar termination, exercises a same-build upgrade, forcibly ends only its own second application instance, verifies recovery on the third launch and checks the closed database hash across uninstall. The temporary directory retains the receipt and isolated profile for review. Clean up that directory after review. Failure may leave the temporary install for diagnosis.
 
 A passing receipt covers only those machine checks. Voice stays unverified in the receipt. A different-version upgrade, distribution signature review, comparative performance and human accessibility acceptance require separate evidence. A bare staging run without `--exe` remains a sidecar fixture. When supplied, the executable must exist and be nonempty. Always stage into a fresh or empty directory.
+
+## Native lifecycle run, 2026-12-21
+
+Source `4e36b1d` plus the readiness fix below. Host: Windows 10.0.26300, rustc 1.99.1, Node v24.19.0, WebView2 runtime 159.0.4402.72, Smart App Control enforcing (`VerifiedAndReputablePolicyState` 1; code integrity and user-mode enforcement status 2).
+
+- `cargo test`: 11/11 pass. `cargo build` (dev profile) succeeds. `cargo build --release` fails twice with `os error 4551` when cargo starts the `icu_normalizer_data` build script (Code Integrity events 3077 and 3033, Smart App Control block 3118). No policy was changed.
+- **Defect found and fixed:** the installed application panicked at start with `Invalid backend readiness JSON payload`. Node answers the HTTP/1.1 readiness probe with chunked transfer encoding and the Rust probe parsed the raw chunk framing as JSON. `readiness_body` now accepts chunked and sized replies and rejects malformed framing; covered by `readiness_body_accepts_chunked_and_sized_replies`.
+- **Runner fix:** `tools/qualify-native-win.mjs` now passes `-ExecutionPolicy RemoteSigned` for its own process, since the Windows client default refuses every script file. No machine or user policy is set or changed.
+- `node tools/qualify-native-win.mjs src-tauri/target/debug/c-suite.exe 207b33c1ba1b4cbae4c432379bc367a90a6d0c0d5c2d5c3a901ee0b3195ee779`: **PASS** ([receipt](evidence/desktop-native/windows-lifecycle-receipt.json)). Observed ready times, polling included: 5.4 s first launch, 3.3 s after upgrade, 1.7 s on recovery. Bundled Node `3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237` listened on 127.0.0.1 only.
+
+Limits of this run: the executable is an unsigned dev-profile build made on this machine, so its provenance is this checkout and nothing more. It ran in the owner's account with an isolated profile, database and WebView2 folder, not a separate Windows account. The upgrade was same-build. The `--voice` interactive pass, native against browser measurements and a signed release build were not done.
+
+Legitimate routes to a release build: sign with the organization's Azure Artifact Signing profile at release time per its signing standard, or build on a host where Smart App Control is not enforcing. Signing a routine build is outside that standard and was not attempted.

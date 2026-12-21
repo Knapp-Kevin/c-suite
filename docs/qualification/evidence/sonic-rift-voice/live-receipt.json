@@ -23,37 +23,37 @@
       {
         "officer": "alex",
         "voice": "bm_lewis",
-        "timeToPlayingSec": 0.219,
+        "timeToPlayingSec": 0.203,
         "audioSec": 4.67
       },
       {
         "officer": "marcus",
         "voice": "am_onyx",
-        "timeToPlayingSec": 0.219,
+        "timeToPlayingSec": 0.218,
         "audioSec": 4
       },
       {
         "officer": "priya",
         "voice": "af_nova",
-        "timeToPlayingSec": 0.281,
+        "timeToPlayingSec": 0.266,
         "audioSec": 3.7
       },
       {
         "officer": "elena",
         "voice": "af_bella",
-        "timeToPlayingSec": 0.203,
+        "timeToPlayingSec": 0.219,
         "audioSec": 4.22
       },
       {
         "officer": "nadia",
         "voice": "af_sky",
-        "timeToPlayingSec": 0.265,
+        "timeToPlayingSec": 0.297,
         "audioSec": 3.88
       },
       {
         "officer": "adrian",
         "voice": "bm_george",
-        "timeToPlayingSec": 0.235,
+        "timeToPlayingSec": 0.219,
         "audioSec": 4.45
       },
       {
@@ -65,13 +65,13 @@
       {
         "officer": "daniel",
         "voice": "am_michael",
-        "timeToPlayingSec": 0.219,
+        "timeToPlayingSec": 0.234,
         "audioSec": 4.35
       },
       {
         "officer": "samira",
         "voice": "bf_emma",
-        "timeToPlayingSec": 0.218,
+        "timeToPlayingSec": 0.234,
         "audioSec": 4.5
       }
     ],
@@ -93,62 +93,64 @@
         "bm_lewis"
       ],
       "maxConcurrent": 1,
-      "fpsIdle3d": 50.0,
+      "fpsIdle3d": 50.3,
       "fps3dDuringSynthesisAndPlayback": 50.0,
       "gpuDuringPlayback": {
         "apps": [
-          "5488, [N/A]",
-          "11412, [N/A]",
-          "10924, [N/A]",
-          "8680, [N/A]",
-          "12156, [N/A]",
-          "14088, [N/A]",
-          "5380, [N/A]",
-          "16368, [N/A]",
-          "17808, [N/A]",
-          "18480, [N/A]",
-          "7608, [N/A]",
-          "20060, [N/A]",
-          "21232, [N/A]",
-          "15884, [N/A]",
-          "25140, [N/A]",
-          "24492, [N/A]",
-          "27304, [N/A]",
-          "20420, [N/A]",
-          "11712, [N/A]",
-          "17200, [N/A]",
-          "7560, [N/A]",
-          "9324, [N/A]",
-          "22192, [N/A]",
-          "17864, [N/A]",
-          "30656, [N/A]",
-          "42800, [N/A]",
-          "26372, [N/A]",
-          "50776, [N/A]",
-          "2640, [N/A]",
-          "21648, [N/A]",
-          "39720, [N/A]",
-          "51836, [N/A]"
+          "12784, [N/A]",
+          "12968, [N/A]",
+          "12640, [N/A]",
+          "13840, [N/A]",
+          "13816, [N/A]",
+          "15784, [N/A]",
+          "16332, [N/A]",
+          "16840, [N/A]",
+          "17868, [N/A]",
+          "18512, [N/A]",
+          "21588, [N/A]",
+          "14020, [N/A]",
+          "21996, [N/A]",
+          "25644, [N/A]",
+          "5668, [N/A]",
+          "2720, [N/A]",
+          "29444, [N/A]",
+          "29776, [N/A]",
+          "28048, [N/A]",
+          "31272, [N/A]",
+          "31444, [N/A]",
+          "9084, [N/A]",
+          "14860, [N/A]",
+          "10436, [N/A]",
+          "18464, [N/A]",
+          "24512, [N/A]",
+          "29812, [N/A]",
+          "39472, [N/A]",
+          "38452, [N/A]",
+          "12716, [N/A]",
+          "43924, [N/A]",
+          "42500, [N/A]",
+          "34080, [N/A]",
+          "1064, [N/A]"
         ],
-        "usedMiBAndUtil": "3199, 100"
+        "usedMiBAndUtil": "3815, 89"
       },
       "hostGpu": {
         "allocatedMiB": 565,
-        "reservedMiB": 824,
+        "reservedMiB": 846,
         "peakAllocatedMiB": 704
       }
     },
     "stopDuringPlayback": {
-      "pauseLatencyMs": 54.6,
+      "pauseLatencyMs": 48.6,
       "playsAfterStop": 0
     },
     "cancelDuringSynthesis": {
-      "slotReleasedSec": 0.282,
+      "slotReleasedSec": 0.266,
       "hostCancelledDelta": 1,
       "hostCompletedDelta": 0
     },
     "muteSuppressesSynthesis": true,
-    "hostRestartSec": 11.1,
+    "hostRestartSec": 12.7,
     "recoveredPlayback": true,
     "disableSuppressesSynthesis": true,
     "maxConcurrentOverall": 1
@@ -164,5 +166,5 @@
   },
   "fixtureCompletions": 14,
   "scope": "real Kokoro-82M synthesis on the local GPU, audio played through Microsoft Edge (standalone, not WebView2); consultation text from a loopback fixture provider; human audibility judgement is the owner's",
-  "date": "2026-12-18"
+  "date": "2026-12-21"
 }

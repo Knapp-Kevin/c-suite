@@ -33,7 +33,7 @@ function record(step){
  console.log(step);
 }
 function installAction(action){
- const args=['-NoProfile','-NonInteractive','-File',join(root,'tools','install-desktop-win.ps1'),'-Action',action,'-InstallDir',install];
+ const args=['-NoProfile','-NonInteractive','-ExecutionPolicy','RemoteSigned','-File',join(root,'tools','install-desktop-win.ps1'),'-Action',action,'-InstallDir',install];
  if(action!=='uninstall')args.push('-SourceDir',stage);
  execFileSync(ps,args,{env,timeout:180000,stdio:'inherit'});
  if(action!=='uninstall'){

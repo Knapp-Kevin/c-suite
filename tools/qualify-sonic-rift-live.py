@@ -229,6 +229,8 @@ def main():
                 q('#voiceConsent').check()
                 q('#voiceEnable').click()
                 expect(q('#voiceStatus')).to_contain_text('Voice enabled')
+                if not q('#evidenceMode').is_visible():
+                    q('#consultOptions > summary').click()
                 q('#evidenceMode').uncheck()
 
                 # Direct consultation with Alex.

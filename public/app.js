@@ -5,7 +5,7 @@ const agent=id=>state.agents.find(a=>a.id===id);
 // Voice is optional and scoped to this browser session/organization. The
 // local preview must be explicitly enabled by the operator and the principal.
 let voiceQueue=null,voiceModules=null,sonicRiftModule=null,voiceProfiles=[],voiceLoadEpoch=0,voiceLoading=false,voiceNotice='';
-let pendingSpeech=[],testingVoices=false;
+let pendingSpeech=[],testingVoices=false,voiceStatusLive;
 let voiceProviderChoice='none',sonicRiftCatalog=[],sonicRiftModels=[],sonicRiftSavedVoices={},sonicRiftLoaded=false,previewAbort=null;
 function syncVoiceSpeaker(status){
  if(typeof meetingInFlight==='undefined'||meetingInFlight)return;
@@ -63,7 +63,7 @@ function voiceControls(){
  $('voiceDisable').disabled=!status?.enabled&&!status?.active;
  // Keep captions readable without asking assistive technology to echo each speaker.
  const live=finished?'polite':'off';
- if($('voiceStatus').getAttribute('aria-live')!==live)$('voiceStatus').setAttribute('aria-live',live);
+ if(voiceStatusLive!==live){voiceStatusLive=live;$('voiceStatus').setAttribute('aria-live',live)}
  const notice=voiceNotice||playbackNotice(status,manual);
  if($('voiceStatus').textContent!==notice)$('voiceStatus').textContent=notice;
 }
