@@ -18,8 +18,8 @@
   "asset_inventory": [
     {
       "path": "docs/assets/boardroom-banner.svg",
-      "status": "newly-committed",
-      "owner": "Original C-Suite project vector design authored for this request; owner approval pending",
+      "status": "approved-final",
+      "owner": "Original C-Suite project vector design authored for this request; approved by the repository owner on 2026-12-21 for the C-Suite README",
       "purpose": "Project-specific README banner",
       "alt": "C-Suite: nine executive seats around a conference table for strategic business guidance",
       "replacement": "Retain unless a verified C-Suite visual identity supersedes it",

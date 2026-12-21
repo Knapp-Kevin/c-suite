@@ -31,7 +31,7 @@ Do not send private transcripts or preferences to upstream feedback issues. A ge
 
 ## Installed candidate methods
 
-The [runtime registry](../skills/registry.json) is the canonical inventory. Ten Skillz-authored advisory packages and one external positioning adaptation are included; every officer has at least one pinned additional package. The external [GTM Positioning Advisor](../skills/packages/gtm-positioning-advisor/0.1.0/SKILL.md) preserves its original upstream packet, provenance, MIT license, corrected method, evolution contract, preference schema and negative cases.
+The [runtime registry](../skills/registry.json) is the canonical inventory. Sixteen Skillz-authored advisory packages and one external positioning adaptation are included; every officer has at least one pinned additional package. The external [GTM Positioning Advisor](../skills/packages/gtm-positioning-advisor/0.1.0/SKILL.md) preserves its original upstream packet, provenance, MIT license, corrected method, evolution contract, preference schema and negative cases.
 
 The full [README Architect maintenance package](../skills/maintenance/repository-readme-architect/1.0.0/SKILL.md) is kept outside the runtime. Other skill candidates remain discovery leads until the relevant package-level review supports their intake.
 
