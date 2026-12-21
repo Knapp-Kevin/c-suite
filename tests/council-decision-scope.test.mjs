@@ -15,7 +15,9 @@ async function consult(t,owner,priority,participants=['marcus','daniel'],mode='c
  const context=db.meetingContext(org.id,org.revision,null,0);
  const order=[...participants,'alex'];
  let n=0,planning=mode==='chair';
- const complete=async()=>{
+ const inputs=[];
+ const complete=async({messages})=>{
+  inputs.push(messages[1].content);
   if(planning){
    planning=false;
    return {model:model.id,text:JSON.stringify({delegates:participants.map(id=>({id,question:message}))}),usage:{cost:0}};
@@ -28,6 +30,14 @@ async function consult(t,owner,priority,participants=['marcus','daniel'],mode='c
  };
  const result=await runMeeting({mode,agentId:'alex',participants:mode==='chair'?[]:participants,model:model.id,paid:false,organization:org,message,artifactMode:true,evidenceMode:true},{library,models:[model],complete});
  assert.equal(result.errors.length,priority==='failure'?1:0,JSON.stringify(result.errors));
+ if(owner!=='alex' && priority!=='failure'){
+  for(const input of inputs.slice(0,-1))assert.doesNotMatch(input,/Approved spending limit/);
+  const peers=JSON.parse(inputs.at(-1)).peerReturns;
+  const requests=peers.filter(p=>p.evidenceRequests?.length);
+  assert.deepEqual(requests.map(p=>p.id),[owner]);
+  assert.equal(requests[0].evidenceRequests[0].priority,priority);
+  assert.equal(requests[0].evidenceRequests[0].need,'Approved spending limit');
+ }
  const drafts=db.save(org.id,org.revision,result.results.flatMap(x=>x.artifacts),library.agents,[],{context,message,result});
  const saved=db.open(org.id);
  assert.equal(saved.artifacts.filter(a=>a.type==='document').length,result.results.length);

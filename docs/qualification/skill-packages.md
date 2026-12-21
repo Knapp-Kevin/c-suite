@@ -71,3 +71,11 @@ Reviewed f174213 under the owner's adversarial review direction. The retained of
 - Reviewed primary methods against the decisions each officer owns. Alex compares alternatives and records decisions. Marcus tests sales opportunities, Daniel reviews financial variance, Priya evaluates research, Elena reviews positioning and evidence, Nadia tests first use and tradeoffs, Adrian examines connector risk, Morgan preserves decisions and Samira checks claims, risk and records. Crossover access does not delegate principal approval.
 - For every preference-capable binding, used its first allowed key and value, then independently changed scope, version, tree, approval field and value. All 29 valid choices changed the preference digest while retaining core skill receipts, advisory authority and NOT_SAVED. All 145 invalid variants were rejected. A preference cannot grant approval.
 - The scoped Node suite passed 160 tests with zero skips. Paired evaluation must isolate the change, preserve quality and authority, and retain evidence. A candidate still needs maintainer review. No canonical package was promoted. Live comparisons remain deferred.
+
+## Council evidence delivery for #1 and #18, 2026-12-21
+
+The approval guard already withheld decisions, but Alex received specialist answers without their structured evidence requests. A specialist could ask for the approved spending limit only in the structured field. Alex would then have to infer the gap from a generic answer.
+
+Added assertions against the actual model input in `tests/council-decision-scope.test.mjs`. Before the fix 13 of 16 tests failed the expanded checks. After the fix all 16 passed, including all eight CEO delegates, and the broader 160-test run passed with zero skips. The synthesis packet carries each validated request under its originating officer. Planning and specialist first passes did not contain the test request. Required gaps still block decisions and helpful requests preserve eligible drafts. No extra model calls were introduced.
+
+This verifies delivery to the synthesis step with synthetic responses. Recognition of the gap, treatment of contradictory advice and the quality of an actual model recommendation remain unmeasured.
