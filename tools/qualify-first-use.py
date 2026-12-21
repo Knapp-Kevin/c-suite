@@ -1,4 +1,4 @@
-"""Real first-use browser qualification using Start-C-Suite.cmd and local loopback provider mocks."""
+"""Real first-use browser qualification using the platform launcher and local loopback provider mocks."""
 import argparse
 import json
 import os
@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
+LAUNCHER = ['cmd', '/c', 'Start-C-Suite.cmd'] if os.name == 'nt' else ['node', 'tools/start-api.mjs', '--app']
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_EVIDENCE_DIR = ROOT / 'docs' / 'qualification' / 'evidence' / 'first-use'
 
@@ -120,8 +121,7 @@ def start_launcher(profile_dir: Path, app_port: int, mock_port: int):
         'C_SUITE_OPENROUTER_BASE_URL': f'http://127.0.0.1:{mock_port}/or',
         'C_SUITE_ANTHROPIC_BASE_URL': f'http://127.0.0.1:{mock_port}/ant',
     }
-    cmd = ['cmd', '/c', 'Start-C-Suite.cmd'] if os.name == 'nt' else ['node', 'tools/start-api.mjs', '--app']
-    proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    proc = subprocess.Popen(LAUNCHER, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     origin = None
     lines = []
     deadline = time.monotonic() + 15
@@ -139,7 +139,7 @@ def start_launcher(profile_dir: Path, app_port: int, mock_port: int):
             break
     if not origin:
         stop_launcher(proc)
-        raise RuntimeError(f'Start-C-Suite.cmd did not become ready: {lines}')
+        raise RuntimeError(f'{LAUNCHER} did not become ready: {lines}')
     return proc, origin
 
 
@@ -169,6 +169,9 @@ def run_journey(browser, evidence_dir: Path, profile_dir: Path, mock: MockProvid
     q = page.locator
     screenshots = []
     workflows = []
+    start_call = len(mock.calls)
+    free = {'provider': 'openrouter', 'requestedModel': 'openrouter/free', 'actualModel': 'meta/llama-3.3:free'}
+    opus = {'provider': 'anthropic', 'requestedModel': 'claude-opus-5-5', 'actualModel': 'claude-opus-5-5'}
 
     try:
         page.goto(origin)
@@ -226,7 +229,7 @@ def run_journey(browser, evidence_dir: Path, profile_dir: Path, mock: MockProvid
         if width == 1280:
             shot = evidence_dir / f'{width}x{height}-settings-configured.png'
             page.screenshot(path=str(shot))
-            screenshots.append(str(shot.relative_to(ROOT)).replace('\\', '/'))
+            screenshots.append(shot.relative_to(ROOT).as_posix() if shot.is_relative_to(ROOT) else shot.name)
 
         # 5. Direct consultation (Daniel -> openrouter/free) & Council consultation (Alex Anthropic + Daniel OpenRouter)
         q('#nav-consult').click()
@@ -237,6 +240,8 @@ def run_journey(browser, evidence_dir: Path, profile_dir: Path, mock: MockProvid
         q('#send').click()
         expect(q('#messages')).to_contain_text('openrouter / meta/llama-3.3:free', timeout=8000)
 
+        if mock.calls[start_call:] != [free]:
+            raise AssertionError(f'Unexpected direct route at {width}x{height}')
         q('#mode').select_option('council')
         q('#inviteList input[value="daniel"]').check()
         q('#prompt').fill('Council review of cash and architecture.')
@@ -245,7 +250,7 @@ def run_journey(browser, evidence_dir: Path, profile_dir: Path, mock: MockProvid
         expect(q('#messages')).to_contain_text('anthropic / claude-opus-5-5', timeout=8000)
         shot = evidence_dir / (f'{width}x{height}-consult-mixed.png' if width == 1280 else f'{width}x{height}-mobile-consult.png')
         page.screenshot(path=str(shot))
-        screenshots.append(str(shot.relative_to(ROOT)).replace('\\', '/'))
+        screenshots.append(shot.relative_to(ROOT).as_posix() if shot.is_relative_to(ROOT) else shot.name)
         workflows.append({'step': 'direct-and-mixed-council', 'status': 'PASS'})
 
         # 6. Remove Anthropic credential -> fail-closed (consultation blocked for Alex)
@@ -290,6 +295,8 @@ def run_journey(browser, evidence_dir: Path, profile_dir: Path, mock: MockProvid
         expect(q('#paid')).not_to_be_checked()
         workflows.append({'step': 'factory-reset-durability', 'status': 'PASS'})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Horizontal overflow at {width}x{height}'
+        if mock.calls[start_call:] != [free, free, opus]:
+            raise AssertionError(f'Unexpected direct or council routes at {width}x{height}')
         assert not errors, f'Unexpected browser errors/external requests: {errors}'
         return {'viewport': [width, height], 'workflows': workflows, 'screenshots': screenshots, 'unauthorizedRequests': len(errors)}
     finally:
@@ -301,7 +308,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--out', default=str(DEFAULT_EVIDENCE_DIR))
     args = parser.parse_args()
-    evidence_dir = Path(args.out)
+    evidence_dir = Path(args.out).resolve()
     evidence_dir.mkdir(parents=True, exist_ok=True)
     mock = MockProviderState()
     mock_port = free_port()
@@ -311,7 +318,8 @@ def main():
     viewport_results = []
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = p.chromium.launch(headless=True, executable_path=os.getenv('C_SUITE_CHROMIUM') or None)
+            browser_version = browser.version
             try:
                 for width, height in [(1280, 900), (390, 844)]:
                     with tempfile.TemporaryDirectory(prefix=f'cs-first-use-{width}-') as tmp:
@@ -325,7 +333,9 @@ def main():
         'schemaVersion': 2,
         'status': 'PASS',
         'sourceCommit': git_head(),
-        'scope': 'synthetic first-use browser qualification via Start-C-Suite.cmd; does not establish live model quality or provider compatibility',
+        'launcher': LAUNCHER,
+        'browserVersion': browser_version,
+        'scope': 'synthetic first-use browser qualification via the recorded launcher; does not establish live model quality or provider compatibility',
         'os': {'system': platform.system(), 'release': platform.release(), 'machine': platform.machine()},
         'viewports': [r['viewport'] for r in viewport_results],
         'results': viewport_results,

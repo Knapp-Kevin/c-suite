@@ -45,3 +45,19 @@ The optional `python -B tools/qualify-browser.py --capture` mode collects screen
 After the offline browser passes, the runner executes `python -B tools/qualify-synthetic.py` as a separate gate. It uses a temporary SQLite database, a fictional credential and the existing Node provider fixture, which replaces provider fetch calls locally. No provider setup or live inference is required. Playwright blocks non-loopback requests and service workers.
 
 At 1280×900 and 390×844 the test creates a workspace and knowledge source through the UI, stops a pending consultation, requests a document, then drops a completed HTTP response before the page can read it. Two read-only replays must return identical results with a substantive synthetic answer and no officer errors. The conversation must remain unchanged during replay. The fixture call log must contain exactly three attempts and one cancellation per viewport. The exported draft must identify the selected executive, workspace and source revision. The test covers local behavior only. It cannot establish provider billing, real cancellation, advisory quality or screen-reader usability.
+
+### First-use browser gate
+
+The first-use gate honors C_SUITE_CHROMIUM and records the browser version
+and launcher command. Windows exercises Start-C-Suite.cmd. Other platforms
+exercise node tools/start-api.mjs --app. Neither path launches embedded Tauri.
+To repeat the test separately, use a fresh output directory under local/.
+
+```sh
+python -B tools/qualify-first-use.py --out local/first-use-check
+```
+
+Each viewport checks Daniel's default free route, then the council's Daniel
+and Alex routes against the loopback provider logs in order. Six calls in
+aggregate cannot compensate for an incorrect per-viewport route. No external
+provider quality, billing or Windows accessibility claim follows from this test.
