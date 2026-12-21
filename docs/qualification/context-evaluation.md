@@ -70,3 +70,21 @@ npm run eval:context -- assess-icm local/approved-icm-campaign
 The command performs no model requests. It requires a completed suite receipt, the five frozen case digests, the same exact free model and source commit in all case receipts, all 15 unique trial IDs and exact mode pairs, matching trial ordering/mapping, complete blind work products reconstructed from saved results, valid zero-price calls, recomputed metrics, projection/restoration receipt consistency, and a reconciled inclusive attempt count (maximum 25). It assesses each candidate across all five cases without cherry-picking; unknown usage, regression, hard stops and full restoration prevent efficiency eligibility. Writes a new local suite-comparison.json only after validation; refuses to overwrite. A halted suite remains evidence but is ineligible for this completed-suite assessment. This is internal consistency checking, not cryptographic attestation of provider responses or reviewer independence. REVIEW_REQUIRED remains the only assessment disposition; no production activation.
 
 Node 24.24.0 targeted native tests: 30/30 pass, including fixture-generated 15-call and 25-call suites through the actual library/meeting assembler, omitted/duplicate modes, altered model-cost/metric/source/mapping/blind records, missing review, quality regression, unknown tokens, and the CLI's actual output/refusal to overwrite. Synthetic token values are fixtures, not measured provider tokens. Offline plan and missing-suite refusal executed. No live provider requests or charges, no change to canonical personas, skills, production routing, frozen cases, authorization or other acceptance gates. The approved live campaign still requires a private key and independent review.
+
+### Saved decision evidence checks (2026-12-21, #2 and #18)
+
+The single-case `assess` command now requires blind-review.json alongside
+private-evidence.json and reviews.json. It checks the current case digest,
+all scheduled modes and repetitions, unique trials, order, mapping, zero-cost
+call records and recomputed totals. It rebuilds the visible work products and
+source inventory before accepting scores. A failed or incomplete set remains
+available for diagnosis but cannot produce a new paired assessment. Existing
+comparisons are not overwritten. Both assessors reconcile routing and meeting
+receipts with transport usage, model, prompt size, mode and final officer returns.
+This detects inconsistent records, not coordinated rewriting or reviewer identity.
+
+On Linux Node 24.24.0, tests/decision-packets.test.mjs exercised 45 direct
+trials and three delegated council trials through actual assembly with synthetic
+replies, plus two repetitions of the portfolio case and CLI refusal checks.
+Review scores are fixtures. No live calls, independent scoring, or quality
+acceptance. The five-case ICM authorization and 25-attempt cap are unchanged.

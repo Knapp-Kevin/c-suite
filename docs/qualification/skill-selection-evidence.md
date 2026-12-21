@@ -11,3 +11,27 @@ P0 corpus construction and internal checks complete. P1 exact-model capacity and
 ## P1 capacity checkpoint
 
 [Static byte-bound qualification](prompt-capacity.md): 7/9 full-core and 13/18 minimum-method case bounds exceed the pinned candidate's structured byte limit. Actual model/tokenizer qualification remains blocked. Four new tests; 29 affected tests passed. No provider admission.
+
+### Offline matched delivery (2026-12-21, #2 and #18)
+
+Run `node --test tests/skill-packet-delivery.test.mjs` from the repository root.
+All 18 fictional cases across nine officers reached the meeting assembler via
+both full core and indexed selection. The fixture selects all three records by
+their titles, verifies identical final request payloads, checks the actual
+method receipts, and keeps the role checks out of the prompts. The indexed
+response is scripted from proposed labels, including full-core abstention
+for morgan-ambiguous. This is a delivery test, not model selection accuracy.
+
+With the ordinary question-only selector, at least one fact or gap record
+was absent in marcus-coach, priya-growth, adrian-connector, adrian-vendor,
+morgan-record, daniel-variance and samira-claim. Full core lacked at least
+one proposed required method in alex-portfolio, marcus-deal, priya-growth,
+elena-market, nadia-integration, adrian-vendor and daniel-forecast. These
+are distinct findings. A full-core baseline cannot serve as an automatic
+quality oracle. The diagnostic prints current differences on each run.
+Do not generalize the fixture inventory override to real workspace data.
+
+Scoped Node 24.24.0 run on Linux, 85 tests passed with no skips across
+context, persona, evolution, routing, capacity, talent, skill and decision
+packet checks. The pinned TypeScript 5.8.3 check passed. Exact-model
+capacity, live decision outcomes, independent review and Gold remain open.

@@ -151,6 +151,7 @@ export function assessIcmSuite(cases,suite,packets){
    const n=t.mode==='full'||t.personaOutcome==='PROJECTED_RESPONSE'?1:t.personaOutcome==='FULL_RETRY'?2:0;
    require(n>0&&Array.isArray(t.calls)&&t.calls.length===n&&t.calls.every((call,j)=>call.ordinal===j+1&&call.requestedModel===suite.model&&call.actualModel===suite.model&&call.status==='returned'&&call.cost===0&&Number.isSafeInteger(call.promptBytes)&&call.promptBytes>0&&Number.isFinite(call.latencyMs)&&call.latencyMs>=0&&[call.inputTokens,call.outputTokens].every(v=>v===null||Number.isSafeInteger(v)&&v>=0)),'Invalid call evidence: '+c.id);
    require(equal(t.metrics,summarizeCalls(t.calls))&&t.result?.calls===n&&Array.isArray(t.result.errors)&&!t.result.errors.length&&Array.isArray(t.result.results)&&t.result.results.length>0&&Array.isArray(t.result.receipts)&&t.result.receipts.length===n,'Trial totals or result mismatch: '+c.id);
+   checkMeeting(c,t,suite.model);
    const first=t.result.receipts[0],last=t.result.receipts[1];
    if(t.mode!=='full'){
     require(first?.context?.persona?.id==='marcus-forecast-v1'&&first.context.persona.deliveryMode===(t.mode==='icm-task'?'task-stack':'full-stack')&&(n===1?first.personaContextStatus==='SUFFICIENT':first.personaContextStatus==='NEED_FULL_PERSONA'&&last?.personaRecovery==='FULL_PERSONA_RETRY'&&!last.context?.persona),'Projection receipt mismatch: '+c.id);
@@ -167,4 +168,70 @@ export function assessIcmSuite(cases,suite,packets){
   return {mode,eligibleAcrossAllCases:rows.every(r=>r.eligibleForFurtherReview),cases:rows};
  });
  return {schemaVersion:1,sourceCommit:suite.sourceCommit,model:suite.model,attempted,candidates,disposition:'REVIEW_REQUIRED',note:'Consistency and paired-review evidence only; no provider authentication, reviewer authentication or promotion.'};
+}
+
+// Cross-check the saved meeting against the separately recorded transport attempts.
+function checkMeeting(c,t,model){
+ const r=t.result, routed=['indexed','adaptive'].includes(t.mode);
+ const check=ok=>{if(!ok)throw Error('Meeting receipt mismatch: '+c.id+' / '+t.mode)};
+ check(Array.isArray(r?.receipts)&&Array.isArray(r.results)&&r.results.length>0&&
+  Array.isArray(r.errors)&&!r.errors.length&&r.calls===t.calls.length&&!!r.routing===routed);
+ if(routed)check(r.routing.status==='SELECTED'&&r.routing.agentId===c.officer);
+ for(const row of r.receipts){
+  check(row.authority==='advisory-only'&&row.provider==='openrouter'&&
+   (t.mode==='primer'?['full-no-saving','lossless-primer-v1'].includes(row.context?.mode):row.context?.mode==='full')&&
+   Array.isArray(row.brokerCoverage)===(t.mode==='broker'));
+  if(t.mode==='adaptive')check(['adaptive-initial','adaptive-final'].includes(row.skillSelection));
+  else if(t.mode==='indexed')check(['indexed-core','indexed-selected'].includes(row.skillSelection));
+  else if(c.mode==='direct'&&!isIcm(t.mode))check(row.skillSelection==='full-stack');
+ }
+ const receipts=routed?[r.routing,...r.receipts]:r.receipts;
+ check(receipts.length===t.calls.length);
+ for(const [i,x] of receipts.entries()){
+  const call=t.calls[i],usage=usageMetrics(x.usage);
+  check(x.requestedModel===model&&x.actualModel===model&&x.promptBytes===call.promptBytes&&
+   usage.cost===call.cost&&usage.inputTokens===call.inputTokens&&usage.outputTokens===call.outputTokens);
+ }
+ const expected=c.mode==='direct'?[c.officer]:[...r.plan.map(d=>d.id),c.officer];
+ check(isDeepStrictEqual(expected,r.results.map(x=>x.id)));
+ for(const x of r.results){
+  const last=r.receipts.findLast(row=>row.agentId===x.id);
+  check(typeof x.text==='string'&&x.text.trim()&&last&&isDeepStrictEqual(last,x.receipt));
+ }
+}
+
+export function assessSavedCase(c,run,blind,reviews){
+ const check=(ok,label)=>{if(!ok)throw Error('Invalid saved evaluation: '+label)};
+ check(c&&run.schemaVersion===1&&run.caseId===c.id&&run.caseDigest===hash(c)&&
+  /^[0-9a-f]{40}$/.test(run.sourceCommit)&&typeof run.model==='string'&&/^\S+:free$/.test(run.model),'identity');
+ const modes=allowedModes(c,{includeTaskCandidate:true});
+ check([1,2,3].includes(run.repetitions)&&Array.isArray(run.trials)&&run.trials.length===modes.length*run.repetitions,'trial count');
+ const slots=new Set(),ids=new Set();
+ check(isDeepStrictEqual(run.order,run.trials.map(({rep,mode})=>({rep,mode})))&&
+  isDeepStrictEqual(run.mapping,run.trials.map(({id,caseId,rep,mode})=>({id,caseId,rep,mode}))),'mapping');
+ check(blind?.reviewPacketVersion===2&&isDeepStrictEqual(blind.criteria,CRITERIA)&&
+  Array.isArray(blind.cases)&&blind.cases.length===run.trials.length,'blind packet');
+ const refs=knowledgeRefs(selectKnowledge(c.records,c.question).records);
+ for(const t of run.trials){
+  const slot=t.rep+'/'+t.mode;
+  check(Number.isInteger(t.rep)&&t.rep>=1&&t.rep<=run.repetitions&&modes.includes(t.mode)&&!slots.has(slot)&&
+   typeof t.id==='string'&&t.id.trim()&&!ids.has(t.id)&&t.caseId===c.id&&t.valid===true&&t.error===null,'trial');
+  slots.add(slot);ids.add(t.id);
+  check(Array.isArray(t.calls)&&t.calls.length>0&&t.calls.length<=MAX_CALLS&&t.calls.every((x,i)=>
+   x.ordinal===i+1&&x.status==='returned'&&x.requestedModel===run.model&&x.actualModel===run.model&&x.cost===0&&
+   Number.isFinite(x.latencyMs)&&x.latencyMs>=0&&Number.isSafeInteger(x.promptBytes)&&x.promptBytes>0&&
+   [x.inputTokens,x.outputTokens].every(n=>n===null||Number.isSafeInteger(n)&&n>=0))&&
+   isDeepStrictEqual(t.metrics,summarizeCalls(t.calls)),'calls or totals');
+  checkMeeting(c,t,run.model);
+  const [first,last]=t.result.receipts;
+  if(isIcm(t.mode)){
+   check(first.context?.persona?.id==='marcus-forecast-v1'&&first.context.persona.deliveryMode===(t.mode==='icm-task'?'task-stack':'full-stack')&&
+    (t.personaOutcome==='PROJECTED_RESPONSE'&&t.calls.length===1&&first.personaContextStatus==='SUFFICIENT'||
+     t.personaOutcome==='FULL_RETRY'&&t.calls.length===2&&first.personaContextStatus==='NEED_FULL_PERSONA'&&last?.personaRecovery==='FULL_PERSONA_RETRY'&&!last.context?.persona),'projection');
+  }else check(t.result.receipts.every(x=>!x.context?.persona),'unexpected projection');
+  const expected={id:t.id,caseId:c.id,question:c.question,organization:c.organization,history:c.history,
+   sourceInventory:c.records,rubric:c.rubric,responses:t.result.results.map(x=>reviewResponse(x,refs)),failure:false};
+  check(isDeepStrictEqual(blind.cases.find(x=>x.id===t.id),JSON.parse(JSON.stringify(expected))),'blind work product');
+ }
+ return assessComparison(run,reviews);
 }
