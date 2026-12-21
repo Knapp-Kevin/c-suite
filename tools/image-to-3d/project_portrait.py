@@ -569,6 +569,8 @@ if os.environ.get('FACE_LM'):
     spl = skin(bilinear(img, lu, lw)); print('face depth points', int(okz.sum()), 'on skin', int((okz & (spl > 0.4)).sum()))
     if (okz & (spl > 0.4)).sum() >= 150: okz &= spl > 0.4
     A_ = np.stack([zl, (lu - W / 2) / s_, (lw - H / 2) / s_, np.ones(len(zl))], 1); wz = okz.astype(np.float64)
+    if okz.sum() < 12 or np.linalg.matrix_rank(A_[okz]) < 4:
+        raise ValueError('insufficient independent face depth samples')
     for _ in range(8):
         co_ = np.linalg.lstsq(A_ * wz[:, None], zg * wz, rcond=None)[0] if True else None
         co_[0] = np.clip(co_[0], 0.85, 1.25); co_[1:3] = np.clip(co_[1:3], -0.45, 0.45)
@@ -580,6 +582,27 @@ if os.environ.get('FACE_LM'):
     Mc = np.stack([(lu - W / 2 - p[1]) / (s_ * pf), Yc, -(lw - H / 2 - p[2]) / (s_ * pf)], 1)
     Mv = np.stack([c_ * Mc[:, 0] - sn_ * Mc[:, 1], sn_ * Mc[:, 0] + c_ * Mc[:, 1], Mc[:, 2]], 1)   # mesh frame
     print('face mesh depth scale', round(a_d, 2), 'fit residual', round(float(np.median(np.abs(zg[okz] - Yc[okz]))), 4))
+    from seam import cheek_support, rim_matches, face_plane
+    # Use the fitted face in mesh space to recover unobserved skin missed by
+    # generator colour classification. Transfer only broad tone, never features.
+    cheek = cheek_support(Mv, mirc, v, vn, srcm, head & (wgt < 0.5) & ~unk)
+    patch = np.flatnonzero(cheek > 0)
+    if len(patch) and srcm.sum() >= 12:
+        axis, offset = face_plane(Mv, mirc)
+        reflected = v[patch] - 2 * (v[patch] @ axis - offset)[:, None] * axis
+        dist, ix = cKDTree(v[srcm]).query(reflected, k=12)
+        weights = 1 / (dist + 0.005)
+        weights /= weights.sum(axis=1, keepdims=True)
+        tone = (proj[srcm][ix] * weights[..., None]).sum(axis=1)
+        strength = cheek[patch].astype(np.float32)
+        for key in ('mirror_w', 'hair_w'):
+            if key in d:
+                d[key][patch] *= 1 - strength
+        for key in ('gauss_adj', 'colors'):
+            old = d[key][patch]
+            d[key][patch] = old + strength[:, None] * (tone - old)
+    d['cheek_support'] = cheek.astype(np.float32)
+    print('face cheek support', len(patch), 'strong', int((cheek > 0.75).sum()))
     # drop the outermost ring (hairline, jaw edge): the generator keeps those
     def boundary(F_):
         E_ = np.sort(np.concatenate([F_[:, [0, 1]], F_[:, [1, 2]], F_[:, [2, 0]]]), 1)
@@ -607,8 +630,9 @@ if os.environ.get('FACE_LM'):
     ring = np.nonzero(dep <= 2)[0]
     dq, iq = tv_.query(Mv[ring], k=12)
     agree = (nrm_v[iq] * mn[ring][:, None, :]).sum(2) > 0.2
-    first = np.argmax(agree, 1); has = agree.any(1) & (dq[np.arange(len(ring)), first] < 0.08 * hs_)
-    first = np.where(has, first, 0); has |= dq[:, 0] < 0.15 * hs_          # no surface facing the same way: take the nearest
+    if 'hair_w' in d:
+        agree &= d['hair_w'][iq] < 0.5
+    first, has = rim_matches(dq, agree, hs_)
     off = np.where(has[:, None], v[iq[np.arange(len(ring)), first]] - Mv[ring], 0.0)
     amt = np.array([1.0, 0.6, 0.25])[dep[ring]]
     # ease along the mask so neighbouring rim vertices do not land on different surfaces

@@ -4,7 +4,9 @@ nose, far cheek) takes the photo of its mirror-image triangle, which the mesh's 
 topology gives exactly.  ->  <out>.png texture, <out>.npz (verts px, faces, uv, weights)."""
 import sys, numpy as np, cv2
 
-TS = 512
+from seam import blend_face
+
+TS = 640
 
 
 def load_canonical(path='face/canonical_face_model.obj'):
@@ -82,7 +84,7 @@ def build(photo_bgr, P, gain=None):
     M = M * (1 + 0.5 * (g - 1))
     wd = np.clip(np.nan_to_num(wd), 0, 1); wm = np.clip(np.nan_to_num(wm), 0, 1)
     a = wd ** 1.5; b = (1 - a) * wm
-    T = (a[..., None] * D + b[..., None] * M + 0.02 * D) / (a + b + 0.02)[..., None]
+    T = blend_face(D, M, a, b, cov)
     T = np.clip(T, 0, 255).astype(np.uint8)
     # grow colours past the layout edge so filtering does not pull in black
     inv = (~cov).astype(np.uint8)

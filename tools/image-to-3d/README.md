@@ -72,3 +72,30 @@ lists near-black visible faces. Open problems and review material:
 Seeds used: alex 2, marcus 1, priya 5, elena 1, nadia 3, adrian 3, morgan 2,
 daniel 2, samira 10. The TRELLIS environment (Python 3.11, torch cu128, xformers,
 spconv, kaolin stubbed) lives outside the repository.
+
+### Far cheek regression checks
+
+Run `python -B test_seam.py` here with NumPy and SciPy. These synthetic checks
+cover reflected correspondences, incompatible rim surfaces and unsupported
+photo samples. They do not qualify the rendered assets.
+
+For workstation review use fresh output and rerun projection, not just Blender.
+From this directory in Git Bash with the local inputs described above:
+
+```bash
+set -e
+export OUTD=$(mktemp -d seam-review.XXXXXX)
+bash run_one.sh daniel 2
+bash run_one.sh marcus 1
+bash run_one.sh adrian 3
+bash run_one.sh morgan 2
+```
+
+Inspect Daniel +90, Marcus -90, Adrian -90 and Morgan +90 against the review
+closeups, then check front and 35 degrees for identity loss and new gaps.
+The projected NPZ includes per-vertex `cheek_support` in [0,1]. Zero means
+no extra correction. A rejected plane, absent observed skin or incompatible
+normals can leave the original problem intact. The projection uses the
+fitted face plane to extend observed skin tone close to the mask only.
+It cannot reconstruct missing anatomy or separate hair locks. Keep the
+production GLBs unchanged until visual review and renderer qualification.

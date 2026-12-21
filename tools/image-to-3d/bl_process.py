@@ -57,6 +57,8 @@ if HAS_PHOTO:
     a_mw = me.attributes.new('MW', 'FLOAT', 'POINT'); a_mw.data.foreach_set('value', mwt)
     me.attributes.new('PG', 'FLOAT', 'POINT').data.foreach_set('value', pg)
     me.attributes.new('MG', 'FLOAT', 'POINT').data.foreach_set('value', mg)
+    if 'cheek_support' in d.files:
+        me.attributes.new('Cheek', 'FLOAT', 'POINT').data.foreach_set('value', d['cheek_support'])
     if HAS_HAIR:
         me.attributes.new('HUV', 'FLOAT2', 'POINT').data.foreach_set('vector', d['hair_uv'].astype(np.float32).ravel())
         me.attributes.new('HW', 'FLOAT', 'POINT').data.foreach_set('value', d['hair_w'].astype(np.float32))
@@ -83,11 +85,14 @@ for vert in bm.verts:
 islands.sort(key=len, reverse=True)
 _drop = [x for isl in islands[1:] for x in isl]
 if _drop: bmesh.ops.delete(bm, geom=_drop, context='VERTS')
-if HAS_PHOTO:
+if HAS_HAIR:
     # Soften the generator's lumpy hair: smooth what the portrait does not texture, above the shoulders.
     lay_w = bm.verts.layers.float['PW']; lay_m = bm.verts.layers.float['MW']
     zs_ = [x.co.z for x in bm.verts]; zc = min(zs_) + 0.55 * (max(zs_) - min(zs_))
-    hair = [x for x in bm.verts if x.co.z > zc and x[lay_w] < 0.15 and x[lay_m] < 0.15]
+    hw = bm.verts.layers.float['HW']
+    cheek = bm.verts.layers.float.get('Cheek')
+    hair = [x for x in bm.verts if x.co.z > zc and x[lay_w] < 0.15 and x[lay_m] < 0.15
+            and x[hw] > 0.75 and (cheek is None or x[cheek] == 0)]
     for _ in range(int(os.environ.get('HAIR_SMOOTH', '10'))):
         bmesh.ops.smooth_vert(bm, verts=hair, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
 bm.to_mesh(me); bm.free()
@@ -138,7 +143,7 @@ me.materials.append(mat_hi)
 
 lo_me = me.copy(); lo_me.materials.clear()
 while lo_me.uv_layers: lo_me.uv_layers.remove(lo_me.uv_layers[0])
-for nm in ('PUV', 'PW', 'MUV', 'MW', 'PG', 'MG', 'FIN', 'HUV', 'HW', 'HG'):
+for nm in ('PUV', 'PW', 'MUV', 'MW', 'PG', 'MG', 'FIN', 'HUV', 'HW', 'HG', 'Cheek'):
     if nm in lo_me.attributes: lo_me.attributes.remove(lo_me.attributes[nm])
 lo = bpy.data.objects.new('Bust', lo_me); bpy.context.scene.collection.objects.link(lo)
 bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = lo; lo.select_set(True)
