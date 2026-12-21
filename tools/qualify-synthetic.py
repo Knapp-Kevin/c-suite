@@ -240,6 +240,7 @@ def voice_journey(browser, origin, log, width, height):
     submit('Fictional manual council')
     expect(q('#voicePlay')).to_be_enabled()
     assert len(page.evaluate('fixtureSpeech.calls'))==4
+    expect(q('#voiceTest')).to_be_disabled()
     q('#voicePlay').press('Enter')
     expect(q('#voiceStop')).to_be_focused()
     expect(q('#voicePlay')).to_be_disabled()
@@ -256,6 +257,32 @@ def voice_journey(browser, origin, log, width, height):
     q('#voiceMute').click()
     expect(q('#voicePlay')).to_be_disabled()
     assert len(page.evaluate('fixtureSpeech.calls'))==6
+    # Test the enabled queue without a provider call or any workspace content.
+    calls_before_test=log.read_text()
+    q('#voiceTest').press('Enter')
+    expect(q('#voiceStop')).to_be_focused()
+    assignments=q('#voiceProfiles select').evaluate_all('els=>els.map(e=>[e.getAttribute("aria-label").slice(0,-6),e.value])')
+    assert len(assignments)==9
+    for index,(name,voice) in enumerate(assignments):
+        page.wait_for_function('n=>fixtureSpeech.calls.length===n',arg=7+index)
+        expect(q('#voiceStatus')).to_have_attribute('aria-live','off')
+        expect(q('#voiceStatus')).to_contain_text('This is '+name+'.')
+        call=page.evaluate('fixtureSpeech.calls.at(-1)')
+        assert call['voice']==voice and call['text']=='This is '+name+'. This is a local voice test.'
+        page.evaluate('fixtureSpeech.speaking=false;fixtureSpeech.current.onend()')
+    expect(q('#voiceMute')).to_be_focused()
+    expect(q('#voiceTest')).to_be_enabled()
+    expect(q('#voiceStatus')).to_have_attribute('aria-live','polite')
+    q('#voiceTest').press('Space')
+    expect(q('#voiceStop')).to_be_focused()
+    page.wait_for_function('fixtureSpeech.calls.length===16')
+    q('#voiceStop').press('Enter')
+    expect(q('#voiceTest')).to_be_enabled()
+    expect(q('#voiceMute')).to_be_focused()
+    assert not page.evaluate('fixtureSpeech.speaking')
+    assert len(page.evaluate('fixtureSpeech.calls'))==16
+    assert log.read_text()==calls_before_test
+    expect(q('#messages')).not_to_contain_text('This is a local voice test.')
     q('#voiceDisable').click()
     q('#voicePanel summary').click()
     expect(q('#voiceProfiles select')).to_have_count(9)

@@ -5,7 +5,7 @@ const agent=id=>state.agents.find(a=>a.id===id);
 // Voice is optional and scoped to this browser session/organization. The
 // local preview must be explicitly enabled by the operator and the principal.
 let voiceQueue=null,voiceModules=null,sonicRiftModule=null,voiceProfiles=[],voiceLoadEpoch=0,voiceLoading=false,voiceNotice='';
-let pendingSpeech=[];
+let pendingSpeech=[],testingVoices=false;
 let voiceProviderChoice='none',sonicRiftCatalog=[],sonicRiftModels=[],sonicRiftSavedVoices={},sonicRiftLoaded=false,previewAbort=null;
 function syncVoiceSpeaker(status){
  if(typeof meetingInFlight==='undefined'||meetingInFlight)return;
@@ -25,15 +25,21 @@ function playbackNotice(status,manual){
  if(voiceProviderChoice==='none')return 'Text only. Choose a voice provider in Settings.';
  if(!voiceAvailable())return 'Voice preview disabled by operator. Text remains available.';
  if(status?.fault)return 'Local voice failed. Text remains available. Reload voices before retrying.';
+ if(testingVoices&&status?.active)return 'Voice test · '+voiceSample(agent(status.activeOfficer));
  if(status?.active)return (agent(status.activeOfficer)?.name??status.activeOfficer)+' · '+(status.enabled?'reading reply':'stopping')+' · '+status.queued+' queued';
  if(!status?.enabled)return (voiceProviderChoice==='sonic-rift-local'?'Voice off (Sonic Rift selected).':'Voice off.')+' Load local voices and consent to enable.';
  if(status.muted)return 'Voice muted';
  if(!manual)return 'Voice enabled for new completed replies';
  return pendingSpeech.length?'Replies ready. Choose Play latest replies.':'Voice enabled. Waiting for new replies.';
 }
+function voiceSample(a){return 'This is '+a.name+'. This is a local voice test.'}
 function voiceControls(){
  const status=voiceQueue?.status();
  const available=voiceAvailable();
+ const stopFocused=document.activeElement===$('voiceStop');
+ const finished=!status?.active&&!status?.queued;
+ if(finished)testingVoices=false;
+ $('voiceTest').disabled=!status?.enabled||status.muted||!finished||state.busy||!!pendingSpeech.length;
  if(status?.fault){pendingSpeech=[];$('voiceConsent').checked=false}
  const manual=$('voiceOnDemand').checked;
  $('voiceOnDemand').disabled=!available||!!status?.enabled||!!status?.active||state.busy;
@@ -49,8 +55,15 @@ function voiceControls(){
  $('voicePlayback').hidden=!status?.enabled&&!status?.active;
  $('voiceMute').disabled=!status?.enabled;$('voiceMute').setAttribute('aria-pressed',String(!!status?.muted));
  $('voiceMute').textContent=status?.muted?'Unmute':'Mute';
- $('voiceStop').disabled=!status?.active&&!status?.queued;
+ if(stopFocused&&finished&&state.view==='consult'){
+  if(status.enabled)$('voiceMute').focus();
+  else $('voiceSetup').querySelector('summary').focus();
+ }
+ $('voiceStop').disabled=finished;
  $('voiceDisable').disabled=!status?.enabled&&!status?.active;
+ // Keep captions readable without asking assistive technology to echo each speaker.
+ const live=finished?'polite':'off';
+ if($('voiceStatus').getAttribute('aria-live')!==live)$('voiceStatus').setAttribute('aria-live',live);
  const notice=voiceNotice||playbackNotice(status,manual);
  if($('voiceStatus').textContent!==notice)$('voiceStatus').textContent=notice;
 }
@@ -130,6 +143,12 @@ $('voiceEnable').onclick=()=>{
  voiceNotice='';voiceQueue.setRate(Number($('voiceRate').value)||1);if(voiceQueue.enable($('voiceConsent').checked===true)){$('voiceSetup').open=false;$('voiceSetup').querySelector?.('summary')?.focus()}voiceControls();
 };
 $('voiceRate').onchange=()=>voiceQueue?.setRate(Number($('voiceRate').value));
+$('voiceTest').onclick=()=>{
+ if($('voiceTest').disabled||state.view!=='consult')return;
+ testingVoices=true;
+ for(const a of state.agents)voiceQueue.enqueue({officerId:a.id,text:voiceSample(a)});
+ $('voiceStop').focus();
+};
 $('voicePlay').onclick=()=>{
  if($('voicePlay').disabled||state.view!=='consult'||state.persistenceFailed)return;
  for(const item of pendingSpeech.splice(0))voiceQueue.enqueue(item);

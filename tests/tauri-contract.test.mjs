@@ -118,7 +118,8 @@ test('tools/stage-tauri-bundle.mjs stages pinned resources and sidecar Node bina
  const root=fileURLToPath(new URL('../',import.meta.url));
  const stageDir=mkdtempSync(join(tmpdir(),'csuite-stage-'));
  try{
-  execFileSync(process.execPath,['tools/stage-tauri-bundle.mjs','--out',stageDir],{cwd:root,encoding:'utf8'});
+  // Use the host binary as inert fixture bytes, never as proof of native execution.
+  execFileSync(process.execPath,['tools/stage-tauri-bundle.mjs','--out',stageDir,'--exe',process.execPath],{cwd:root,encoding:'utf8'});
   const manifest=JSON.parse(await readFile(join(stageDir,'runtime-manifest.json'),'utf8'));
   assert.equal(manifest.nodeVersion,process.version);
   const hostNodeBytes=await readFile(process.execPath);
@@ -127,6 +128,10 @@ test('tools/stage-tauri-bundle.mjs stages pinned resources and sidecar Node bina
   const stagedHash=createHash('sha256').update(stagedNodeBytes).digest('hex');
   assert.equal(manifest.sidecar.sha256,hostHash);
   assert.equal(stagedHash,hostHash);
+  const appName=process.platform==='win32'?'c-suite.exe':'c-suite';
+  assert.deepEqual(manifest.executable,{path:appName,bytes:hostNodeBytes.length,sha256:hostHash});
+  assert.deepEqual(manifest.files.find(f=>f.path===appName),manifest.executable);
+  assert.equal(createHash('sha256').update(await readFile(join(stageDir,appName))).digest('hex'),hostHash);
   assert.ok(manifest.pinnedFiles['src/server.mjs'].bytes>0);
   assert.ok(manifest.pinnedFiles['src/anthropic-models.json'].bytes>0);
  }finally{

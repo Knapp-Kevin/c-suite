@@ -7,6 +7,17 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const argVal=flag=>{const i=process.argv.indexOf(flag);return i>=0&&process.argv[i+1]?process.argv[i+1]:null};
 const outDir=resolve(root,argVal('--out')??'local/tauri-stage');
 const exeArg=argVal('--exe');
+const exeSrc=exeArg?resolve(root,exeArg):null;
+if(process.argv.includes('--exe')){
+ if(!exeSrc||exeArg.startsWith('--')||!existsSync(exeSrc))throw Error('Missing --exe application file');
+ assertNoSymlink(exeSrc);
+ const entry=statSync(exeSrc);
+ if(!entry.isFile()||!entry.size)throw Error('Expected a nonempty --exe application file');
+}
+if(existsSync(outDir)){
+ assertNoSymlink(outDir);
+ if(readdirSync(outDir).length)throw Error('Stage output must be empty. Choose a new --out directory.');
+}
 
 const conf=JSON.parse(readFileSync(join(root,'src-tauri/tauri.conf.json'),'utf8'));
 const resources=conf.bundle?.resources??[];
@@ -58,9 +69,7 @@ const serverBytes=readFileSync(join(outDir,'src/server.mjs'));
 const modelsBytes=readFileSync(join(outDir,'src/anthropic-models.json'));
 
 let executable=null;
-const exeSrc=exeArg?resolve(root,exeArg):null;
-if(exeSrc&&existsSync(exeSrc)){
- assertNoSymlink(exeSrc);
+if(exeSrc){
  const exeName=process.platform==='win32'?'c-suite.exe':'c-suite';
  const exeDst=join(outDir,exeName);
  cpSync(exeSrc,exeDst);
@@ -100,4 +109,4 @@ const manifest={
  files
 };
 writeFileSync(join(outDir,'runtime-manifest.json'),JSON.stringify(manifest,null,2)+'\n');
-console.log(JSON.stringify({schemaVersion:manifest.schemaVersion,productId:manifest.productId,fileCount:files.length,sidecar:manifest.sidecar},null,2));
+console.log(JSON.stringify({schemaVersion:manifest.schemaVersion,productId:manifest.productId,fileCount:files.length,executable,sidecar:manifest.sidecar},null,2));

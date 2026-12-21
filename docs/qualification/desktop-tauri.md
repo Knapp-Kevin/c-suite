@@ -45,3 +45,22 @@ These installer safety defects have now been remediated:
 - [tests/installer-safety-win.test.mjs](../../tests/installer-safety-win.test.mjs): **PASS** on Windows disposable `tmpdir` fixtures covering unsafe roots, NTFS junctions, overlapping paths, unrelated non-empty directories, tampered ownership markers, 1-byte corrupt and missing staged payloads, `-SimulateFailureAfterBackup` rollback, upgrade, and product-owned uninstall preserving `user-note.txt` and external `workspace.sqlite`.
 
 Signed native `.exe`/`.msi` installation, WDAC-exempted `c-suite.exe` execution, and embedded WebView2 launch/shutdown remain **OPEN** for `#17`. The browser source launcher is unaffected.
+
+## Installed Windows check for #17 and #13
+
+Run in an interactive, disposable Windows account with an empty C-Suite credential store, a supported Node runtime, Windows PowerShell, WebView2 and a complete source checkout matching the approved Windows build. Use an executable permitted by existing host policy. Obtain its SHA-256 from the approved build record independently. The digest check alone cannot establish publisher trust. The runner does not sign binaries or modify Windows policy.
+
+```powershell
+node tools/qualify-native-win.mjs "C:\approved\c-suite.exe" $ApprovedSha256 --voice
+```
+
+The runner stages a fresh directory, installs into a unique temporary location and checks the installed executable and Node hashes. It looks for the installed Node child listening only on IPv4 loopback, a WebView2 child and the Consult and Settings buttons through Windows UI Automation. Readiness timing includes polling and PowerShell startup. It writes a fictional organization and source through the installed service. With `--voice` it then waits for you to close the first window. Omit the flag for automated window closure.
+
+1. Start Narrator or NVDA and record the Windows, WebView2, screen reader and local voice host versions. Connect the approved local Sonic Rift service through Settings. Use a session token if required and keep it out of the evidence.
+2. In Workspace list saved workspaces and open **Desktop exercise**. In Consult expand **Optional local voice**, load voices, review all assignments, choose manual playback and give session consent. Enable voice. No inference key or consultation is needed.
+3. Navigate by keyboard to **Test all nine voices**. Press Enter. Verify each audible identity matches the visible caption and highlighted officer, voices never overlap and the screen reader does not echo the caption over speech. Confirm focus returns to Mute. Repeat and press Space on Stop mid-sample. Verify immediate silence and no subsequent speaker. Repeat with Mute, then unmute and verify no replay. Disable and verify consent clears.
+4. Record failures, unexpected announcements and focus changes. Close the window normally. Repeat in a separate run for the other screen reader. Keep observations separate from the machine receipt.
+
+After normal exit the runner checks sidecar termination, exercises a same-build upgrade, forcibly ends only its own second application instance, verifies recovery on the third launch and checks the closed database hash across uninstall. The temporary directory retains the receipt and isolated profile for review. Clean up that directory after review. Failure may leave the temporary install for diagnosis.
+
+A passing receipt covers only those machine checks. Voice stays unverified in the receipt. A different-version upgrade, distribution signature review, comparative performance and human accessibility acceptance require separate evidence. A bare staging run without `--exe` remains a sidecar fixture. When supplied, the executable must exist and be nonempty. Always stage into a fresh or empty directory.
