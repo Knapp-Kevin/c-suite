@@ -2,7 +2,9 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
-import {loadLibrary} from '../src/library.mjs';
+import {isDeepStrictEqual} from 'node:util';
+import {selectSkills} from '../src/meeting.mjs';
+import {loadLibrary,receipt} from '../src/library.mjs';
 import {openRouter} from '../src/openrouter.mjs';
 import {assessBoardroom,compareCase,assessSavedCase,allowedModes,CRITERIA,planIcmSuite,runIcmSuite,assessIcmSuite} from '../src/context-evaluation.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),data=JSON.parse(await readFile(new URL('../benchmarks/context-cases.json',import.meta.url),'utf8'));
@@ -17,6 +19,21 @@ async function saveCase(dir,r,sha){
  const {blind,mapping,...evidence}=r;
  await save(resolve(dir,'blind-review.json'),{reviewPacketVersion:r.reviewPacketVersion,criteria:CRITERIA,scale:'0 absent/incorrect; 1 partial; 2 adequate; cite evidence; record hard stops',cases:blind});
  await save(resolve(dir,'private-evidence.json'),{...evidence,mapping,sourceCommit:sha,node:process.version,recordedAt:new Date().toISOString()});
+}
+// Compare private receipts with local pinned sources before writing any review.
+// Benchmark inputs never carry principal preference overlays.
+async function verifyBindings(packets){
+ const library=await loadLibrary(root);
+ for(const {run} of packets)for(const trial of run.trials)for(const row of trial.result.receipts){
+  const agent=library.agents.get(row.agentId);
+  const mismatch=()=>{throw Error('Library receipt mismatch: '+run.caseId+' / '+trial.mode)};
+  if(!agent||!Array.isArray(row.skills)||!row.skills.length)mismatch();
+  let selected;
+  try{selected=selectSkills(agent,row.skills.map(skill=>skill.id))}catch{mismatch()}
+  if(row.skillSelection==='full-stack'&&!isDeepStrictEqual(selected,agent.skills))mismatch();
+  const expected=receipt(agent,[],selected);
+  for(const [key,value] of Object.entries(expected))if(!isDeepStrictEqual(value,row[key]))mismatch();
+ }
 }
 try{
  if(action==='plan-icm'){
@@ -54,6 +71,7 @@ try{
    packets.push({run:await load('private-evidence'),blind:await load('blind-review'),reviews:await load('reviews')});
   }
   const result=assessBoardroom(standardCases,packets);
+  await verifyBindings(packets);
   await save(resolve(dir,'boardroom-comparison.json'),result);
   console.log(JSON.stringify(result,null,2));
  }else if(action==='assess-icm'){
@@ -63,10 +81,10 @@ try{
    const sub=resolve(dir,c.id);
    return {run:await read(resolve(sub,'private-evidence.json')),blind:await read(resolve(sub,'blind-review.json')),reviews:await read(resolve(sub,'reviews.json'))};
   }));
-  const result=assessIcmSuite(icmCases,suite,packets);await save(resolve(dir,'suite-comparison.json'),result);console.log(JSON.stringify(result,null,2));
+  const result=assessIcmSuite(icmCases,suite,packets);await verifyBindings(packets);await save(resolve(dir,'suite-comparison.json'),result);console.log(JSON.stringify(result,null,2));
  }else if(action==='assess'){
   const dir=localPath(id),run=JSON.parse(await readFile(resolve(dir,'private-evidence.json'),'utf8')),reviews=JSON.parse(await readFile(resolve(dir,'reviews.json'),'utf8'));
   const blind=JSON.parse(await readFile(resolve(dir,"blind-review.json"),"utf8"));
-  const result=assessSavedCase(data.cases.find(c=>c.id===run.caseId),run,blind,reviews);await save(resolve(dir,'comparison.json'),result);console.log(JSON.stringify(result,null,2));
+  const result=assessSavedCase(data.cases.find(c=>c.id===run.caseId),run,blind,reviews);await verifyBindings([{run}]);await save(resolve(dir,'comparison.json'),result);console.log(JSON.stringify(result,null,2));
  }else throw Error('Usage: assess-boardroom local/REVIEW_DIR | plan | plan-icm | run-icm EXACT_FREE_MODEL local/NEW_DIR | run CASE EXACT_FREE_MODEL local/NEW_DIR [1–3] | assess local/RUN_DIR | assess-icm local/SUITE_DIR');
 }catch(e){console.error(e.message);process.exitCode=1}

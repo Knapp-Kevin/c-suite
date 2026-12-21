@@ -4,11 +4,11 @@
 
 [![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-35465a)](https://github.com/Knapp-Kevin/c-suite/blob/main/package.json) [![Status](https://img.shields.io/badge/status-source%20candidate-d2ae74)](https://github.com/Knapp-Kevin/c-suite/issues/1) [![Mode](https://img.shields.io/badge/mode-advisory%20only-35465a)](https://github.com/Knapp-Kevin/c-suite/issues/2)
 
-Good business decisions need more than one opinion. A founder deciding where to invest must understand customer demand, revenue, product tradeoffs, delivery capacity, cash and risk before committing resources.
+Should you launch a new product if you have one engineer and six months of cash? A sales forecast alone cannot answer that question.
 
-**C-Suite is a local-first executive advisory workspace.** Nine fictional AI executives bring distinct professional mandates and versioned skills to your business questions. Consult a specialist directly, invite a selected council, or ask the CEO to coordinate a discussion and synthesize the actual responses.
+**C-Suite is a local workspace for business decisions.** Ask one of nine fictional AI executives for advice, invite a council, or let the CEO choose specialists and summarize their replies. Compare their assumptions, review the evidence and decide what to do. Only you can approve a decision.
 
-Use your own organization context and inference provider. Receive practical analysis, documents, decision drafts and charts; review the evidence behind recommendations before you act. The principal retains decision authority. No executive executes business actions.
+You can save company context and documents without an API key. A consultation sends relevant context to the providers you select. Start with fictional data.
 
 **Start here:** [Run the source checkout](#run-the-source-checkout) or [try the workspace without inference](#try-the-workspace-without-inference).
 
@@ -39,7 +39,7 @@ Use your own organization context and inference provider. Receive practical anal
 For immediate use, no Rust build, `.env` editing, console credential entry, or voice service is required. With Node.js 22.13 or newer installed, extract the repository (or clone it) and double-click [Start-C-Suite.cmd](Start-C-Suite.cmd) (or run `node tools/start-api.mjs --app` from a terminal).
 
 - **Automatic browser launch & isolation:** [Start-C-Suite.cmd](Start-C-Suite.cmd) starts the local server with zero console prompts, verifies authenticated readiness (`/api/ready`), and opens the boardroom in your default browser. Re-launching it opens the existing instance for that workspace; if port `4173` is held by another workspace or application, it starts cleanly on an available local port.
-- **Offline mode:** To launch with all inference credentials, paid policies, and local voice explicitly disabled, double-click [Start-C-Suite-Offline.cmd](Start-C-Suite-Offline.cmd) (or run `node tools/start-api.mjs --offline`).
+- **Offline mode:** To start without inference credentials, paid inference or browser speech, double-click [Start-C-Suite-Offline.cmd](Start-C-Suite-Offline.cmd) (or run `node tools/start-api.mjs --offline`).
 - **Configure providers inside the app:** Open **Settings** -> **In-application provider credentials (session memory)**.
   - **OpenRouter (factory default):** Paste your `OPENROUTER_API_KEY` and click **Save key for session**. Automatic free routing (`openrouter/free`) is selected by default with paid inference **disabled** and all nine executives inheriting the global default.
   - **Claude (Anthropic) & OpenAI:** Select **Claude (Anthropic)** or **OpenAI**, paste your key (plus optional extra Claude model IDs or OpenAI local catalog JSON), and click **Save key for session**. Built-in Claude Haiku, Sonnet, and Opus defaults are ready automatically. To use paid models, check **Allow paid models in this session** and **Allow paid inference**.
@@ -48,17 +48,17 @@ For immediate use, no Rust build, `.env` editing, console credential entry, or v
 
 ### Run the source checkout
 
-From a terminal:
+On Windows, macOS or Linux, run these commands in a terminal with Git and Node.js installed. If you already have the checkout, run only the last command from its root.
 
 ```sh
 git clone https://github.com/Knapp-Kevin/c-suite.git
 cd c-suite
-npm start
+node tools/start-api.mjs --app
 ```
 
-No dependency installation step is required by the current standard-library implementation.
+No dependency installation is required. The launcher opens **Consult** in your browser. If it does not open automatically, use the address printed in the terminal. The default port is 4173. Keep the server running while you work.
 
-**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Consult view should appear, with navigation to Consult, Briefing, Records, Documents, Workspace and Settings. Without an API key, the local workspace is available and inference stays disabled.
+You should see Consult, Briefing, Records, Documents, Workspace and Settings. Without an API key, you can still save a workspace. Use the launcher above for in-app credentials. The developer command `npm start` runs the server directly and does not enable session key entry by default.
 
 ### Try the workspace without inference
 
@@ -72,11 +72,13 @@ No dependency installation step is required by the current standard-library impl
 
 ### Consult your first executive
 
-1. Launch [Start-C-Suite.cmd](Start-C-Suite.cmd). In **Workspace**, enter a fictional business name and context and choose **Start unsaved session** or **Create saved workspace**.
-2. Open **Settings**, save your `OPENROUTER_API_KEY` for the session, and confirm `openrouter/free` (free-only) is active.
-3. Open **Consult**, choose an executive (for example Alex Mercer or Daniel Reed), and submit a question, for example:
+1. Use the Windows launcher or the [source checkout](#run-the-source-checkout). In **Workspace**, enter a fictional business name and context and choose **Start unsaved session** or **Create saved workspace**.
+2. In **Settings**, choose OpenRouter, enter your API key and select **Save key for session**. Confirm that `openrouter/free` is active and paid inference is off.
+3. Open **Consult**, choose an executive (for example Alex Mercer or Daniel Reed), and enter a question like this one:
 
    > We operate a small business-to-business software company with one engineer and limited sales capacity. Should we narrow our first offer or expand our product line? Identify what evidence would change your recommendation.
+
+4. Check which providers will receive the context. If a provider other than OpenRouter is involved in this conversation, review the sharing request and give consent for this turn only if you agree. Choose **Send**.
 
 **Expected result:** An executive response with model and execution receipts, uncertainties and recommendations. A consultation may fail if the provider is unavailable or the model cannot fit the harness. No recommended action is executed automatically. See [provider setup and operating instructions](docs/workspace-guide.md#inference-connections) for OpenAI and Anthropic connections and mixed-provider assignments.
 

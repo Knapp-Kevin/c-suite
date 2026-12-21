@@ -111,3 +111,28 @@ test('boardroom review separates direct-only modes, flags regressions, rejects m
   assert.equal(execute().status,1);
  }finally{await rm(dir,{recursive:true,force:true})}
 });
+
+test('offline assessment rejects coordinated drift in the private officer and meeting receipts',async()=>{
+ const local=join(root,'local');await mkdir(local,{recursive:true});
+ const dir=await mkdtemp(join(local,'bindings-'));
+ try{
+  const [run,blind,reviews]=await fixture(cases[0]);
+  for(const [name,value] of [['blind-review',blind],['reviews',reviews]])await writeFile(join(dir,name+'.json'),JSON.stringify(value));
+  for(const change of [
+   x=>x.skills[0].sourceTree='0'.repeat(40),
+   x=>x.skills[0].promptSha256='0'.repeat(64),
+   x=>x.personaSha256='0'.repeat(64),
+   x=>x.preferenceDigest='0'.repeat(64),
+   x=>x.skills.pop(),
+   x=>x.availableSkills.push('unregistered')
+  ]){
+   const altered=structuredClone(run);
+   const result=altered.trials.find(t=>t.mode==='full').result;
+   change(result.receipts[0]);change(result.results[0].receipt);
+   await writeFile(join(dir,'private-evidence.json'),JSON.stringify(altered));
+   const cli=spawnSync(process.execPath,['tools/context-evaluation.mjs','assess',dir],{cwd:root,encoding:'utf8'});
+   assert.equal(cli.status,1,String(change));
+   assert.match(cli.stderr,/Library receipt mismatch/);
+  }
+ }finally{await rm(dir,{recursive:true,force:true})}
+});

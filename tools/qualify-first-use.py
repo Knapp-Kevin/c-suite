@@ -80,9 +80,12 @@ def make_handler(mock: MockProviderState):
                 req_model = payload.get('model')
                 actual = 'meta/llama-3.3:free' if req_model == 'openrouter/free' else req_model
                 mock.calls.append({'provider': 'openrouter', 'requestedModel': req_model, 'actualModel': actual})
+                answer = 'OpenRouter synthetic executive guidance.'
+                if '"evidenceRequests"' in payload['messages'][0]['content']:
+                    answer = json.dumps({'answer': 'Synthetic first consultation', 'evidenceRequests': []})
                 body = json.dumps({
                     'model': actual,
-                    'choices': [{'message': {'role': 'assistant', 'content': 'OpenRouter synthetic executive guidance.'}, 'finish_reason': 'stop'}],
+                    'choices': [{'message': {'role': 'assistant', 'content': answer}, 'finish_reason': 'stop'}],
                     'usage': {'prompt_tokens': 110, 'completion_tokens': 32, 'cost': 0},
                 }).encode('utf-8')
                 self.send_response(200)
@@ -245,6 +248,8 @@ def run_journey(browser, evidence_dir: Path, profile_dir: Path, mock: MockProvid
         q('#mode').select_option('council')
         q('#inviteList input[value="daniel"]').check()
         q('#prompt').fill('Council review of cash and architecture.')
+        expect(q('#providerConsent')).not_to_be_checked()
+        expect(q('#send')).to_be_disabled()
         q('#providerConsent').check()
         q('#send').click()
         expect(q('#messages')).to_contain_text('anthropic / claude-opus-5-5', timeout=8000)
@@ -367,6 +372,45 @@ def check_readme(browser, profile, mock, mock_port, width, height):
         raise AssertionError(f'Unexpected no-key walkthrough activity: {errors}, calls={len(mock.calls)-initial_calls}')
 
 
+def check_first_consult(browser, profile, mock, port, width, height):
+    """Use the README example and default evidence controls without a provider account."""
+    readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+    question = readme.split('### Consult your first executive', 1)[1].split('   > ', 1)[1].splitlines()[0]
+    errors = []
+    start = len(mock.calls)
+    proc, origin = start_launcher(profile, free_port(), port)
+    try:
+        page = browser.new_page(viewport={'width': width, 'height': height}, service_workers='block')
+        page.set_default_timeout(8000)
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(origin + '/') else (errors.append(r.request.url), r.abort()))
+        page.goto(origin)
+        q = page.locator
+        q('#nav-organization').click()
+        page.get_by_label('Company name', exact=True).fill('Example Company')
+        page.get_by_label('Current context', exact=True).fill('Fictional onboarding exercise')
+        page.get_by_role('button', name='Start unsaved session', exact=True).click()
+        q('#nav-settings').click()
+        q('#sessionKeyProvider').select_option('openrouter')
+        q('#sessionKeyValue').fill('sk-or-mock-key-1')
+        page.get_by_role('button', name='Save key for session', exact=True).click()
+        expect(q('#model')).to_have_value('openrouter/free')
+        q('#nav-consult').click()
+        q('.officer[data-id="alex"]').click()
+        expect(q('#paid')).not_to_be_checked()
+        expect(q('#providerConsent')).not_to_be_checked()
+        expect(q('#evidenceMode')).to_be_checked()
+        q('#prompt').fill(question)
+        q('#send').click()
+        expect(q('#messages')).to_contain_text('Synthetic first consultation')
+        expect(q('#messages')).to_contain_text('openrouter / meta/llama-3.3:free')
+        page.close()
+        if errors or [c['requestedModel'] for c in mock.calls[start:]] != ['openrouter/free']:
+            raise AssertionError(f'Unexpected first consultation activity: {errors}')
+    finally:
+        stop_launcher(proc)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--out', default=str(DEFAULT_EVIDENCE_DIR))
@@ -385,6 +429,8 @@ def main():
             browser_version = browser.version
             try:
                 for width, height in [(1280, 900), (390, 844)]:
+                    with tempfile.TemporaryDirectory(prefix='cs-consult-') as profile:
+                        check_first_consult(browser, Path(profile), mock, mock_port, width, height)
                     with tempfile.TemporaryDirectory(prefix='cs-readme-') as profile:
                         check_readme(browser, Path(profile), mock, mock_port, width, height)
                     with tempfile.TemporaryDirectory(prefix=f'cs-first-use-{width}-') as tmp:
@@ -406,7 +452,8 @@ def main():
         'results': viewport_results,
         'voiceProviderRestart': ['browser-local-speech', 'none'],
         'readmeWalkthrough': {'coldRestart': True, 'inferenceCalls': 0},
-        'expectedCalls': 6,
+        'firstConsultation': 'OpenRouter mock, default evidence settings',
+        'expectedCalls': 8,
         'observedCalls': len(mock.calls),
         'models': mock.calls,
         'persistence': {'crossPortRestartPreserved': True, 'resetClearedProfile': True},
