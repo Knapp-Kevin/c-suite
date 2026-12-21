@@ -294,7 +294,7 @@ export async function runMeeting(input,{library,models,complete,resolveInference
   if(req.evidenceMode||errors.length){
    const required=results.flatMap(x=>(x.receipt?.evidenceRequests??[]).filter(r=>r.priority==='required').map(r=>({...r,officerId:x.id})));
    if(required.length||errors.length){
-    const before=synthesis.artifacts?.length??0;synthesis.artifacts=(synthesis.artifacts??[]).filter(a=>a.type!=='decision');synthesis.receipt.withheldDecisionDrafts=(synthesis.receipt.withheldDecisionDrafts??0)+before-synthesis.artifacts.length;synthesis.receipt.inheritedRequiredEvidence=required;synthesis.receipt.incompleteSpecialists=errors.map(x=>x.id);
+    synthesis.receipt.inheritedRequiredEvidence=required;synthesis.receipt.incompleteSpecialists=errors.map(x=>x.id);
     if(required.length)synthesis.text+='\n\nUnresolved specialist evidence requirements: '+required.map(r=>r.officerId+': '+r.need).join('; ');
     if(missing.length)synthesis.text+='\n\nMissing specialist responses: '+missing.map(x=>x.id).join(', ');
     if(followUps.size)synthesis.text+='\n\nIncomplete evidence follow-ups: '+[...followUps.keys()].join(', ');
@@ -304,5 +304,16 @@ export async function runMeeting(input,{library,models,complete,resolveInference
   results.push(synthesis);
  }catch(e){report('alex','synthesis',e)}
 
+ // All drafts in this council turn address the same principal request.
+ // No artifact-level evidence dependencies exist to exempt a peer's draft.
+ if(errors.length||results.some(x=>x.receipt.evidenceRequests?.some(r=>r.priority==='required'))){
+  for(const x of results){
+   const before=x.artifacts?.length??0;
+   if(!before)continue;
+   x.artifacts=x.artifacts.filter(a=>a.type!=='decision');
+   const removed=before-x.artifacts.length;
+   if(removed)x.receipt.withheldDecisionDrafts=(x.receipt.withheldDecisionDrafts??0)+removed;
+  }
+ }
  return {results,errors,calls,receipts,plan,knowledge:knowledgeReceipt};
 }

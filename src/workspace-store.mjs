@@ -111,13 +111,13 @@ export class WorkspaceStore{
    if(ref.kind==='document')return this.db.prepare('SELECT revision FROM knowledge_documents WHERE org_id=? AND id=? AND active=1').get(orgId,ref.sourceId)?.revision===ref.revision;
    if(ref.kind!=='decision'||ancestors.has(ref.sourceId))return false;
    const row=this.db.prepare("SELECT revision,context_revision,source_refs,meeting_id,turn_ordinal FROM artifacts WHERE org_id=? AND id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id)").get(orgId,ref.sourceId);
-   return !!row&&row.revision===ref.revision&&row.context_revision!==null&&this.turnEvidenceCurrent(orgId,row.meeting_id,row.turn_ordinal)&&this.refsCurrent(orgId,JSON.parse(row.source_refs),new Set([...ancestors,ref.sourceId]),depth+1,budget);
+   return !!row&&row.revision===ref.revision&&row.context_revision!==null&&this.decisionEvidenceCurrent(orgId,row.meeting_id,row.turn_ordinal)&&this.refsCurrent(orgId,JSON.parse(row.source_refs),new Set([...ancestors,ref.sourceId]),depth+1,budget);
   });
  }
  retrieve(orgId,revision,query,options){
   const o=this.assertRevision(orgId,revision);query=str(query,8000);
   const docs=this.db.prepare('SELECT id,title,body,revision FROM knowledge_documents WHERE org_id=? AND active=1 ORDER BY id').all(o.id).map(r=>({kind:'document',sourceId:r.id,title:r.title,body:r.body,revision:r.revision,evidenceStatus:'principal-supplied-unverified'}));
-  const decisions=this.db.prepare("SELECT id,payload,revision,context_revision,source_refs,meeting_id,turn_ordinal FROM artifacts WHERE org_id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id) ORDER BY id").all(o.id).filter(r=>r.context_revision!==null&&this.turnEvidenceCurrent(o.id,r.meeting_id,r.turn_ordinal)&&this.refsCurrent(o.id,JSON.parse(r.source_refs),new Set([r.id]))).map(r=>{const p=JSON.parse(r.payload);return {kind:'decision',sourceId:r.id,title:p.title,body:p.body,revision:r.revision,contextRevision:r.context_revision,historicalContext:r.context_revision!==o.revision,evidenceStatus:'historical-principal-decision-not-verified-fact'}});
+  const decisions=this.db.prepare("SELECT id,payload,revision,context_revision,source_refs,meeting_id,turn_ordinal FROM artifacts WHERE org_id=? AND kind='decision' AND status='principal-approved' AND NOT EXISTS(SELECT 1 FROM decision_supersessions s WHERE s.org_id=artifacts.org_id AND s.prior_id=artifacts.id) ORDER BY id").all(o.id).filter(r=>r.context_revision!==null&&this.decisionEvidenceCurrent(o.id,r.meeting_id,r.turn_ordinal)&&this.refsCurrent(o.id,JSON.parse(r.source_refs),new Set([r.id]))).map(r=>{const p=JSON.parse(r.payload);return {kind:'decision',sourceId:r.id,title:p.title,body:p.body,revision:r.revision,contextRevision:r.context_revision,historicalContext:r.context_revision!==o.revision,evidenceStatus:'historical-principal-decision-not-verified-fact'}});
   return selectKnowledge([...docs,...decisions],query,options);
  }
  // Exact principal-selected document, not relevance-ranked retrieval.
@@ -312,8 +312,24 @@ export class WorkspaceStore{
    WHERE t.org_id=? AND t.meeting_id=? AND t.ordinal<=?`).get(orgId,meetingId,ordinal);
   return check.turns===ordinal&&check.stale===0;
  }
- reassessmentCurrent(orgId,meetingId,ordinal){
+ decisionEvidenceCurrent(orgId,meetingId,ordinal){
   if(!this.turnEvidenceCurrent(orgId,meetingId,ordinal))return false;
+  if(meetingId==null)return true;
+  // Legacy turns could persist a peer decision despite a required gap.
+  // Accepting evidence later calls for a new assessment of the decision.
+  const blocked=this.db.prepare(`SELECT 1 FROM meeting_turns t
+   WHERE t.org_id=? AND t.meeting_id=? AND t.ordinal=? AND (
+    EXISTS (SELECT 1 FROM evidence_requirements r WHERE r.org_id=t.org_id AND r.meeting_id=t.meeting_id
+     AND r.turn_ordinal=t.ordinal AND json_extract(r.request,'$.priority')='required')
+    OR (json_array_length(t.payload,'$.errors')>0 AND (
+     EXISTS (SELECT 1 FROM json_each(t.payload,'$.receipts') WHERE json_extract(value,'$.phase')='synthesis')
+     OR EXISTS (SELECT 1 FROM json_each(t.payload,'$.errors') WHERE json_extract(value,'$.phase')='synthesis')
+    ))
+   )`).get(orgId,meetingId,ordinal);
+  return !blocked;
+ }
+ reassessmentCurrent(orgId,meetingId,ordinal){
+  if(!this.decisionEvidenceCurrent(orgId,meetingId,ordinal))return false;
   if(!meetingId||!ordinal)return true;
   const row=this.db.prepare('SELECT payload FROM meeting_turns WHERE org_id=? AND meeting_id=? AND ordinal=?').get(orgId,meetingId,ordinal);
   if(!row)return false;const previous=JSON.parse(row.payload).reassessment;if(!previous)return true;
