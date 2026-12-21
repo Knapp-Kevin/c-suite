@@ -4,9 +4,7 @@ blender -b --python bl_process.py -- <in.npz> <out.glb> <preview.png> [target_fa
 """
 import sys, math, os
 import numpy as np
-import bpy, bmesh, time
-_t0 = time.time()
-def _tick(nm): print('TIME', nm, round(time.time() - _t0, 1), flush=True)
+import bpy, bmesh
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 src, out_glb, preview = argv[:3]
@@ -35,6 +33,7 @@ if HAS_PHOTO:
     ct, st = math.cos(turn), math.sin(turn)
     v = np.stack([ct * v[:, 0] - st * v[:, 1], st * v[:, 0] + ct * v[:, 1], v[:, 2]], 1)
     yaw -= turn
+HAS_HAIR = HAS_PHOTO and 'hair_uv' in d.files and bool(os.environ.get('HAIR_TEX'))
 HAS_FACE = HAS_PHOTO and 'face_v' in d.files and bool(os.environ.get('FACE_TEX'))
 FACE_PX = 640   # the face mesh's own square of the atlas, bottom left
 if HAS_FACE:
@@ -58,6 +57,10 @@ if HAS_PHOTO:
     a_mw = me.attributes.new('MW', 'FLOAT', 'POINT'); a_mw.data.foreach_set('value', mwt)
     me.attributes.new('PG', 'FLOAT', 'POINT').data.foreach_set('value', pg)
     me.attributes.new('MG', 'FLOAT', 'POINT').data.foreach_set('value', mg)
+    if HAS_HAIR:
+        me.attributes.new('HUV', 'FLOAT2', 'POINT').data.foreach_set('vector', d['hair_uv'].astype(np.float32).ravel())
+        me.attributes.new('HW', 'FLOAT', 'POINT').data.foreach_set('value', d['hair_w'].astype(np.float32))
+        me.attributes.new('HG', 'FLOAT', 'POINT').data.foreach_set('value', d['hair_g'].astype(np.float32) ** 2.2)
     me.attributes.new('FIN', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', d['colors'].astype(np.float32).ravel())
 ob = bpy.data.objects.new('Bust', me); bpy.context.scene.collection.objects.link(ob)
 bpy.context.view_layer.objects.active = ob; ob.select_set(True)
@@ -89,7 +92,6 @@ if HAS_PHOTO:
         bmesh.ops.smooth_vert(bm, verts=hair, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
 bm.to_mesh(me); bm.free()
 
-_tick('loaded')
 hi = ob
 hi.name = 'Hi'
 mat_hi = bpy.data.materials.new('HiMat'); mat_hi.use_nodes = True
@@ -118,7 +120,17 @@ if HAS_PHOTO:
         nh.links.new(tex.outputs['Color'], vm.inputs[0]); nh.links.new(ga.outputs['Fac'], vm.inputs['Scale'])
         return vm.outputs['Vector']
     nh.links.new(vc.outputs['Color'], mxm.inputs[6]); nh.links.new(gained(tm, 'MG'), mxm.inputs[7])
-    nh.links.new(mxm.outputs[2], mx.inputs[6]); nh.links.new(gained(ti, 'PG'), mx.inputs[7])
+    under = mxm.outputs[2]
+    if HAS_HAIR:
+        huv = np.zeros(nv * 2, np.float32); me.attributes['HUV'].data.foreach_get('vector', huv); huv = huv.reshape(-1, 2)
+        uvh = me.uv_layers.new(name='Hair'); uvh.data.foreach_set('uv', huv[li].ravel())
+        th = nh.nodes.new('ShaderNodeTexImage'); th.image = bpy.data.images.load(os.environ['HAIR_TEX']); th.extension = 'REPEAT'; th.interpolation = 'Cubic'
+        umh = nh.nodes.new('ShaderNodeUVMap'); umh.uv_map = 'Hair'; nh.links.new(umh.outputs['UV'], th.inputs['Vector'])
+        ath = nh.nodes.new('ShaderNodeAttribute'); ath.attribute_name = 'HW'
+        mxh = nh.nodes.new('ShaderNodeMix'); mxh.data_type = 'RGBA'
+        nh.links.new(ath.outputs['Fac'], mxh.inputs['Factor'])
+        nh.links.new(under, mxh.inputs[6]); nh.links.new(gained(th, 'HG'), mxh.inputs[7]); under = mxh.outputs[2]
+    nh.links.new(under, mx.inputs[6]); nh.links.new(gained(ti, 'PG'), mx.inputs[7])
     nh.links.new(mx.outputs[2], bh.inputs['Base Color'])
 else:
     nh.links.new(vc.outputs['Color'], bh.inputs['Base Color'])
@@ -126,7 +138,7 @@ me.materials.append(mat_hi)
 
 lo_me = me.copy(); lo_me.materials.clear()
 while lo_me.uv_layers: lo_me.uv_layers.remove(lo_me.uv_layers[0])
-for nm in ('PUV', 'PW', 'MUV', 'MW', 'PG', 'MG', 'FIN'):
+for nm in ('PUV', 'PW', 'MUV', 'MW', 'PG', 'MG', 'FIN', 'HUV', 'HW', 'HG'):
     if nm in lo_me.attributes: lo_me.attributes.remove(lo_me.attributes[nm])
 lo = bpy.data.objects.new('Bust', lo_me); bpy.context.scene.collection.objects.link(lo)
 bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = lo; lo.select_set(True)
@@ -186,7 +198,6 @@ sn = np.array([vv.normal[:] for vv in bm_.verts], np.float32); bm_.free()
 on = np.zeros(len(lo_me.vertices) * 3, np.float32); lo_me.vertices.foreach_get('normal', on); on = on.reshape(-1, 3)
 cn = 0.3 * on + 0.7 * sn; cn /= np.linalg.norm(cn, axis=1, keepdims=True) + 1e-9
 lo_me.normals_split_custom_set_from_vertices(cn.tolist())
-_tick('lo ready')
 TEX = int(argv[4]) if len(argv) > 4 else 1024
 if HAS_PHOTO:
     # Atlas 2W x W: left square = the face, laid out flat as seen from the direction that hides
@@ -254,7 +265,6 @@ bsdf.inputs['Roughness'].default_value = 0.62
 nt.nodes.active = tn
 lo_me.materials.append(mat)
 
-_tick('uv done')
 if HAS_FACE:
     fm = bpy.data.meshes.new('Face')
     fm.vertices.add(len(fv_)); fm.vertices.foreach_set('co', fv_.ravel())
@@ -268,7 +278,21 @@ if HAS_FACE:
     fm.materials.append(mat)
     fo = bpy.data.objects.new('Face', fm); bpy.context.scene.collection.objects.link(fo)
     fnr = np.zeros(len(fv_) * 3, np.float32); fm.vertices.foreach_get('normal', fnr)
-    fm.normals_split_custom_set_from_vertices(fnr.reshape(-1, 3).tolist())
+    fnr = fnr.reshape(-1, 3)
+    if 'face_skirt_of' in d.files:
+        so_ = d['face_skirt_of'].astype(np.int64); fnr[len(fnr) - len(so_):] = fnr[so_]
+    if 'face_ring' in d.files:
+        # towards its rim the mask is shaded with the bust's own normals, so light does not step at the edge
+        from mathutils.kdtree import KDTree as _KD
+        kdl = _KD(len(lo_me.vertices))
+        for i_, vv in enumerate(lo_me.vertices): kdl.insert(vv.co, i_)
+        kdl.balance()
+        frw_ = d['face_ring'].astype(np.float32)[:, None]
+        bn_ = np.array([cn[kdl.find(co_)[1]] for co_ in fv_.tolist()], np.float32)
+        frw_ = frw_ * np.clip(((bn_ * fnr).sum(1, keepdims=True) - 0.3) / 0.4, 0, 1)   # never a normal that faces away from the mask
+        fnr = fnr * (1 - frw_) + bn_ * frw_; fnr /= np.linalg.norm(fnr, axis=1, keepdims=True) + 1e-9
+        if 'face_skirt_of' in d.files: fnr[len(fnr) - len(so_):] = fnr[so_]
+    fm.normals_split_custom_set_from_vertices(fnr.tolist())
     bpy.ops.object.select_all(action='DESELECT'); fo.select_set(True); lo.select_set(True); bpy.context.view_layer.objects.active = lo
     bpy.ops.object.join()
     lo_me = lo.data
@@ -291,9 +315,7 @@ sc.render.bake.max_ray_distance = float(os.environ.get("RAYD", "0.03"))
 sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
 sc.render.bake.margin = 8
 sc.render.bake.use_clear = False
-_tick('pre-bake')
 bpy.ops.object.bake(type='DIFFUSE')
-_tick('baked')
 # Texels whose bake ray missed the source keep the sentinel: grow the neighbouring colours into them.
 pxa = np.array(img.pixels[:], np.float32).reshape(img.size[1], img.size[0], 4)
 miss = (pxa[..., 0] > 0.9) & (pxa[..., 1] < 0.1) & (pxa[..., 2] > 0.9)
@@ -320,7 +342,6 @@ for c0, w0_ in lv[-2::-1]:
     has = w0_ > 0
     up = np.where(has[..., None], c0 / np.maximum(w0_, 1e-6)[..., None], up)
 pxa[miss, :3] = up[miss]; pxa[..., 3] = 1
-_tick('filled')
 if HAS_PHOTO:
     # Repair faces whose bake ray hit an inner shell of the source (they come out near black):
     # compare each face's texel with the colour the source has at that place, repaint the outliers.
@@ -365,7 +386,6 @@ if HAS_FACE:
     pxa[:FACE_PX, :FACE_PX, :3] = (g_(y0_, x0_) * (1 - ay) * (1 - ax) + g_(y0_, x0_ + 1) * (1 - ay) * ax
                                    + g_(y0_ + 1, x0_) * ay * (1 - ax) + g_(y0_ + 1, x0_ + 1) * ay * ax)
 img.pixels.foreach_set(pxa.ravel())
-_tick('repaired')
 img.filepath_raw = out_glb.replace('.glb', '.png'); img.file_format = 'PNG'; img.save()
 hi.hide_render = True
 bpy.ops.object.select_all(action='DESELECT'); lo.select_set(True); bpy.context.view_layer.objects.active = lo
@@ -385,7 +405,6 @@ lco = np.array([vv.co[:] for vv in lo.data.vertices])
 json.dump({'faces': len(me.polygons), 'min': lco.min(0).tolist(), 'max': lco.max(0).tolist(),
            'bottomColor': srgb_b.tolist(), 'bottomWidth': float(np.ptp(co[band, 0])), 'bottomDepth': float(np.ptp(co[band, 1]))},
           open(out_glb.replace('.glb', '.json'), 'w'), indent=1)
-_tick('exported')
 # Preview: three-quarter and front views
 sc = bpy.context.scene
 sc.cycles.samples = 32
@@ -403,7 +422,11 @@ tgt = bpy.data.objects.new('t', None); sc.collection.objects.link(tgt)
 cons = cam.constraints.new('TRACK_TO'); cons.target = tgt
 if os.environ.get('HIPREV'):
     hi.hide_render = False; ob.hide_render = True; ob = hi
-for i, ang in enumerate([0, 35, 90]):
+# the boardroom renderer casts no shadows; a preview that does draws a dark line wherever the face
+# mesh sits a hair above the bust
+for o_ in bpy.data.objects:
+    if o_.type == 'MESH': o_.visible_shadow = False
+for i, ang in enumerate([0, 35, 90, -90, 180]):
     r = 2.3; a = math.radians(ang)
     cam.location = (r * math.sin(a), -r * math.cos(a), 0.1)
     sc.render.filepath = preview.replace('.png', f'-{ang}.png')

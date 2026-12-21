@@ -433,6 +433,120 @@ d['skin_fill'] = unk.astype(np.float32); d['head'] = head.astype(np.float32); d[
 d['photo_px'] = np.stack([uf, wf], 1).astype(np.float32)   # in the 518 preprocessed frame
 d['mirror_w'] = mw.astype(np.float32)
 d['mirror_px'] = mpx
+# --- hair the camera could not see: the generator gives it a flat dark colour, which reads as a
+# hood. Give it the portrait's own hair instead: a square of photographed hair, levelled and
+# mirror-tiled, wrapped around the head (angle x height), shaded by the generator's colour.
+if os.environ.get('PHOTO_FULL') and os.environ.get('HAIR', '1') == '1':
+    from scipy.sparse.csgraph import connected_components
+    pf_ = cv2.imread(os.environ['PHOTO_FULL']); Hp, Wp = pf_.shape[:2]
+    hb0, hb1, hb2, hb3 = [float(x) for x in os.environ['BOX'].split(',')]
+    kx_ = 518.0 / (hb2 - hb0); k1_ = 1024.0 / Wp
+    # photographed hair: what the portrait shows above the top of the face, and whatever else of
+    # the head outside the face has that colour (skin scores are no help with dark skin)
+    Pl = np.load(os.environ['FACE_LM'])['lm'][:468].astype(np.float64)
+    lx_ = (Pl[:, 0] * k1_ - hb0) * kx_; ly_ = (Pl[:, 1] * k1_ - hb1) * kx_
+    hull = np.zeros((H, W), np.uint8); cv2.fillConvexPoly(hull, cv2.convexHull(np.stack([lx_, ly_], 1).astype(np.int32)), 1)
+    hull = cv2.dilate(hull, np.ones((9, 9), np.uint8))
+    pix = (np.clip(np.round(wf).astype(int), 0, H - 1), np.clip(np.round(uf).astype(int), 0, W - 1))
+    inface = hull[pix] > 0
+    seen = head & (wgt > 0.75)
+    ytop = float(wf[seen].min()) if seen.any() else 0.0
+    # the upper half of what lies above the forehead is hair even with a high hairline
+    top = seen & (wf < ytop + 0.5 * (ly_.min() - ytop)) & (np.abs(uf - np.median(lx_)) < 0.45 * np.ptp(lx_))
+    hsrc = np.zeros(len(v), bool)
+    if top.sum() > 200:
+        hmean = np.median(proj[top], 0)
+        hsrc = head & (wgt > 0.75) & ~inface & (np.linalg.norm(proj - hmean, axis=1) < 0.12)
+    if hsrc.sum() > 400:
+        hmean = np.median(proj[hsrc], 0); gmean = np.median(gc_adj[hsrc], 0)
+        gskin = np.median(gc_adj[head & inface & (wgt > 0.75)], 0)
+        zlo = v[:, 2].min() + 0.30 * np.ptp(v[:, 2])
+        dh_ = np.linalg.norm(gc_adj - gmean, axis=1)
+        cand = (v[:, 2] > zlo) & (dh_ < float(os.environ.get('HAIR_TOL', '0.16'))) & (dh_ < 0.7 * np.linalg.norm(gc_adj - gskin, axis=1)) & ~((wgt > 0.5) & inface)
+        # not hair: skin the other logic already claims, and whatever mirrors onto photographed
+        # skin (the far cheek and ear of a dark-skinned face are as dark as the hair)
+        pskin0 = np.median(proj[seen & inface], 0)
+        mirc = (proj[src_i][ik] * wk[..., None]).sum(1)
+        mskin = (near > 0.5) & (np.linalg.norm(mirc - pskin0, axis=1) < np.linalg.norm(mirc - hmean, axis=1))
+        far_skin = np.zeros(len(v), bool); far_skin[hidx[mskin]] = True
+        far_skin &= (wgt < 0.5) & ~unk
+        if abs(a_m - YAW[0]) > np.radians(40): far_skin[:] = False   # the symmetry plane is not to be trusted
+        cand &= ~far_skin & ~unk & (core < 0.4)
+        nr_ = np.zeros(len(v), np.float32); nr_[hidx] = near
+        mw = np.where(far_skin, np.maximum(mw, nr_ * (1 - wgt)), mw).astype(np.float32)
+        for _ in range(3): mw = np.where(far_skin, 0.5 * mw + 0.5 * (Adj @ mw) / deg, mw).astype(np.float32)
+        d['mirror_w'] = mw; base = mproj * mw[:, None] + gc_adj * (1 - mw[:, None])
+        print('far-side skin given the mirrored portrait', int(far_skin.sum()))
+        ci = np.nonzero(cand)[0]
+        ncomp, lab_ = connected_components(Adj[ci][:, ci], directed=False)
+        inhead = np.bincount(lab_, weights=head[ci].astype(np.float64), minlength=ncomp)
+        hairv = np.zeros(len(v), bool); hairv[ci] = inhead[lab_] > 200
+        # how low the hair goes: the lowest photographed hair connected to the head's
+        hp_ = cand & (wgt > 0.75) & ~inface & (np.linalg.norm(proj - hmean, axis=1) < float(os.environ.get('HAIR_PTOL', '0.10')))
+        # long hair shows in the portrait beside the jaw; otherwise the hair ends at the nape
+        fw_ = float(np.ptp(lx_)); ym, yc = float(ly_[13]), float(ly_.max()); beside = 0.0
+        ph_all = (wgt > 0.75) & (np.linalg.norm(proj - hmean, axis=1) < 0.12)
+        for sx, xj in ((-1, float(lx_.min())), (1, float(lx_.max()))):
+            xa, xb = sorted((xj + sx * 0.06 * fw_, xj + sx * 0.30 * fw_))
+            box = np.zeros((H, W), bool); sel_ = ph_all & (uf > xa) & (uf < xb) & (wf > ym) & (wf < yc)
+            box[pix[0][sel_], pix[1][sel_]] = True
+            beside = max(beside, float(box.sum()) / max((xb - xa) * (yc - ym), 1.0))
+        zmouth = float(np.median(v[seen & (np.abs(wf - ym) < 3), 2])) if (seen & (np.abs(wf - ym) < 3)).any() else float(v[head, 2].min())
+        longh = (beside > 0.25) if os.environ.get('HAIR_LONG', '') == '' else os.environ['HAIR_LONG'] == '1'
+        if longh and (hp_ & hairv).sum() > 50:
+            zhair = min(float(np.quantile(v[hp_ & hairv, 2], 0.02)), zmouth) - 0.04 * hs_
+        else:
+            zhair = zmouth
+        hairv &= v[:, 2] > zhair
+        if True:
+            # strands: periodic noise, stretched along the hair's fall where the photographed hair
+            # is straight, in the portrait's own range of hair colours
+            # palette and strand direction from all the photographed hair, its sheen included
+            pskin = np.median(proj[seen & inface], 0); dph = np.linalg.norm(proj - hmean, axis=1)
+            hwide = seen & ~inface & (dph < 0.30) & (dph < 0.8 * np.linalg.norm(proj - pskin, axis=1)) & (v[:, 2] > zhair)
+            if hwide.sum() < 400: hwide = hsrc
+            ph = proj[hwide]; lh = ph @ LUM; o_ = np.argsort(lh)
+            ps_ = ph[o_]; hw_ = max(len(o_) // 25, 1)
+            pal = np.array([ps_[max(int(q * len(o_)) - hw_, 0): int(q * len(o_)) + hw_].mean(0) for q in (0.20, 0.60, 0.93)])
+            # dark hair still needs readable strands away from the portrait's light: lift the sheen
+            pal[2] = np.maximum(pal[2], pal[1] * 1.6 + 0.03); pal[0] = np.minimum(pal[0], pal[1] * 0.6)
+            pal[2] = 0.3 * pal[2] + 0.7 * pal[1] * (pal[2] @ LUM) / max(float(pal[1] @ LUM), 1e-3)   # the sheen keeps the hair's own hue
+            Mh = np.zeros((H, W), np.uint8)
+            Mh[np.clip(np.round(wf[hwide]).astype(int), 0, H - 1), np.clip(np.round(uf[hwide]).astype(int), 0, W - 1)] = 1
+            Mh = cv2.erode(cv2.morphologyEx(Mh, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)), np.ones((5, 5), np.uint8))
+            gry = cv2.GaussianBlur((img @ LUM).astype(np.float32), (0, 0), 1.0)
+            gx_, gy_ = cv2.Sobel(gry, cv2.CV_32F, 1, 0), cv2.Sobel(gry, cv2.CV_32F, 0, 1)
+            m_ = Mh > 0
+            Jxx, Jyy, Jxy = [cv2.GaussianBlur(q_, (0, 0), 6)[m_].mean() if m_.any() else 0.0 for q_ in (gx_ * gx_, gy_ * gy_, gx_ * gy_)]
+            coh = float(np.hypot(Jxx - Jyy, 2 * Jxy) / (Jxx + Jyy + 1e-9))      # 0 curly or cropped, 1 combed straight
+            TS_ = 512; rng_h = np.random.default_rng(7)
+            fy_, fx_ = np.meshgrid(np.fft.fftfreq(TS_) * TS_, np.fft.fftfreq(TS_) * TS_, indexing='ij')
+            stretch = 10.0 if longh else 1.0                                  # long hair: strands down the tile; cropped or curly: fine grain
+            rad = np.hypot(fx_, fy_ * stretch)
+            spec = np.where(rad > 0, rad ** -1.1 * np.exp(-(rad / 90.0) ** 2) * (rad > (3 if longh else 24)), 0.0)
+            nz = np.real(np.fft.ifft2(np.fft.fft2(rng_h.standard_normal((TS_, TS_))) * spec))
+            nz = (nz - nz.mean()) / (nz.std() + 1e-9)
+            tq = np.clip(0.5 + (0.26 if longh else 0.15) * nz, 0, 1)[..., None]
+            tile = np.where(tq < 0.5, pal[0] + (pal[1] - pal[0]) * tq * 2, pal[1] + (pal[2] - pal[1]) * (tq - 0.5) * 2)
+            Image.fromarray((np.clip(tile, 0, 1) * 255).astype(np.uint8)).save(dst.replace('.npz', '-hair.png'))
+            # wrap: angle around the head's vertical axis (seam at the front, which the photo covers) x height
+            cen = np.median(v[head][:, :2], 0); rel2 = v[:, :2] - cen
+            front = np.array([-sn_ * -1.0, c_ * -1.0])                   # towards the portrait camera, in the mesh frame
+            back = -front; side = np.array([-back[1], back[0]])
+            phi = np.arctan2(rel2 @ side, rel2 @ back)
+            Rh = float(np.median(np.linalg.norm(rel2[hairv & head], axis=1))) if (hairv & head).any() else 0.2
+            NREP = 4                                                     # whole tiles around the head: no seam anywhere
+            hu = phi / (2 * np.pi) * NREP; hv = v[:, 2] / (2 * np.pi * Rh / NREP)
+            hw = hairv.astype(np.float32)
+            for _ in range(4): hw = 0.5 * hw + 0.5 * (Adj @ hw) / deg
+            hg = np.clip((gc_adj @ LUM) / max(float(gmean @ LUM), 1e-3), 0.0, 3.0)
+            for _ in range(12): hg = 0.5 * hg + 0.5 * (Adj @ hg) / deg   # broad shading only
+            hg = np.clip(hg, 0.6, 1.3).astype(np.float32)
+            d['hair_uv'] = np.stack([hu, hv], 1).astype(np.float32); d['hair_w'] = np.clip(hw, 0, 1).astype(np.float32); d['hair_g'] = hg
+            hc_ = np.clip(hmean[None] * hg[:, None], 0, 1)
+            base = base * (1 - hw[:, None]) + hc_ * hw[:, None]
+            d['colors'] = (proj * wgt[:, None] + base * (1 - wgt[:, None])).astype(np.float32)
+            print('hair', int(hairv.sum()), 'vertices; beside the jaw', round(beside, 2), 'straightness', round(coh, 2), 'lowest', round((zhair - float(v[head, 2].min())) / hs_, 2), 'head below the head line; palette', np.round(pal, 2).tolist())
 # --- standard face mesh: the fitted MediaPipe face (clean, symmetric topology) replaces the
 # generator's face. Its texture comes straight from the portrait, with the far side mirrored.
 if os.environ.get('FACE_LM'):
@@ -487,6 +601,39 @@ if os.environ.get('FACE_LM'):
     for k_ in range(1, 4):
         nx = np.unique(Fk[(dep[Fk] == k_ - 1).any(1)]); dep[nx[dep[nx] == 99]] = k_
     fdep = dep[Fk].min(1); inner_f = fdep >= 2
+    # the mask's rim is laid onto the generator's own surface (and the next rings eased towards
+    # it), so its edge is flush with the head instead of standing proud of it
+    nrm_v = normals_of(v); tv_ = cKDTree(v)
+    ring = np.nonzero(dep <= 2)[0]
+    dq, iq = tv_.query(Mv[ring], k=12)
+    agree = (nrm_v[iq] * mn[ring][:, None, :]).sum(2) > 0.2
+    first = np.argmax(agree, 1); has = agree.any(1) & (dq[np.arange(len(ring)), first] < 0.08 * hs_)
+    first = np.where(has, first, 0); has |= dq[:, 0] < 0.15 * hs_          # no surface facing the same way: take the nearest
+    off = np.where(has[:, None], v[iq[np.arange(len(ring)), first]] - Mv[ring], 0.0)
+    amt = np.array([1.0, 0.6, 0.25])[dep[ring]]
+    # ease along the mask so neighbouring rim vertices do not land on different surfaces
+    offs = np.zeros_like(Mv); offs[ring] = off * amt[:, None]
+    nbA = sp_.coo_matrix((np.ones(len(Fk) * 6), (np.r_[Fk[:, 0], Fk[:, 1], Fk[:, 1], Fk[:, 2], Fk[:, 2], Fk[:, 0]], np.r_[Fk[:, 1], Fk[:, 0], Fk[:, 2], Fk[:, 1], Fk[:, 0], Fk[:, 2]])), shape=(len(Mv),) * 2).tocsr()
+    nbd = np.asarray(nbA.sum(1)).ravel() + 1e-9
+    for _ in range(3): offs[ring] = (0.5 * offs + 0.5 * (nbA @ offs) / nbd[:, None])[ring]
+    Mv = Mv + offs + 0.0015 * hs_ * mn * (dep <= 2)[:, None]
+    mn = face_mask.vnormals(Mv, Fk)
+    # and its colour meets the head's there: the mask's own texture is eased to the colour the
+    # bust has under each rim vertex, fading out over three rings
+    TSf = T.shape[0]; Tb = cv2.GaussianBlur(T, (0, 0), 5).astype(np.float32)[..., ::-1] / 255.0
+    tu_ = np.clip((uvc[:, 0] * TSf).astype(int), 0, TSf - 1); tv2_ = np.clip(((1 - uvc[:, 1]) * TSf).astype(int), 0, TSf - 1)
+    gn_ = np.ones((len(Mv), 3))
+    gcol = d['colors'][iq[np.arange(len(ring)), first]].astype(np.float64)
+    ratio = (gcol + 0.02) / (Tb[tv2_[ring], tu_[ring]] + 0.02)
+    same = ((ratio @ LUM) > 0.6) & ((ratio @ LUM) < 1.6)            # the same material under the rim; hair there is left alone
+    ratio = np.where(same[:, None], np.clip(ratio, 0.6, 1.6), 1.0)
+    gn_[ring] = np.where(has[:, None], ratio ** np.array([1.0, 0.55, 0.2])[dep[ring]][:, None], 1.0)
+    for _ in range(2): gn_[ring] = (0.5 * gn_ + 0.5 * (nbA @ gn_) / nbd[:, None])[ring]
+    Rg, covg, _ = face_mask.raster(np.stack([uvc[:, 0] * TSf, (1 - uvc[:, 1]) * TSf], 1), Fc, gn_.astype(np.float32), (TSf, TSf))
+    Gt = np.where(covg[..., None] > 0, Rg[..., :3], 1.0).astype(np.float32)
+    T = np.clip(T.astype(np.float32) * cv2.GaussianBlur(Gt, (0, 0), 2)[..., ::-1], 0, 255).astype(np.uint8)
+    cv2.imwrite(dst.replace('.npz', '-face.png'), T)
+    print('rim laid on the head:', int(has.sum()), 'of', len(ring), 'ring vertices; mean move', round(float(np.linalg.norm(offs[ring], axis=1).mean() / hs_), 3), 'head')
     def samples(F_, n_=5):
         bar = np.array([[i, j, n_ - i - j] for i in range(n_ + 1) for j in range(n_ + 1 - i)], np.float64) / n_
         pts = np.einsum('kb,fbc->fkc', bar, Mv[F_]).reshape(-1, 3)
@@ -522,6 +669,9 @@ if os.environ.get('FACE_LM'):
     nrm_ = mn[used][rim]; nrm_ /= np.linalg.norm(nrm_, axis=1, keepdims=True) + 1e-9
     FV = np.concatenate([FV, FV[rim] - 0.07 * hs_ * nrm_]); FUV = np.concatenate([FUV, FUV[rim]])
     FF = np.concatenate([FF, np.stack([be[:, 1], be[:, 0], rmap[be[:, 0]]], 1), np.stack([be[:, 1], rmap[be[:, 0]], rmap[be[:, 1]]], 1)])
+    frw = np.concatenate([np.array([1.0, 0.6, 0.25, 0.0])[np.minimum(dep[used], 3)], np.ones(len(rim))])
+    d['face_skirt_of'] = rim.astype(np.int32)                      # each skirt vertex is shaded like its rim vertex
+    d['face_ring'] = frw.astype(np.float32)                       # how far each vertex takes the bust's shading normal
     d['face_v'] = FV.astype(np.float32); d['face_f'] = FF.astype(np.int32); d['face_uv'] = FUV.astype(np.float32)
     print('face mesh', len(used), 'vertices', len(Fk), 'triangles; generator faces removed under it', int(covered.sum()), 'vertices')
 d['projection'] = np.array([*p, YAW[0]], np.float64)

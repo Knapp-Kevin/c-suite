@@ -34,6 +34,13 @@ Nothing here runs in the app or in CI; it is an offline, owner-run asset pipelin
    loses its outermost ring, and gets a skirt turned back into the head. The
    generator's surface under the mask's interior is removed, anything left in front of
    it is pushed just under it. TRELLIS keeps the hair, ears, neck and shoulders.
+   The mask's rim is then laid onto the generator's surface (the next two rings eased
+   towards it), and the mask's texture is eased to the bust's colour under each rim
+   vertex, so the edge is flush and the colours meet.
+   Hair the camera could not see gets a generated strand texture in the portrait's own
+   range of hair colours (periodic noise: strands for long hair, fine grain for
+   cropped or curly), wrapped around the head and shaded by the generator's colour.
+   `HAIR_LONG=0|1` overrides the long-hair test (`run_one.sh` sets it for Alex).
 3. `bl_process.py` runs in headless Blender (`PHOTO=<portrait> BOX=<crop>`): turns
    the bust up to 30 degrees towards the portrait camera, keeps the largest piece,
    smooths the untextured hair, decimates to about 4,800 triangles and bakes a
@@ -56,7 +63,11 @@ The face mesh needs `mediapipe` in the pipeline's Python environment and two fil
 `face/` next to the scripts, neither of which is in the repository:
 `face_landmarker.task` (Google's MediaPipe Face Landmarker model) and
 `canonical_face_model.obj` (from the `google-ai-edge/mediapipe` repository). Both are
-Apache-2.0. `bl_only.sh <id>` re-runs only the Blender step.
+Apache-2.0. `bl_only.sh <id>` re-runs only the Blender step. `sheet.py` makes a
+contact sheet of the previews (front, 35, 90, -90 and 180 degrees; rendered without
+shadows, as the boardroom renderer draws them) and `dbgglb.py` renders a GLB unlit and
+lists near-black visible faces. Open problems and review material:
+`docs/reviews/bust-seams/`.
 
 Seeds used: alex 2, marcus 1, priya 5, elena 1, nadia 3, adrian 3, morgan 2,
 daniel 2, samira 10. The TRELLIS environment (Python 3.11, torch cu128, xformers,

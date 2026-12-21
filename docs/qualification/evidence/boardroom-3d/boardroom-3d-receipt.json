@@ -1,5 +1,5 @@
 {
-  "status": "PASS",
+  "status": "FAIL",
   "scope": "browser technical qualification only; owner and native WebView2 acceptance not established",
   "device": {
     "os": "Windows",
@@ -51,49 +51,51 @@
         "renderer": "WebKit WebGL",
         "loadedAssets": 10,
         "drawCount": 2,
-        "startMs": 250.90000000596046,
-        "lastFrameMs": 0,
+        "startMs": 301.40000000596046,
+        "lastFrameMs": 0.10000002384185791,
         "lost": false,
         "reducedMotion": false,
         "glError": 0
       },
       "idle": {
-        "before": 13,
-        "after": 13
+        "before": 12,
+        "after": 12
       },
       "metrics": {
         "frameIntervalMs": {
           "n": 29,
           "p50": 16.700000000000045,
-          "p95": 33.299999999999955
+          "p95": 33.40000000000009
         },
         "drawMs": {
           "n": 30,
-          "p50": 0.09999999403953552,
-          "p95": 0.20000000298023224
+          "p50": 0.19999998807907104,
+          "p95": 0.20000001788139343
         }
       },
       "frameGate": {
-        "status": "PASS",
+        "status": "FAIL",
         "proposedFrameP95Ms": 33.3,
         "ownerAdmissionEstablished": false,
-        "errors": []
+        "errors": [
+          "frameIntervalMs: p95 exceeds proposed 33.3 ms budget"
+        ]
       },
       "memory": {
         "before3d": {
           "status": "OBSERVED",
-          "usedBytes": 2018260,
-          "totalBytes": 4268032
+          "usedBytes": 2061324,
+          "totalBytes": 5578752
         },
         "afterLoad": {
           "status": "OBSERVED",
-          "usedBytes": 2960900,
-          "totalBytes": 5390336
+          "usedBytes": 3058572,
+          "totalBytes": 6701056
         },
         "afterSample": {
           "status": "OBSERVED",
-          "usedBytes": 4030036,
-          "totalBytes": 7487488
+          "usedBytes": 4094796,
+          "totalBytes": 8011776
         },
         "gpuPeak": null,
         "processPeak": null
@@ -113,26 +115,26 @@
         "renderer": "WebKit WebGL",
         "loadedAssets": 10,
         "drawCount": 2,
-        "startMs": 246.09999999403954,
-        "lastFrameMs": 0.20000000298023224,
+        "startMs": 275,
+        "lastFrameMs": 0.10000002384185791,
         "lost": false,
         "reducedMotion": false,
         "glError": 0
       },
       "idle": {
-        "before": 12,
-        "after": 12
+        "before": 13,
+        "after": 13
       },
       "metrics": {
         "frameIntervalMs": {
           "n": 29,
-          "p50": 16.699999999999818,
+          "p50": 16.700000000000045,
           "p95": 16.799999999999955
         },
         "drawMs": {
           "n": 30,
           "p50": 0.09999999403953552,
-          "p95": 0.20000000298023224
+          "p95": 0.29999998211860657
         }
       },
       "frameGate": {
@@ -149,13 +151,13 @@
         },
         "afterLoad": {
           "status": "OBSERVED",
-          "usedBytes": 2955944,
+          "usedBytes": 2941804,
           "totalBytes": 5390336
         },
         "afterSample": {
           "status": "OBSERVED",
-          "usedBytes": 3919960,
-          "totalBytes": 7225344
+          "usedBytes": 3907808,
+          "totalBytes": 7487488
         },
         "gpuPeak": null,
         "processPeak": null
