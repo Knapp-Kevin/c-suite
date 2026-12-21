@@ -304,6 +304,69 @@ def run_journey(browser, evidence_dir: Path, profile_dir: Path, mock: MockProvid
         stop_launcher(proc)
 
 
+def check_readme(browser, profile, mock, mock_port, width, height):
+    """Exercise the visible no-key instructions, then reopen after a cold restart."""
+    errors = []
+    initial_calls = len(mock.calls)
+    for attempt in range(3):
+        proc, origin = start_launcher(profile, free_port(), mock_port)
+        try:
+            page = browser.new_page(viewport={'width': width, 'height': height}, service_workers='block')
+            page.set_default_timeout(6000)
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(origin + '/') else (errors.append(r.request.url), r.abort()))
+            page.on('dialog', lambda dialog: dialog.accept())
+            page.goto(origin)
+            def click(name):
+                page.get_by_role('button', name=name, exact=True).click()
+            q = page.locator
+            if attempt == 2:
+                profile_data = page.request.get(origin + '/api/voice/profile').json()
+                if json.loads(profile_data['profile'])['provider'] != 'none':
+                    raise AssertionError('Disabled provider did not persist')
+                q('#nav-settings').click()
+                expect(q('#voiceProvider')).to_have_value('none')
+                expect(q('#voiceConsent')).not_to_be_checked()
+                expect(q('#voiceLoad')).to_be_disabled()
+                page.close()
+                continue
+            if attempt == 0:
+                click('Workspace')
+                page.get_by_label('Company name', exact=True).fill('Example Company')
+                page.get_by_label('Current context', exact=True).fill('Fictional onboarding exercise')
+                click('Create saved workspace')
+                expect(q('#roomName')).to_have_text('Example Company workspace')
+                click('Documents')
+                page.get_by_text('Paste text instead', exact=True).click()
+                page.get_by_label('Source title', exact=True).fill('Example operating constraint')
+                page.get_by_label('Source text', exact=True).fill('This fictional company has one engineer.')
+                click('Add knowledge source')
+                expect(q('#knowledgeList')).to_contain_text('Example operating constraint')
+            click('Workspace')
+            click('List saved workspaces')
+            expect(q('#savedWorkspaces option')).to_have_count(2)
+            q('#savedWorkspaces').select_option(index=1)
+            click('Open selected workspace')
+            expect(q('#roomName')).to_have_text('Example Company workspace')
+            click('Workspace')
+            expect(q('#context')).to_have_value('Fictional onboarding exercise')
+            click('Documents')
+            expect(q('#knowledgeList')).to_contain_text('Example operating constraint')
+            click('Consult')
+            q('#prompt').fill('Assess the staffing constraint.')
+            expect(q('#send')).to_be_disabled()
+            q('#nav-settings').click()
+            expect(q('#voiceProvider')).to_have_value('browser-local-speech' if attempt else 'none')
+            q('#voiceProvider').select_option('none' if attempt else 'browser-local-speech')
+            click('Save voice profile')
+            expect(q('#voiceProfileStatus')).to_contain_text('Voice profile saved')
+            page.close()
+        finally:
+            stop_launcher(proc)
+    if errors or len(mock.calls) != initial_calls:
+        raise AssertionError(f'Unexpected no-key walkthrough activity: {errors}, calls={len(mock.calls)-initial_calls}')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--out', default=str(DEFAULT_EVIDENCE_DIR))
@@ -322,6 +385,8 @@ def main():
             browser_version = browser.version
             try:
                 for width, height in [(1280, 900), (390, 844)]:
+                    with tempfile.TemporaryDirectory(prefix='cs-readme-') as profile:
+                        check_readme(browser, Path(profile), mock, mock_port, width, height)
                     with tempfile.TemporaryDirectory(prefix=f'cs-first-use-{width}-') as tmp:
                         viewport_results.append(run_journey(browser, evidence_dir, Path(tmp), mock, mock_port, width, height))
             finally:
@@ -339,6 +404,8 @@ def main():
         'os': {'system': platform.system(), 'release': platform.release(), 'machine': platform.machine()},
         'viewports': [r['viewport'] for r in viewport_results],
         'results': viewport_results,
+        'voiceProviderRestart': ['browser-local-speech', 'none'],
+        'readmeWalkthrough': {'coldRestart': True, 'inferenceCalls': 0},
         'expectedCalls': 6,
         'observedCalls': len(mock.calls),
         'models': mock.calls,

@@ -5,6 +5,7 @@ const agent=id=>state.agents.find(a=>a.id===id);
 // Voice is optional and scoped to this browser session/organization. The
 // local preview must be explicitly enabled by the operator and the principal.
 let voiceQueue=null,voiceModules=null,sonicRiftModule=null,voiceProfiles=[],voiceLoadEpoch=0,voiceLoading=false,voiceNotice='';
+let pendingSpeech=[];
 let voiceProviderChoice='none',sonicRiftCatalog=[],sonicRiftModels=[],sonicRiftSavedVoices={},sonicRiftLoaded=false,previewAbort=null;
 function syncVoiceSpeaker(status){
  if(typeof meetingInFlight==='undefined'||meetingInFlight)return;
@@ -16,10 +17,28 @@ function syncVoiceSpeaker(status){
   syncBoardroom3d();
  }
 }
+function voiceAvailable(){
+ if(voiceProviderChoice==='sonic-rift-local')return state.sonicRiftSupported===true;
+ return voiceProviderChoice==='browser-local-speech'&&state.localVoiceEnabled===true;
+}
+function playbackNotice(status,manual){
+ if(voiceProviderChoice==='none')return 'Text only. Choose a voice provider in Settings.';
+ if(!voiceAvailable())return 'Voice preview disabled by operator. Text remains available.';
+ if(status?.fault)return 'Local voice failed. Text remains available. Reload voices before retrying.';
+ if(status?.active)return (agent(status.activeOfficer)?.name??status.activeOfficer)+' · '+(status.enabled?'reading reply':'stopping')+' · '+status.queued+' queued';
+ if(!status?.enabled)return (voiceProviderChoice==='sonic-rift-local'?'Voice off (Sonic Rift selected).':'Voice off.')+' Load local voices and consent to enable.';
+ if(status.muted)return 'Voice muted';
+ if(!manual)return 'Voice enabled for new completed replies';
+ return pendingSpeech.length?'Replies ready. Choose Play latest replies.':'Voice enabled. Waiting for new replies.';
+}
 function voiceControls(){
- const status=voiceQueue?.status(),usingSonicRift=voiceProviderChoice==='sonic-rift-local';
- const available=usingSonicRift?(state.sonicRiftSupported===true):(state.localVoiceEnabled===true);
- if(status?.fault)$('voiceConsent').checked=false;
+ const status=voiceQueue?.status();
+ const available=voiceAvailable();
+ if(status?.fault){pendingSpeech=[];$('voiceConsent').checked=false}
+ const manual=$('voiceOnDemand').checked;
+ $('voiceOnDemand').disabled=!available||!!status?.enabled||!!status?.active||state.busy;
+ $('voicePlay').hidden=!manual;
+ $('voicePlay').disabled=!manual||!pendingSpeech.length||!status?.enabled||status.muted||status.active||state.busy;
  syncVoiceSpeaker(status);
  const configured=!voiceLoading&&voiceProfiles.length===state.agents.length&&voiceProfiles.length===9&&voiceProfiles.every(p=>p.select.value);
  $('voiceLoad').disabled=!available||voiceLoading||state.busy||!!status?.enabled||!!status?.active;
@@ -32,9 +51,14 @@ function voiceControls(){
  $('voiceMute').textContent=status?.muted?'Unmute':'Mute';
  $('voiceStop').disabled=!status?.active&&!status?.queued;
  $('voiceDisable').disabled=!status?.enabled&&!status?.active;
- $('voiceStatus').textContent=voiceNotice||(!available?'Voice preview disabled by operator. Text remains available.':status?.fault?'Local voice failed. Text remains available. Reload voices before retrying.':status?.active?(agent(status.activeOfficer)?.name??status.activeOfficer)+' · '+(status.enabled?'reading reply':'stopping')+' · '+status.queued+' queued':status?.enabled?(status.muted?'Voice muted':'Voice enabled for new completed replies'):usingSonicRift?'Voice off (Sonic Rift selected). Load local voices and consent to enable.':'Voice off. Load local voices and consent to enable.');
+ const notice=voiceNotice||playbackNotice(status,manual);
+ if($('voiceStatus').textContent!==notice)$('voiceStatus').textContent=notice;
+}
+function resetVoiceCatalog(){
+ disableVoice();voiceProfiles=[];voiceModules=null;$('voiceProfiles').replaceChildren();
 }
 function disableVoice(){
+ pendingSpeech=[];
  voiceLoadEpoch++;voiceLoading=false;voiceNotice='';
  previewAbort?.abort();previewAbort=null;
  voiceQueue?.disable();$('voiceConsent').checked=false;voiceControls();
@@ -54,7 +78,7 @@ function populatePanelVoiceProfiles(voices,preferred){
 }
 $('voiceLoad').onclick=async()=>{
  const usingSonicRift=voiceProviderChoice==='sonic-rift-local';
- const available=usingSonicRift?(state.sonicRiftSupported===true):(state.localVoiceEnabled===true);
+ const available=voiceAvailable();
  if($('voiceLoad').disabled||!available)return;
  const epoch=++voiceLoadEpoch;voiceLoading=true;voiceProfiles=[];$('voiceProfiles').replaceChildren();$('voiceConsent').checked=false;voiceNotice=usingSonicRift?'Connecting to local Sonic Rift voices…':'Loading local device voices…';voiceControls();
  try{
@@ -89,7 +113,7 @@ $('voiceLoad').onclick=async()=>{
 $('voiceConsent').onchange=()=>{voiceNotice='';voiceControls()};
 $('voiceEnable').onclick=()=>{
  const usingSonicRift=voiceProviderChoice==='sonic-rift-local';
- const available=usingSonicRift?(state.sonicRiftSupported===true):(state.localVoiceEnabled===true);
+ const available=voiceAvailable();
  if($('voiceEnable').disabled||!voiceModules||!available||voiceQueue?.status().active)return;
  const profiles=Object.fromEntries(voiceProfiles.map(p=>[p.id,p.select.value]));
  let adapter;
@@ -106,15 +130,22 @@ $('voiceEnable').onclick=()=>{
  voiceNotice='';voiceQueue.setRate(Number($('voiceRate').value)||1);if(voiceQueue.enable($('voiceConsent').checked===true)){$('voiceSetup').open=false;$('voiceSetup').querySelector?.('summary')?.focus()}voiceControls();
 };
 $('voiceRate').onchange=()=>voiceQueue?.setRate(Number($('voiceRate').value));
-$('voiceStop').onclick=()=>voiceQueue?.stop();
-$('voiceDisable').onclick=disableVoice;
+$('voicePlay').onclick=()=>{
+ if($('voicePlay').disabled||state.view!=='consult'||state.persistenceFailed)return;
+ for(const item of pendingSpeech.splice(0))voiceQueue.enqueue(item);
+ voiceControls();$('voiceStop').focus();
+};
+$('voiceStop').onclick=()=>{voiceQueue?.stop();$('voiceMute').focus()};
+$('voiceDisable').onclick=()=>{disableVoice();$('voiceSetup').querySelector('summary').focus()};
 globalThis.addEventListener?.('pagehide',disableVoice);
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden)disableVoice()});
-$('voiceMute').onclick=()=>voiceQueue?.setMuted(!voiceQueue.status().muted);
+$('voiceMute').onclick=()=>{pendingSpeech=[];voiceQueue?.setMuted(!voiceQueue.status().muted);voiceControls()};
 function speakCompleted(result){
- if(!voiceQueue?.status().enabled||state.view!=='consult'||state.persistenceFailed)return;
+ if(!voiceQueue?.status().enabled||voiceQueue.status().muted||state.view!=='consult'||state.persistenceFailed)return;
  if(state.workspace&&result.persistence?.status!=='saved')return;
- for(const x of result.results)voiceQueue.enqueue({officerId:x.id,text:x.text});
+ const items=result.results.map(({id,text})=>({officerId:id,text}));
+ if($('voiceOnDemand').checked){pendingSpeech=items;voiceControls();return}
+ for(const item of items)voiceQueue.enqueue(item);
 }
 let activeAbort=null,activeTurnId=null,stopRequested=false,meetingInFlight=false;
 function cancelledError(message){return Object.assign(Error(message),{meetingCancelled:true})}
@@ -837,7 +868,7 @@ async function restoreVoiceProfile(){
  }catch{}
 }
 $('voiceProvider').onchange=()=>{
- disableVoice();
+ resetVoiceCatalog();
  voiceProviderChoice=$('voiceProvider').value||'none';
  renderSonicRiftSettings();voiceControls();
 };
@@ -885,7 +916,7 @@ $('saveVoiceProfile').onclick=()=>workspaceOperation(async()=>{
  $('voiceProfileStatus').textContent='Voice profile saved to workspace (no tokens or consent saved).';
 });
 $('resetVoiceProfile').onclick=()=>workspaceOperation(async()=>{
- disableVoice();
+ resetVoiceCatalog();
  await api('/api/voice/profile',{method:'POST',headers:{'Content-Type':'application/json','X-Boardroom-Request':'1'},body:JSON.stringify({action:'delete'})});
  voiceProviderChoice='none';sonicRiftSavedVoices={};sonicRiftCatalog=[];
  renderSonicRiftSettings();renderSonicRiftOfficerVoices();voiceControls();
@@ -1193,7 +1224,7 @@ $('mode').onchange=()=>{clearReassessment();$('providerConsent').checked=false;u
 function exportTranscript(){return JSON.stringify({followUps:state.followUps,unsavedArtifactEdits:[...state.artifactEdits.values()],organization:state.org,history:state.history,receipts:state.receipts,artifacts:state.artifacts,workspace:state.workspace,meetingId:state.meetingId,turn:state.turn,decisionEvents:state.decisionEvents,supersessions:state.supersessions,knowledge:state.knowledge,evidenceRequirements:state.evidenceRequirements},null,2)}
 $('export').onclick=()=>{const data=exportTranscript(),url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=el('a');a.href=url;a.download='boardroom-transcript.json';a.click();URL.revokeObjectURL(url)};
 $('form').onsubmit=async e=>{e.preventDefault();if(state.busy||!state.org||state.persistenceFailed)return;error();const text=$('prompt').value.trim();if(!text)return;const mode=$('mode').value,participants=[...document.querySelectorAll('#inviteList input:checked')].map(x=>x.value);if(mode==='council'&&!participants.length)return error('Invite at least one specialist.');if(state.history.length>16)return error('Meeting context limit reached. Export and start a new meeting.');if(state.org.name!==$('org').value.trim()||state.org.context!==$('context').value.trim())return error(state.workspace?'Save edited organization context before submitting.':'Apply the edited organization context before submitting.');if(state.guidedPin&&(!guidedPinCurrent()||!$('includeKnowledge').checked||$('brokerMode').checked||state.reassessment))return error('Review selected source before sending.');if(!routeReadiness()||needsConsent()&&!$('providerConsent').checked)return error('Configure eligible officer routes and confirm provider sharing');if(state.reassessment&&(!state.workspace||mode!=='direct'||!$('includeKnowledge').checked||!$('evidenceMode').checked))return error('Reassessment requires saved direct consultation and evidence/knowledge sharing, or clear the selection');const request={...(state.guidedPin?{selectedKnowledge:state.guidedPin.ref}:{}),...(state.reassessment?{reassessment:state.reassessment}:{}),...(state.globalProvider!=='openrouter'?{defaultProvider:state.globalProvider}:{}),officerInference:Object.fromEntries(Object.entries(state.officerInference).map(([id,{provider,model}])=>[id,{provider,model}])),allowProviderSharing:$('providerConsent').checked,mode,agentId:state.selected,model:$('model').value,paid:$('paid').checked,organization:state.org,message:text,history:state.workspace?[]:state.history,participants:mode==='council'?participants:[],preferences:state.preferences,artifactMode:$('artifactMode').checked,evidenceMode:$('evidenceMode').checked,primerMode:$('primerMode').checked,brokerMode:!!state.workspace&&$('includeKnowledge').checked&&$('evidenceMode').checked&&$('brokerMode').checked,includeKnowledge:!!state.workspace&&$('includeKnowledge').checked,...(state.workspace?{organizationId:state.workspace.id,organizationRevision:state.workspace.revision,meetingId:state.meetingId,expectedTurn:state.turn}:{}),...(mode==='direct'&&state.skillChoice[state.selected]?state.skillChoice[state.selected]==='@adaptive'?{skillMode:'adaptive'}:state.skillChoice[state.selected]==='@indexed'?{skillMode:'indexed'}:{skillIds:[state.skillChoice[state.selected]]}:{})};
- voiceQueue?.stop();clearRecovery();const submission=state.workspace&&state.meetingEvents&&typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():null;
+ pendingSpeech=[];voiceQueue?.stop();clearRecovery();const submission=state.workspace&&state.meetingEvents&&typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():null;
  activeAbort=typeof AbortController==='function'?new AbortController():null;activeTurnId=null;stopRequested=false;meetingInFlight=true;state.busy=true;controls();$('status').textContent='Meeting in progress';
  try{const r=await meetingRequest(request,submission);if(state.workspace){if(r.persistence?.status==='saved'){state.meetingId=r.persistence.meetingId;state.turn=r.persistence.turn;if(Array.isArray(r.evidenceRequirements)){state.evidenceRequirements=r.evidenceRequirements;renderEvidence()}}else state.persistenceFailed=true}state.history.push({kind:'user',text});append('user',null,text);for(const x of r.results){state.history.push({kind:'officer',agentId:x.id,text:x.text});append('officer',x.id,x.text,x.receipt,x.assignment);for(const a of x.artifacts??[]){state.artifacts.push(a)}}renderArtifacts();speakCompleted(r);state.receipts.push({reassessment:r.reassessment,officerInference:r.officerInference,inferenceDestinations:r.inferenceDestinations,persistence:r.persistence,calls:r.calls,plan:r.plan,routing:r.routing,knowledge:r.knowledge,assignments:r.results.map(x=>({id:x.id,assignment:x.assignment,phase:x.receipt?.phase})),errors:r.errors,receipts:r.receipts});$('prompt').value='';clearReassessment();clearGuidedPin();$('providerConsent').checked=false;if(r.errors.length||r.persistence?.status==='failed')error([...r.errors.map(x=>(agent(x.id)?.name??x.id)+': '+x.message),...(r.persistence?.status==='failed'?[r.persistence.error]:[])].join('\n'));$('status').textContent=r.calls+' inference calls attempted'+(r.knowledge?.algorithm==='pinned-v1'?' · exact selected source included; other sources not searched':r.knowledge?.algorithm==='lexical-v1'?' · '+r.knowledge.refs.length+' source revisions in turn lineage; '+r.knowledge.omitted+' initial matches omitted'+(r.knowledge.broker?' · '+r.knowledge.broker.lookups+' broker lookups':''):'');}catch(e){if(state.workspace&&!e.meetingCancelled&&(state.meetingEvents||stopRequested)){state.persistenceFailed=true;if(submission)state.recovery={organizationId:request.organizationId,organizationRevision:request.organizationRevision,submissionId:submission,turnId:activeTurnId};}$('providerConsent').checked=false;error(e.meetingCancelled?e.message:stopRequested?'Connection stopped; saved result may exist. Check archive before retrying. Provider charges may still occur.':e.message);$('status').textContent=e.meetingCancelled?'Meeting cancelled':stopRequested?'Connection stopped; outcome uncertain':'Request failed'}finally{meetingInFlight=false;activeTurnId=null;activeAbort=null;stopRequested=false;$('meetingProgress').textContent=$('status').textContent;activeSpeaker=null;for(const b of document.querySelectorAll('.officer'))b.setAttribute('data-active-speaker','false');syncBoardroom3d();state.busy=false;controls()}
 };
