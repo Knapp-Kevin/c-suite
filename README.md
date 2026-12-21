@@ -32,7 +32,7 @@ You can save company context and documents without an API key. A consultation se
 
 - Node.js 22.13 or later, including built-in SQLite. Targeted storage and provider tests have run on Node 22.16.
 - Git access to this private repository.
-- An API key for a supported provider for live consultations. No key is needed to inspect the local interface or run offline tests.
+- A cloud provider key or an authenticated local GG-CORE daemon for live consultations. No key is needed to inspect the local interface or run offline tests.
 
 ### Windows quick start (recommended)
 
@@ -117,11 +117,44 @@ Saved workspaces use local SQLite, with backup and restore to a new database fil
 
 ## Inference connections
 
-Choose OpenRouter, the OpenAI Responses API or Claude through the Anthropic Messages API. Each executive can have an independent provider and exact model assignment. Alex's route handles CEO planning and synthesis; delegated specialists use their own routes. Unassigned officers use the selected OpenRouter default. An unavailable explicit route does not silently switch providers.
+Choose GG-CORE for local generation, OpenRouter, the OpenAI Responses API or Claude through the Anthropic Messages API. Each executive can have an independent provider and exact model assignment. Alex's route handles CEO planning and synthesis; delegated specialists use their own routes. Unassigned officers use the global default. An unavailable explicit route does not silently switch providers.
 
 Save assignments explicitly in Settings to retain them in this browser. Restored assignments must pass a fresh catalog check. Credentials, paid-inference authorization and provider-sharing consent are never saved in the browser profile.
 
 Free-only OpenRouter is the default. Direct APIs require server-side paid enablement, meeting-level paid opt-in, an exact local model allowlist and explicit consent to share consultation context. Direct API charges are separate from ChatGPT or Claude subscriptions. See the [connection guide](docs/workspace-guide.md#inference-connections) for configuration details.
+
+### GG-CORE local inference
+
+1. Start [GG-CORE](https://github.com/MythologIQ-Labs-LLC/GG-CORE) with a loaded ChatML-compatible text model and a private `CORE_AUTH_TOKEN`. Windows uses the local named pipe `\\.\pipe\GG-CORE`. On Unix set `GG_CORE_SOCKET_PATH` in both processes for a custom socket. Use an owner-only socket in a private directory.
+2. Open C-Suite with the normal browser launcher. In Settings choose **GG-CORE (local)** under session credentials. In a desktop build with this integration, use **GG-CORE local session**. The token stays in the local server process and is excluded from the desktop keyring and inference profile. Enter the daemon token and the smallest of the model context, `GG_CORE_N_CTX`, `GG_CORE_MAX_CONTEXT` and `GG_CORE_MAX_CONTEXT_TOKENS`. Save for the session. The catalog does not advertise context size. A larger number here cannot resize the daemon.
+3. Set the global provider to GG-CORE, choose the exact model and click **Test local generation**. This sends a fixed prompt and reports whether the model returned READY. It does not send workspace content. Only ready models advertising text generation appear.
+4. Review officer overrides before submitting. To keep every turn local assign the local model to all executives, including Alex. Confirm context sharing for the turn. Paid access can remain disabled. An unavailable local route fails without cloud substitution.
+
+The V1 adapter sends a single non-streaming ChatML prompt per call over authenticated IPC. The runtime must support that prompt format. The generation deadline is 120 seconds. For source startup with `npm start`, supply `CORE_AUTH_TOKEN` and `C_SUITE_GG_CORE_CONTEXT` through the server environment. A saved profile stores routes only. The offline launcher disables inference.
+
+For local smoke tests and blinded direct and council trials, follow the [GG-CORE qualification instructions](docs/qualification/context-evaluation.md#local-gg-core-qualification). The evaluation CLI uses its own session and never falls back to a cloud model during a local run.
+
+**Capacity matters.** GG-CORE's small default context can handle the test but cannot fit full executive instructions. C-Suite checks a conservative UTF-8 byte bound with output and overhead before each call. Use the reported requirement to assess the model and daemon. C-Suite never silently truncates skills or history. The check can reject prompts that would fit under a model-specific tokenizer.
+
+To use separate local models, open **Officer inference assignments**, choose an executive, select GG-CORE, load the catalog, then assign an exact model. Save the profile explicitly. After a restart re-enter the token and validate the assignments. A model missing from the refreshed catalog blocks its assigned officer. Pick a replacement or explicitly clear that override.
+
+#### C-Suite integration checks
+
+With Playwright and Chromium installed, run `node --test tests/gg-browser.mjs` from the repository root. Set `CHROMIUM_PATH` for a custom browser executable. The test uses a temporary workspace, the C-Suite server, a simulated in-memory daemon and a simulated desktop bridge. It covers desktop and mobile browser layouts, local model selection with paid inference off, a direct meeting, a model override for Nadia, profile reload, council synthesis, loss of the assigned model and token removal. It does not require a model or cloud key.
+
+For native verification, use **Test local generation** with a running daemon first. Check that a direct answer and a council turn name the expected models in their receipts. A successful short probe alone does not establish capacity for an executive prompt.
+
+#### Local context budgets
+
+The daemon's V1 model list does not include verified tokenizer counts. Use the server environment variable `C_SUITE_GG_CORE_MODEL_LIMITS` for exact model ID limits, for example `{"local-model":65536,"large-model":131072}`. Each value can only lower the effective session and configured daemon ceilings. Unknown IDs use those ceilings. Duplicate IDs and invalid limits fail closed.
+
+C-Suite measures the escaped ChatML prompt in UTF-8 bytes, reserves the requested output and adds a 2,048-unit margin. This is conservative budgeting, not a tokenizer measurement. Each officer and the final synthesis are checked separately. A small default daemon context remains insufficient.
+
+Full instructions are delivered whenever they fit. Under pressure the local adapter can omit whole supplementary sections from known persona layouts, beginning with eligible bibliography inventories and then longer reference sections without matching heading terms. Heading overlap is a heuristic. The source persona, embedded core methods, selected skill packages, authority rules, evidence contracts, history and peer packet remain intact. Receipts distinguish the original persona digest from the delivered digest and record omitted section indexes. If the retained material cannot fit, the call is rejected.
+
+Direct meetings continue to offer full, indexed, adaptive and explicit method choices. In Council, open **GG-CORE council methods** below the invitations to select a complete method for a specific local officer for one turn. The default is the full stack. Only narrow a method when it covers the assignment. Cloud routes are unchanged. A missing specialist blocks a decision draft even if synthesis succeeds.
+
+Run `node --test tests/local-context.test.mjs` for deterministic delivery and evidence checks. The GG-CORE transport fixture in `tests/gg-core.test.mjs` additionally needs a host with local socket support. Fixtures test application behavior, not the judgment of a live model.
 
 ## Context and evidence
 
@@ -179,7 +212,7 @@ npm run eval:context -- plan
 
 The first command checks browser JavaScript syntax and runs the native Node test suite. The second lists the fictional evaluation cases without live inference. The [W1 qualification receipt](docs/qualification/evidence/w1-browser/synthetic-receipt.json) records passing native, type and browser gates. Both browser journeys ran at 1280×900 and 390×844. The offline journey covered document revisions, principal approval, charts, isolation and archive export. The synthetic journey checked recovery twice without repeating the provider call. The [2026-12-17 full-tree receipt](docs/qualification/evidence/full-tree-qualification/receipt.json) recorded 252/252 native tests passing (including actual local HTTP startup, synthetic inference and original portrait checks), local README navigation and exact source integrity PASS. At that historical checkout TypeScript and browser gates were blocked by missing local dependencies; later Windows qualification reported all seven executable offline gates passing, including both actual viewport journeys (see the [delivery ledger](docs/qualification/delivery-ledger.md)). At the 2026-12-18 Windows increment, 296 Node tests passed with nine POSIX skips, and all seven executable offline W1 gates passed. The [renderer qualification](docs/qualification/renderer-admission.md) records a separate Edge browser run with 20.1 ms p95 frame interval, zero idle redraws and still-portrait fallback. Windows UI Automation exposed the boardroom controls; this is not an interactive Narrator/NVDA listening test or a native Tauri WebView2 run. README Gold remains HOLD; actual assistive-technology, live provider, decision-quality and principal release acceptance are not established. The current native executable and signed installation remain blocked. Earlier [native](docs/qualification/evidence/sequential-build/receipt.json) and [desktop](docs/qualification/workspace-keyboard.md) results remain available for comparison. Live inference, actual provider cancellation/charges, model-quality trials and production approval remain deferred until separately authorized, as recorded in the [build-stage amendment](docs/qualification/w1-release.md#owner-approved-build-stage-acceptance-amendment-2026-12-06).
 
-The application is intended for one principal on local loopback, not a publicly exposed multi-tenant service. Local databases and exports contain plaintext business information. Provider requests leave the machine; review terms and permissions before including confidential information. Provider retention, account billing and model availability require separate verification. Free-only restrictions are conservative, not a guarantee against every charge.
+The application is intended for one principal on local loopback, not a publicly exposed multi-tenant service. Local databases and exports contain plaintext business information. Cloud provider requests leave the machine; review terms and permissions before including confidential information. Provider retention, account billing and model availability require separate verification. Free-only restrictions are conservative, not a guarantee against every charge.
 
 No autonomous actions, external tools, background work, recursive delegation, automatic decision approval or guaranteed provider cancellation. Interrupted saved streaming submissions support bounded read-only replay and committed-turn lookup; no automatic resend. No production release, signed standalone installer or deployed service is claimed.
 

@@ -4,7 +4,33 @@ Status: harness implemented; live trials NOT_RUN. No claim of quality equivalenc
 
 The frozen fictional corpus covers all nine executive roles and one CEO-led consultation. Each direct case compares full core stack, indexed selection, adaptive selection, lossless primer, and broker (each change isolated against full core). Chair compares full, primer and broker; indexed/adaptive are direct-only. All modes receive the same original facts, history, source inventory, model, evidence/artifact options and principal authority. The broker may add candidates from the same inventory. This tests current implementation, not a semantic retrieval system.
 
-Run one case at a time using one exact OpenRouter :free model with a suitable context window. No router alias, paid calls, actual business data, or automatic retries. The live runner requires a clean checkout and explicit environment opt-in. Maximum 30 inference attempts per direct-case repetition, 18 per chair repetition; 1–3 repetitions. Randomized execution and review order. A free-mode failure may still require account inspection. Model availability and provider zero-cost receipts must be established at execution. The CLI never reads a workspace.
+Run one case at a time using one exact ready GG-CORE model or one exact OpenRouter :free model with a suitable context window. No router alias, paid calls, actual business data, or automatic retries. The live runner requires a clean checkout and explicit environment opt-in. Maximum 30 inference attempts per direct-case repetition, 18 per chair repetition; 1–3 repetitions. Randomized execution and review order. A free-mode failure may still require account inspection. OpenRouter model availability and zero-cost receipts must be established at execution. The CLI never reads a workspace.
+
+## Local GG-CORE qualification
+
+Start the authenticated daemon with a ready ChatML text model. Use a clean C-Suite checkout. In a private PowerShell session supply CORE_AUTH_TOKEN through your local secret mechanism. Browser session credentials are separate. Use the effective context limit of the running model and daemon. A larger environment value cannot enlarge the actual window. Run the following only when local inference is intended.
+
+```powershell
+$env:C_SUITE_EVAL_PROVIDER = 'ggcore'
+$env:C_SUITE_GG_CORE_CONTEXT = Read-Host 'Effective model and daemon context in tokens'
+$model = Read-Host 'Exact ready GG-CORE model name'
+node tools/context-evaluation.mjs plan
+$env:C_SUITE_PROVIDER_SMOKE_LIVE = '1'
+node tools/provider-smoke.mjs $model
+if ($LASTEXITCODE -ne 0) { throw 'Stop and review the local smoke failure' }
+$env:C_SUITE_EVAL_LIVE = '1'
+node tools/context-evaluation.mjs run liquidity $model local/gg-review/liquidity 1
+if ($LASTEXITCODE -ne 0) { throw 'Inspect the incomplete trial before continuing' }
+node tools/context-evaluation.mjs run council $model local/gg-review/council 1
+```
+
+For the full boardroom review, use the other eight IDs from the plan with the same model, commit and repetition count. Write each case under its own ID. Complete independent scoring before running `node tools/context-evaluation.mjs assess-boardroom local/gg-review`. The separate forecast pilot uses `run-icm` with an exact model and a new directory. Close the private shell after use.
+
+The harness pins one transport for every officer, including planning and synthesis. Unknown providers fail. The local adapter verifies V1 completion and records the requested catalog identity. V1 does not independently attest the loaded weights, input usage, finish reason or billed cost. Missing measurements remain unknown and cannot support a token savings claim. Inspect localBudget in private receipts for omitted reference sections. A reduced persona cannot demonstrate full-persona delivery. Local completion cannot certify cloud billing, cancellation or retention.
+
+## OpenRouter qualification
+
+Use a fresh shell or explicitly select `C_SUITE_EVAL_PROVIDER=openrouter` (the default). Keep the applicable authorization and attempt ceiling in force.
 
 ```sh
 npm run eval:context -- plan

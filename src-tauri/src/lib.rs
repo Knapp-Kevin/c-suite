@@ -270,7 +270,7 @@ fn validate_route_obj(
         .get("provider")
         .and_then(|v| v.as_str())
         .ok_or_else(|| format!("Missing {context} provider"))?;
-    if !matches!(provider, "openrouter" | "openai" | "anthropic") {
+    if !matches!(provider, "openrouter" | "openai" | "anthropic" | "ggcore") {
         return Err(format!("Unsupported {context} provider"));
     }
     let model = route
@@ -816,6 +816,9 @@ pub fn run() {
             cmd.current_dir(&runtime.root)
                 .arg("src/server.mjs")
                 .env("PORT", "0")
+                .env_remove("C_SUITE_IN_APP_CREDS")
+                .env_remove("CORE_AUTH_TOKEN")
+                .env("C_SUITE_LOCAL_SESSION", "1")
                 .env("C_SUITE_DB_PATH", &db_path)
                 .env(
                     "ALLOW_PAID_MODELS",
@@ -1043,6 +1046,10 @@ mod tests {
         assert_eq!(parsed_v2["schemaVersion"], 2);
         assert_eq!(parsed_v2["globalDefault"]["provider"], "anthropic");
         assert_eq!(parsed_v2["globalDefault"]["model"], "claude-sonnet-5-5");
+
+        let local = r#"{"schemaVersion":2,"globalDefault":{"provider":"ggcore","model":"local-model"},"assignments":{"nadia":{"provider":"ggcore","model":"product-model"}}}"#;
+        assert!(validate_inference_profile_json(local).is_ok());
+        assert!(validate_provider("ggcore").is_err()); // Never write IPC tokens to the cloud keyring.
 
         let bad_global = r#"{"schemaVersion":2,"globalDefault":{"provider":"unknown","model":"x"},"assignments":{}}"#;
         assert!(validate_inference_profile_json(bad_global).is_err());

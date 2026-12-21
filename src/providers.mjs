@@ -3,7 +3,8 @@ import {BoardError} from './errors.mjs';
 import {isFree,knownPrice,parsePrice} from './pricing.mjs';
 import {openRouter} from './openrouter.mjs';
 import {directProvider} from './direct-provider.mjs';
-export const PROVIDERS=['openrouter','openai','anthropic'];
+import {ggCore} from './gg-core.mjs';
+export const PROVIDERS=['openrouter','openai','anthropic','ggcore'];
 export function parseLoopbackMockUrl(raw){
  if(!raw||process.env.C_SUITE_ALLOW_LOOPBACK_MOCKS!=='1')return null;
  let u;
@@ -28,10 +29,11 @@ export function anthropicCatalogJson(extraIds=''){
  }
  return JSON.stringify(list);
 }
-const definitions={openrouter:['OpenRouter','OPENROUTER_API_KEY'],openai:['OpenAI','OPENAI_API_KEY','OPENAI_MODELS_JSON'],anthropic:['Claude (Anthropic)','ANTHROPIC_API_KEY','ANTHROPIC_MODELS_JSON']};
-export function providerInfo(env){return PROVIDERS.map(id=>({id,label:definitions[id][0],hasKey:!!env[definitions[id][1]],paidOnly:id!=='openrouter',catalogConfigured:id==='openrouter'||id==='anthropic'||!!env[definitions[id][2]]}))}
+const definitions={ggcore:['GG-CORE (local)','CORE_AUTH_TOKEN'],openrouter:['OpenRouter','OPENROUTER_API_KEY'],openai:['OpenAI','OPENAI_API_KEY','OPENAI_MODELS_JSON'],anthropic:['Claude (Anthropic)','ANTHROPIC_API_KEY','ANTHROPIC_MODELS_JSON']};
+export function providerInfo(env){return PROVIDERS.map(id=>({id,label:definitions[id][0],hasKey:!!env[definitions[id][1]],paidOnly:!['openrouter','ggcore'].includes(id),catalogConfigured:id==='ggcore'||id==='openrouter'||id==='anthropic'||!!env[definitions[id][2]]}))}
 export function selectProvider(id,env,fetcher=fetch){
  if(!PROVIDERS.includes(id))throw new BoardError('Unknown inference provider');
+ if(id==='ggcore')return ggCore(env);
  const [,key,catalog]=definitions[id];
  if(id!=='openrouter'){
   const rawCatalog=id==='anthropic'&&!env[catalog]?anthropicCatalogJson(env.ANTHROPIC_MODEL_IDS??''):env[catalog];
@@ -70,7 +72,7 @@ export function inferencePlan(input,agentIds,allowPaid){
  const routes=Object.fromEntries(candidateIds.map(id=>[id,overrides[id]??{provider:defaultProvider,model:input.model}]));
  for(const route of Object.values(routes)){
   if(typeof route.model!=='string'||!route.model.trim()||route.model.length>200)fail('Assign an inference model to every potential officer');
-  if(route.provider!=='openrouter'&&(!allowPaid||input.paid!==true))fail('Direct provider requires paid inference opt-in');
+  if(!['openrouter','ggcore'].includes(route.provider)&&(!allowPaid||input.paid!==true))fail('Direct provider requires paid inference opt-in');
  }
  const destinations=[...new Set(Object.values(routes).map(r=>r.provider))].sort();
  if((destinations.some(p=>p!=='openrouter')||destinations.length>1)&&input.allowProviderSharing!==true)fail('Explicit provider context-sharing consent required');

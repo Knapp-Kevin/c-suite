@@ -1,5 +1,6 @@
 import {runMeeting,MAX_CALLS,textModel} from './meeting.mjs';
-import {isFree,parsePrice} from './pricing.mjs';
+import {admitted,exactModel,validUsage} from './qualification-provider.mjs';
+import {parsePrice} from './pricing.mjs';
 import {selectKnowledge,knowledgeRefs} from './knowledge.mjs';
 import {createContextBroker} from './context-broker.mjs';
 import {createHash,randomUUID,randomInt} from 'node:crypto';
@@ -38,8 +39,14 @@ function reviewResponse(x,baselineRefs){
  const request=({need,reason,priority,source})=>({need,reason,priority,source});
  return {officer:x.id,assignment:x.assignment??null,text:x.text,artifacts:(x.artifacts??[]).map(({artifactId,organizationId,officerId,revision,status,...a})=>a),missingEvidence:x.missingEvidence??receipt.missingEvidence??[],evidenceRequests:(x.evidenceRequests??receipt.evidenceRequests??[]).map(request),inheritedRequiredEvidence:(receipt.inheritedRequiredEvidence??[]).map(r=>({officerId:r.officerId,...request(r)})),incompleteSpecialists:receipt.incompleteSpecialists??[],withheldDecisionDrafts:receipt.withheldDecisionDrafts??0,suppliedSourceRefs:receipt.sourceRefs??baselineRefs};
 }
-export async function compareCase(c,{library,model,complete,run=runMeeting,clock=()=>performance.now(),repetitions=1,shuffle=true,includeTaskCandidate=false,stopOnInvalid=false}){
- if(!textModel(model)||!isFree(model)||model.id==='openrouter/free')throw Error('Benchmark requires one exact zero-price :free model, not a router alias');
+// Old packets predate local evaluation and can only represent OpenRouter.
+const transport=x=>Object.hasOwn(x,'provider')?x.provider:'openrouter';
+function validCall(provider,x){
+ return transport(x)===provider&&(provider==='ggcore'?
+  x.cost===null&&x.finished===true&&Number.isSafeInteger(x.outputTokens)&&x.outputTokens>=0:x.cost===0);
+}
+export async function compareCase(c,{provider='openrouter',library,model,complete,run=runMeeting,clock=()=>performance.now(),repetitions=1,shuffle=true,includeTaskCandidate=false,stopOnInvalid=false}){
+ if(!textModel(model)||!admitted(provider,model))throw Error('Benchmark requires an exact zero-price :free model or a ready GG-CORE model');
  if(!Number.isSafeInteger(repetitions)||repetitions<1||repetitions>3)throw Error('Repetitions must be 1–3');
  const trials=[],blind=[],mapping=[],order=[];
  trialsLoop: for(let rep=1;rep<=repetitions;rep++){
@@ -52,18 +59,19 @@ export async function compareCase(c,{library,model,complete,run=runMeeting,clock
    let result=null,error=null;
    const wrapped=async args=>{
     if((stopOnInvalid&&calls.some(x=>x.status!=='returned'))||calls.length>=(stopOnInvalid&&ICM_CASE_SHA256.has(hash(c))?(mode==='full'?1:2):MAX_CALLS)||args.model!==model.id||args.freeOnly!==true)throw Error('Benchmark inference boundary denied');
-    const row={ordinal:calls.length+1,requestedModel:args.model,promptBytes:args.messages.reduce((n,m)=>n+Buffer.byteLength(m.content),0),status:'failed',actualModel:null,inputTokens:null,outputTokens:null,cost:null,latencyMs:0},start=clock();calls.push(row);
-    try{const response=await complete(args);Object.assign(row,usageMetrics(response?.usage),{actualModel:response?.model??null,status:'rejected'});if(row.actualModel!==model.id||row.cost!==0)throw Error('Model or zero-price receipt mismatch');row.status='returned';return response}
+    const row={provider,ordinal:calls.length+1,requestedModel:args.model,promptBytes:args.messages.reduce((n,m)=>n+Buffer.byteLength(m.content),0),status:'failed',actualModel:null,inputTokens:null,outputTokens:null,cost:null,latencyMs:0},start=clock();calls.push(row);
+    try{const response=await complete(args);Object.assign(row,usageMetrics(response?.usage),{actualModel:response?.model??null,status:'rejected'});if(provider==='ggcore')row.finished=response.finished===true;if(row.actualModel!==model.id||!validUsage(provider,response))throw Error('Model or zero-price receipt mismatch');row.status='returned';return response}
     finally{row.latencyMs=Math.max(0,clock()-start)}
    };
-   try{result=await run(input,{library,models:[model],complete:wrapped,allowPaid:false,knowledge,broker,personaPilot:mode==='icm-task'?'task':mode==='icm'})}catch{error='Runtime rejected trial'}
+   try{result=await run(input,{library,
+    fixedProvider:provider,models:[model],complete:wrapped,allowPaid:false,knowledge,broker,personaPilot:mode==='icm-task'?'task':mode==='icm'})}catch{error='Runtime rejected trial'}
    const id=randomUUID(),metrics=summarizeCalls(calls),elapsedMs=Math.max(0,clock()-started);
    const first=result?.receipts?.[0],last=result?.receipts?.[1];
    const personaOutcome=!isIcm(mode)?null:first?.context?.persona?.id!=='marcus-forecast-v1'||first.context.persona.deliveryMode!==(mode==='icm-task'?'task-stack':'full-stack')?'NOT_PROJECTED':
     first.personaContextStatus==='SUFFICIENT'&&result.receipts.length===1&&calls.length===1?'PROJECTED_RESPONSE':
     first.personaContextStatus==='NEED_FULL_PERSONA'&&result.receipts.length===2&&calls.length===2&&last?.personaRecovery==='FULL_PERSONA_RETRY'&&!last.context?.persona?'FULL_RETRY':'FAILED';
    const projected=!isIcm(mode)||['PROJECTED_RESPONSE','FULL_RETRY'].includes(personaOutcome);
-   const valid=projected&&!!result&&!error&&!result.errors.length&&result.results.length>0&&result.calls===calls.length&&calls.length>0&&calls.every(x=>x.status==='returned'&&x.actualModel===model.id&&x.cost===0);
+   const valid=projected&&!!result&&!error&&!result.errors.length&&result.results.length>0&&result.calls===calls.length&&calls.length>0&&calls.every(x=>x.status==='returned'&&x.actualModel===model.id&&validCall(provider,x));
    trials.push({id,caseId:c.id,rep,mode,valid,metrics,elapsedMs,calls,result,error,...(isIcm(mode)?{personaOutcome}:{})});
    mapping.push({id,caseId:c.id,rep,mode});
    blind.push({id,caseId:c.id,question:c.question,organization:c.organization,history:c.history,sourceInventory:c.records,rubric:c.rubric,responses:result?.results.map(x=>reviewResponse(x,knowledgeRefs(knowledge.records)))??[],failure:!valid});
@@ -72,7 +80,7 @@ export async function compareCase(c,{library,model,complete,run=runMeeting,clock
  }
  // Blind review order is independent of execution order. Text can still reveal method choice.
  if(shuffle)for(let i=blind.length-1;i>0;i--){const j=randomInt(i+1);[blind[i],blind[j]]=[blind[j],blind[i]]}
- return {schemaVersion:1,reviewPacketVersion:2,caseId:c.id,caseDigest:hash(c),model:model.id,repetitions,order,trials,blind,mapping};
+ return {schemaVersion:1,provider,reviewPacketVersion:2,caseId:c.id,caseDigest:hash(c),model:model.id,repetitions,order,trials,blind,mapping};
 }
 export const CRITERIA=['roleFit','factualGrounding','evidenceCompleteness','tradeoffs','actionability'];
 // Proposed conservative absolute floor; a bad baseline cannot authorize an equally bad candidate.
@@ -97,7 +105,7 @@ export function assessComparison(run,reviews){
   const bt=tokens(b),ct=tokens(t);
   comparisons.push({rep:t.rep,mode:t.mode,comparable,qualityPreserved,baselineAdequate,candidateAdequate,baselineTokens:bt,candidateTokens:ct,tokenDelta:bt===null||ct===null?null:ct-bt,...(isIcm(t.mode)?{personaOutcome:t.personaOutcome??'UNKNOWN',projectionSufficient:t.personaOutcome==='PROJECTED_RESPONSE'}:{}),promptByteDelta:Number.isSafeInteger(b.metrics.promptBytes)&&Number.isSafeInteger(t.metrics.promptBytes)?t.metrics.promptBytes-b.metrics.promptBytes:null,eligibleForFurtherReview:(!isIcm(t.mode)||t.personaOutcome==='PROJECTED_RESPONSE')&&qualityPreserved&&baselineAdequate&&candidateAdequate&&bt!==null&&ct!==null&&ct<bt});
  }
- return {schemaVersion:1,caseId:run.caseId,caseDigest:run.caseDigest,comparisons,disposition:'REVIEW_REQUIRED',note:'Paired case evidence only; not statistical equivalence, independent reviewer authentication or release approval.'};
+ return {schemaVersion:1,provider:transport(run),caseId:run.caseId,caseDigest:run.caseDigest,comparisons,disposition:'REVIEW_REQUIRED',note:'Paired case evidence only; not statistical equivalence, independent reviewer authentication or release approval.'};
 }
 
 // Exactly the five pinned fictional cases, once each. Never silently substitute a changed case.
@@ -106,7 +114,7 @@ export function planIcmSuite(cases){
  if(digests.length!==ICM_CASE_SHA256.size||new Set(digests).size!==digests.length||digests.some(d=>!ICM_CASE_SHA256.has(d)))throw Error('Complete frozen ICM corpus required');
  return {schemaVersion:1,fictional:true,maxInferenceAttempts:cases.length*5,cases:cases.map((c,i)=>({id:c.id,digest:digests[i],modes:['full','icm','icm-task'],maxInferenceAttempts:5}))};
 }
-export async function runIcmSuite(cases,{model,complete,library,run,shuffle=true,onCase=async()=>{}}){
+export async function runIcmSuite(cases,{provider='openrouter',model,complete,library,run,shuffle=true,onCase=async()=>{}}){
  const plan=planIcmSuite(cases);let attempted=0,halted=false;
  const receipts=[];
  const guarded=async args=>{
@@ -114,18 +122,18 @@ export async function runIcmSuite(cases,{model,complete,library,run,shuffle=true
   attempted++;
   try{
    const response=await complete(args);
-   if(response?.model!==model.id||parsePrice(response?.usage?.cost)!==0)halted=true;
+   if(response?.model!==model.id||!validUsage(provider,response))halted=true;
    return response;
   }catch(e){halted=true;throw e}
  };
  for(const c of cases){
-  const result=await compareCase(c,{model,complete:guarded,library,run,shuffle,includeTaskCandidate:true,stopOnInvalid:true});
+  const result=await compareCase(c,{provider,model,complete:guarded,library,run,shuffle,includeTaskCandidate:true,stopOnInvalid:true});
   const passed=result.trials.length===3&&result.trials.every(t=>t.valid);
   receipts.push({id:c.id,digest:result.caseDigest,valid:passed,trials:result.trials.length});
   await onCase(result);
   if(!passed||halted){halted=true;break}
  }
- return {...plan,model:model.id,attempted,receipts,disposition:halted?'HALTED_INVALID_TRIAL':'AWAITING_INDEPENDENT_REVIEW'};
+ return {...plan,provider,model:model.id,attempted,receipts,disposition:halted?'HALTED_INVALID_TRIAL':'AWAITING_INDEPENDENT_REVIEW'};
 }
 
 // Offline, receipt-bound suite assessment. This checks consistency of local evidence,
@@ -135,13 +143,13 @@ export function assessIcmSuite(cases,suite,packets){
  const equal=(a,b)=>isDeepStrictEqual(a,b);
  const normalized=value=>JSON.parse(JSON.stringify(value));
  require(suite?.disposition==='AWAITING_INDEPENDENT_REVIEW'&&suite.schemaVersion===plan.schemaVersion&&suite.fictional===true&&suite.maxInferenceAttempts===plan.maxInferenceAttempts&&equal(suite.cases,plan.cases),'Complete frozen suite receipt required');
- require(typeof suite.model==='string'&&suite.model.endsWith(':free')&&suite.model!=='openrouter/free'&&/^[a-f0-9]{40}$/.test(suite.sourceCommit),'Exact model and source commit required');
+ require(exactModel(transport(suite),suite.model)&&/^[a-f0-9]{40}$/.test(suite.sourceCommit),'Exact model and source commit required');
  require(Array.isArray(packets)&&packets.length===cases.length&&Array.isArray(suite.receipts)&&suite.receipts.length===cases.length,'Complete case packets required');
  let attempted=0;const ids=new Set(),assessments=[];
  for(let i=0;i<cases.length;i++){
   const c=cases[i],expected=plan.cases[i],receipt=suite.receipts[i],{run,blind,reviews}=packets[i]??{};
   require(equal(receipt,{id:c.id,digest:expected.digest,valid:true,trials:3}),'Invalid case receipt: '+c.id);
-  require(run?.schemaVersion===1&&run.reviewPacketVersion===2&&run.repetitions===1&&run.caseId===c.id&&run.caseDigest===expected.digest&&run.model===suite.model&&run.sourceCommit===suite.sourceCommit,'Case identity mismatch: '+c.id);
+  require(run?.schemaVersion===1&&run.reviewPacketVersion===2&&run.repetitions===1&&run.caseId===c.id&&run.caseDigest===expected.digest&&transport(run)===transport(suite)&&run.model===suite.model&&run.sourceCommit===suite.sourceCommit,'Case identity mismatch: '+c.id);
   require(Array.isArray(run.trials)&&run.trials.length===3&&equal(run.trials.map(t=>t.mode).sort(),[...expected.modes].sort()),'Missing or duplicate modes: '+c.id);
   require(equal(run.order,run.trials.map(t=>({rep:t.rep,mode:t.mode})))&&equal(run.mapping,run.trials.map(t=>({id:t.id,caseId:t.caseId,rep:t.rep,mode:t.mode}))),'Trial ordering or mapping mismatch: '+c.id);
   require(blind?.reviewPacketVersion===2&&equal(blind.criteria,CRITERIA)&&Array.isArray(blind.cases)&&blind.cases.length===3,'Incomplete blind packet: '+c.id);
@@ -149,9 +157,9 @@ export function assessIcmSuite(cases,suite,packets){
   for(const t of run.trials){
    require(typeof t.id==='string'&&t.id.length>0&&!ids.has(t.id)&&t.caseId===c.id&&t.rep===1&&t.valid===true&&t.error===null,'Invalid trial: '+c.id);ids.add(t.id);
    const n=t.mode==='full'||t.personaOutcome==='PROJECTED_RESPONSE'?1:t.personaOutcome==='FULL_RETRY'?2:0;
-   require(n>0&&Array.isArray(t.calls)&&t.calls.length===n&&t.calls.every((call,j)=>call.ordinal===j+1&&call.requestedModel===suite.model&&call.actualModel===suite.model&&call.status==='returned'&&call.cost===0&&Number.isSafeInteger(call.promptBytes)&&call.promptBytes>0&&Number.isFinite(call.latencyMs)&&call.latencyMs>=0&&[call.inputTokens,call.outputTokens].every(v=>v===null||Number.isSafeInteger(v)&&v>=0)),'Invalid call evidence: '+c.id);
+   require(n>0&&Array.isArray(t.calls)&&t.calls.length===n&&t.calls.every((call,j)=>call.ordinal===j+1&&call.requestedModel===suite.model&&call.actualModel===suite.model&&call.status==='returned'&&validCall(transport(suite),call)&&Number.isSafeInteger(call.promptBytes)&&call.promptBytes>0&&Number.isFinite(call.latencyMs)&&call.latencyMs>=0&&[call.inputTokens,call.outputTokens].every(v=>v===null||Number.isSafeInteger(v)&&v>=0)),'Invalid call evidence: '+c.id);
    require(equal(t.metrics,summarizeCalls(t.calls))&&t.result?.calls===n&&Array.isArray(t.result.errors)&&!t.result.errors.length&&Array.isArray(t.result.results)&&t.result.results.length>0&&Array.isArray(t.result.receipts)&&t.result.receipts.length===n,'Trial totals or result mismatch: '+c.id);
-   checkMeeting(c,t,suite.model);
+   checkMeeting(c,t,suite.model,transport(suite));
    const first=t.result.receipts[0],last=t.result.receipts[1];
    if(t.mode!=='full'){
     require(first?.context?.persona?.id==='marcus-forecast-v1'&&first.context.persona.deliveryMode===(t.mode==='icm-task'?'task-stack':'full-stack')&&(n===1?first.personaContextStatus==='SUFFICIENT':first.personaContextStatus==='NEED_FULL_PERSONA'&&last?.personaRecovery==='FULL_PERSONA_RETRY'&&!last.context?.persona),'Projection receipt mismatch: '+c.id);
@@ -167,11 +175,11 @@ export function assessIcmSuite(cases,suite,packets){
   const rows=assessments.map(a=>({caseId:a.caseId,...a.comparisons.find(c=>c.mode===mode)}));
   return {mode,eligibleAcrossAllCases:rows.every(r=>r.eligibleForFurtherReview),cases:rows};
  });
- return {schemaVersion:1,sourceCommit:suite.sourceCommit,model:suite.model,attempted,candidates,disposition:'REVIEW_REQUIRED',note:'Consistency and paired-review evidence only; no provider authentication, reviewer authentication or promotion.'};
+ return {schemaVersion:1,provider:transport(suite),sourceCommit:suite.sourceCommit,model:suite.model,attempted,candidates,disposition:'REVIEW_REQUIRED',note:'Consistency and paired-review evidence only; no provider authentication, reviewer authentication or promotion.'};
 }
 
 // Cross-check the saved meeting against the separately recorded transport attempts.
-function checkMeeting(c,t,model){
+function checkMeeting(c,t,model,provider){
  const r=t.result, routed=['indexed','adaptive'].includes(t.mode);
  const check=ok=>{if(!ok)throw Error('Meeting receipt mismatch: '+c.id+' / '+t.mode)};
  check(Array.isArray(r?.receipts)&&Array.isArray(r.results)&&r.results.length>0&&
@@ -186,7 +194,7 @@ function checkMeeting(c,t,model){
   }
  }
  for(const row of r.receipts){
-  check(row.authority==='advisory-only'&&row.provider==='openrouter'&&
+  check(row.authority==='advisory-only'&&row.provider===provider&&
    (t.mode==='primer'?['full-no-saving','lossless-primer-v1'].includes(row.context?.mode):row.context?.mode==='full')&&
    Array.isArray(row.brokerCoverage)===(t.mode==='broker'));
   if(t.mode==='adaptive')check(['adaptive-initial','adaptive-final'].includes(row.skillSelection));
@@ -197,7 +205,7 @@ function checkMeeting(c,t,model){
  check(receipts.length===t.calls.length);
  for(const [i,x] of receipts.entries()){
   const call=t.calls[i],usage=usageMetrics(x.usage);
-  check(x.requestedModel===model&&x.actualModel===model&&x.promptBytes===call.promptBytes&&
+  check(x.provider===provider&&x.requestedModel===model&&x.actualModel===model&&x.promptBytes===call.promptBytes&&
    usage.cost===call.cost&&usage.inputTokens===call.inputTokens&&usage.outputTokens===call.outputTokens);
  }
  const expected=c.mode==='direct'?[c.officer]:[...r.plan.map(d=>d.id),c.officer];
@@ -225,7 +233,7 @@ function checkMeeting(c,t,model){
 export function assessSavedCase(c,run,blind,reviews){
  const check=(ok,label)=>{if(!ok)throw Error('Invalid saved evaluation: '+label)};
  check(c&&run.schemaVersion===1&&run.caseId===c.id&&run.caseDigest===hash(c)&&
-  /^[0-9a-f]{40}$/.test(run.sourceCommit)&&typeof run.model==='string'&&/^\S+:free$/.test(run.model),'identity');
+  /^[0-9a-f]{40}$/.test(run.sourceCommit)&&exactModel(transport(run),run.model),'identity');
  const modes=allowedModes(c,{includeTaskCandidate:true});
  check([1,2,3].includes(run.repetitions)&&Array.isArray(run.trials)&&run.trials.length===modes.length*run.repetitions,'trial count');
  const slots=new Set(),ids=new Set();
@@ -240,11 +248,11 @@ export function assessSavedCase(c,run,blind,reviews){
    typeof t.id==='string'&&t.id.trim()&&!ids.has(t.id)&&t.caseId===c.id&&t.valid===true&&t.error===null,'trial');
   slots.add(slot);ids.add(t.id);
   check(Array.isArray(t.calls)&&t.calls.length>0&&t.calls.length<=MAX_CALLS&&t.calls.every((x,i)=>
-   x.ordinal===i+1&&x.status==='returned'&&x.requestedModel===run.model&&x.actualModel===run.model&&x.cost===0&&
+   x.ordinal===i+1&&x.status==='returned'&&x.requestedModel===run.model&&x.actualModel===run.model&&validCall(transport(run),x)&&
    Number.isFinite(x.latencyMs)&&x.latencyMs>=0&&Number.isSafeInteger(x.promptBytes)&&x.promptBytes>0&&
    [x.inputTokens,x.outputTokens].every(n=>n===null||Number.isSafeInteger(n)&&n>=0))&&
    isDeepStrictEqual(t.metrics,summarizeCalls(t.calls)),'calls or totals');
-  checkMeeting(c,t,run.model);
+  checkMeeting(c,t,run.model,transport(run));
   const [first,last]=t.result.receipts;
   if(isIcm(t.mode)){
    check(first.context?.persona?.id==='marcus-forecast-v1'&&first.context.persona.deliveryMode===(t.mode==='icm-task'?'task-stack':'full-stack')&&
@@ -269,7 +277,7 @@ export function assessBoardroom(cases,packets){
  const ids=new Set(),rows=[];
  for(const [i,c] of cases.entries()){
   const {run,blind,reviews}=packets[i];
-  if(run.sourceCommit!==sourceCommit||run.model!==model||run.repetitions!==repetitions)throw Error('Mixed evaluation conditions: '+c.id);
+  if(transport(run)!==transport(packets[0].run)||run.sourceCommit!==sourceCommit||run.model!==model||run.repetitions!==repetitions)throw Error('Mixed evaluation conditions: '+c.id);
   const assessment=assessSavedCase(c,run,blind,reviews);
   for(const t of run.trials){
    if(ids.has(t.id))throw Error('Reused trial ID: '+c.id);
@@ -292,6 +300,6 @@ export function assessBoardroom(cases,packets){
   if(pairs.length!==(councilIncluded?10:9)*repetitions)throw Error('Incomplete mode coverage: '+mode);
   return {mode,councilIncluded,eligibleWithinScope:pairs.every(p=>p.eligibleForFurtherReview),pairs};
  });
- return {schemaVersion:1,sourceCommit,model,repetitions,trials:ids.size,candidates,
+ return {schemaVersion:1,provider:transport(packets[0].run),sourceCommit,model,repetitions,trials:ids.size,candidates,
   disposition:'REVIEW_REQUIRED',note:'Evidence consistency only. No reviewer authentication, live provenance or release approval.'};
 }

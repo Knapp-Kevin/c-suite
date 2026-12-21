@@ -332,3 +332,16 @@ test('full-restoration suite is reviewable but never an efficiency win, includin
  assert.equal(result.attempted,25);
  assert.ok(result.candidates.every(c=>!c.eligibleAcrossAllCases&&c.cases.every(x=>x.personaOutcome==='FULL_RETRY'&&x.tokenDelta===null&&!x.eligibleForFurtherReview)));
 });
+
+test('local persona suite keeps all five cases separate from cloud evidence',async()=>{
+ const sourceCommit='a'.repeat(40),packets=[];
+ const suite={...await runIcmSuite(suiteCases,{library:lib,provider:"ggcore",model:{...model,id:"local-chat",priceSource:"local-ipc"},shuffle:false,complete:async req=>({model:"local-chat",finished:true,text:completeReply(req),usage:{completion_tokens:20}}),onCase:r=>{
+  const {blind,mapping,...evidence}=r;
+  packets.push({run:{...evidence,mapping,sourceCommit},blind:{reviewPacketVersion:2,criteria:CRITERIA,cases:blind},reviews:r.trials.map(t=>({id:t.id,reviewer:'Fixture review',hardStops:[],criteria:Object.fromEntries(CRITERIA.map(k=>[k,{score:2,evidence:'Fixture only'}]))}))});
+ }}),sourceCommit};
+
+ const result=assessIcmSuite(suiteCases,suite,JSON.parse(JSON.stringify(packets)));
+ assert.equal(result.provider,'ggcore');
+ assert.equal(result.attempted,15);
+ assert.ok(result.candidates.every(c=>!c.eligibleAcrossAllCases));
+});

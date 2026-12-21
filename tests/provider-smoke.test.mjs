@@ -22,3 +22,23 @@ test('smoke and consultations require actual text modality arrays before dispatc
   }
  }
 });
+
+test('local smoke requires completed generation and cannot certify cloud billing',async()=>{
+ const local={...model,id:'chat',context_length:65536,priceSource:'local-ipc'};
+ const response={...reply,model:'chat',finishReason:'unknown',finished:true,usage:{completion_tokens:30}};
+ const adapter={models:async()=>[local],complete:async()=>response};
+ const r=await providerSmoke(adapter,'chat','ggcore');
+ assert.equal(r.provider,'ggcore');
+ assert.equal(r.reportedCost,null);
+ assert.equal(r.finishReason,'unknown');
+ await assert.rejects(providerSmoke(adapter,'chat'));
+ for(const patch of [{finished:false},{model:'other'},{usage:{completion_tokens:30,cost:1}}]){
+  await assert.rejects(providerSmoke({...adapter,complete:async()=>({...response,...patch})},'chat','ggcore'));
+ }
+});
+
+test('provider selection fails closed without local credentials or with an unknown provider',async()=>{
+ const {qualificationProvider}=await import('../src/qualification-provider.mjs');
+ assert.throws(()=>qualificationProvider({C_SUITE_EVAL_PROVIDER:'ggcore',OPENROUTER_API_KEY:'fixture'}),/session token/);
+ assert.throws(()=>qualificationProvider({C_SUITE_EVAL_PROVIDER:'gg-core',OPENROUTER_API_KEY:'fixture'}),/Select ggcore or openrouter/);
+});

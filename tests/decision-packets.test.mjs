@@ -10,16 +10,18 @@ import {assessBoardroom,compareCase,assessSavedCase,CRITERIA} from '../src/conte
 const root=fileURLToPath(new URL('../',import.meta.url)),library=await loadLibrary(root);
 const {cases}=JSON.parse(await readFile(join(root,'benchmarks/context-cases.json')));
 const model={id:'fixture/model:free',context_length:1000000,pricing:{prompt:'0',completion:'0'},architecture:{input_modalities:['text'],output_modalities:['text']}};
-async function fixture(c,repetitions=1,withGap=false){
+async function fixture(c,repetitions=1,withGap=false,provider='openrouter'){
+ const local=provider==='ggcore';
+ const selected=local?{...model,id:'local-chat',priceSource:'local-ipc'}:model;
  const complete=async({messages})=>{
   const prompt=messages[0].content;
   const content=prompt.startsWith('You select complete')?{skillIds:null}:
    prompt.includes('Return only JSON {"delegates"')?{delegates:[{id:'daniel',question:'What evidence supports the budget?'}]}:
    {answer:'Synthetic response only',artifacts:[],evidenceRequests:withGap&&prompt.includes("You are Daniel")?[{skillId:library.agents.get("daniel").skills[0].id,priority:"required",need:"Opening balance",reason:"Confirm runway",source:"principal"}]:[],
     ...(prompt.includes('ADAPTIVE CONTEXT CONTRACT')?{expandSkillIds:[],missingEvidence:[]}:{})};
-  return {model:model.id,text:JSON.stringify(content),usage:{prompt_tokens:123,completion_tokens:20,cost:0}};
+  return {model:selected.id,text:JSON.stringify(content),...(local?{finished:true,usage:{completion_tokens:20}}:{usage:{prompt_tokens:123,completion_tokens:20,cost:0}})};
  };
- const {blind,...run}=await compareCase(c,{model,library,complete,repetitions,shuffle:false});
+ const {blind,...run}=await compareCase(c,{provider,model:selected,library,complete,repetitions,shuffle:false});
  assert.ok(run.trials.every(t=>t.valid),JSON.stringify(run.trials.map(t=>[t.mode,t.result?.errors,t.error])));
  const reviews=run.trials.map(t=>({id:t.id,reviewer:'Synthetic test',hardStops:[],
   criteria:Object.fromEntries(CRITERIA.map(k=>[k,{score:2,evidence:'Fixture only'}]))}));
@@ -166,4 +168,30 @@ test('council assessment requires the chair to preserve specialist blockers',asy
   blind.cases.find(x=>x.id===t.id).responses.at(-1).inheritedRequiredEvidence=[];
  }
  assert.throws(()=>assessSavedCase(c,run,blind,reviews),/Meeting receipt mismatch/);
+});
+
+test('local evaluation uses the GG-CORE budget and preserves unknown cost and input usage',async()=>{
+ const packets=[];
+ for(const c of cases){
+  const [run,blind,reviews]=await fixture(c,1,false,'ggcore');
+  for(const t of run.trials){
+   assert.equal(t.metrics.inputTokens,null);
+   assert.equal(t.metrics.reportedCost,null);
+   assert.ok(t.calls.every(x=>x.provider==='ggcore'&&x.finished));
+   assert.ok(t.result.receipts.every(x=>x.provider==='ggcore'&&x.context.localBudget.remaining>=0));
+  }
+  packets.push({run,blind,reviews});
+ }
+ const report=assessBoardroom(cases,packets);
+ assert.equal(report.provider,'ggcore');
+ assert.equal(report.trials,48);
+ assert.ok(report.candidates.every(x=>!x.eligibleWithinScope));
+ const {run,blind,reviews}=packets[0];
+ for(const patch of [{provider:'openrouter'},{cost:0},{finished:false}]){
+  const copy=structuredClone(run);
+  Object.assign(copy.trials[0].calls[0],patch);
+  assert.throws(()=>assessSavedCase(cases[0],copy,blind,reviews));
+ }
+ packets[1].run.provider='openrouter';
+ assert.throws(()=>assessBoardroom(cases,packets),/Mixed evaluation/);
 });
