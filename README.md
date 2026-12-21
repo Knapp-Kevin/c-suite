@@ -124,13 +124,21 @@ Free-only OpenRouter is the default. Direct APIs require server-side paid enable
 ### GG-CORE local inference
 
 1. Start [GG-CORE](https://github.com/MythologIQ-Labs-LLC/GG-CORE) with a loaded ChatML-compatible text model and a private `CORE_AUTH_TOKEN`. Windows uses the local named pipe `\\.\pipe\GG-CORE`. On Unix set `GG_CORE_SOCKET_PATH` in both processes for a custom socket. Use an owner-only socket in a private directory.
-2. Open C-Suite with the normal browser launcher. In Settings choose **GG-CORE (local)** under session credentials. Enter the daemon token and the smallest of the model context, `GG_CORE_N_CTX`, `GG_CORE_MAX_CONTEXT` and `GG_CORE_MAX_CONTEXT_TOKENS`. Save for the session. The catalog does not advertise context size. A larger number here cannot resize the daemon.
+2. Open C-Suite with the normal browser launcher. In Settings choose **GG-CORE (local)** under session credentials. In a desktop build with this integration, use **GG-CORE local session**. The token stays in the local server process and is excluded from the desktop keyring and inference profile. Enter the daemon token and the smallest of the model context, `GG_CORE_N_CTX`, `GG_CORE_MAX_CONTEXT` and `GG_CORE_MAX_CONTEXT_TOKENS`. Save for the session. The catalog does not advertise context size. A larger number here cannot resize the daemon.
 3. Set the global provider to GG-CORE, choose the exact model and click **Test local generation**. This sends a fixed prompt and reports whether the model returned READY. It does not send workspace content. Only ready models advertising text generation appear.
 4. Review officer overrides before submitting. To keep every turn local assign the local model to all executives, including Alex. Confirm context sharing for the turn. Paid access can remain disabled. An unavailable local route fails without cloud substitution.
 
 The V1 adapter sends a single non-streaming ChatML prompt per call over authenticated IPC. The runtime must support that prompt format. The generation deadline is 120 seconds. For source startup with `npm start`, supply `CORE_AUTH_TOKEN` and `C_SUITE_GG_CORE_CONTEXT` through the server environment. A saved profile stores routes only. The offline launcher disables inference.
 
 **Capacity matters.** GG-CORE's small default context can handle the test but cannot fit full executive instructions. C-Suite checks a conservative UTF-8 byte bound with output and overhead before each call. Use the reported requirement to assess the model and daemon. C-Suite never silently truncates skills or history. The check can reject prompts that would fit under a model-specific tokenizer.
+
+To use separate local models, open **Officer inference assignments**, choose an executive, select GG-CORE, load the catalog, then assign an exact model. Save the profile explicitly. After a restart re-enter the token and validate the assignments. A model missing from the refreshed catalog blocks its assigned officer. Pick a replacement or explicitly clear that override.
+
+#### C-Suite integration checks
+
+With Playwright and Chromium installed, run `node --test tests/gg-browser.mjs` from the repository root. Set `CHROMIUM_PATH` for a custom browser executable. The test uses a temporary workspace, the C-Suite server, a simulated in-memory daemon and a simulated desktop bridge. It covers desktop and mobile browser layouts, local model selection with paid inference off, a direct meeting, a model override for Nadia, profile reload, council synthesis, loss of the assigned model and token removal. It does not require a model or cloud key.
+
+For native verification, use **Test local generation** with a running daemon first. Check that a direct answer and a council turn name the expected models in their receipts. A successful short probe alone does not establish capacity for an executive prompt.
 
 #### Local context budgets
 

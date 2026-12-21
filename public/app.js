@@ -340,7 +340,7 @@ function renderBriefing(){
 }
 function candidateOfficers(){const mode=$('mode').value;return mode==='direct'?[state.selected]:mode==='council'?['alex',...Array.from(document.querySelectorAll('#inviteList input:checked')).map(x=>x.value)]:state.agents.map(a=>a.id)}
 function globalProviderHasKey(){const p=state.providers.find(x=>x.id===state.globalProvider);return p?!!p.hasKey:(state.globalProvider==='openrouter'&&state.hasKey)}
-function routeReadiness(){const ids=candidateOfficers();return !state.profileBlocked&&ids.length>0&&ids.every(id=>{const route=state.officerInference[id];if(route)return route.verified===true&&!!state.providers.find(p=>p.id===route.provider&&p.hasKey)&&(!route.paid||state.allowPaid&&$('paid').checked);return globalProviderHasKey()&&(state.globalProvider==='openrouter'||(state.allowPaid&&$('paid').checked))&&state.models.some(m=>m.id===$('model').value&&(m.free||state.allowPaid&&$('paid').checked))})}
+function routeReadiness(){const ids=candidateOfficers();return !state.profileBlocked&&ids.length>0&&ids.every(id=>{const route=state.officerInference[id];if(route)return route.verified===true&&!!state.providers.find(p=>p.id===route.provider&&p.hasKey)&&(!route.paid||state.allowPaid&&$('paid').checked);return globalProviderHasKey()&&(['openrouter','ggcore'].includes(state.globalProvider)||(state.allowPaid&&$('paid').checked))&&state.models.some(m=>m.id===$('model').value&&(m.free||state.allowPaid&&$('paid').checked))})}
 function needsConsent(){return state.globalProvider!=='openrouter'||candidateOfficers().some(id=>state.officerInference[id]?.provider&&state.officerInference[id].provider!=='openrouter')||state.receipts.some(r=>r.inferenceDestinations?.some(p=>p!=='openrouter'))}
 let followTarget=null;
 function localDay(){
@@ -452,7 +452,7 @@ function updateReadiness(){
  $('consultArtifacts').textContent='View records ('+state.artifacts.length+')';
 }
 $('consultSetup').onclick=()=>showView('organization');$('consultSettings').onclick=()=>showView('settings');$('consultArchive').onclick=()=>{showView('artifacts');$('archiveHeading').scrollIntoView?.({block:'start'})};$('consultArtifacts').onclick=()=>showView('artifacts');
-$('org').oninput=controls;$('context').oninput=controls;$('model').onchange=()=>{if($('model').value)state.globalModel=$('model').value;renderRouteAssignments();controls()};
+$('org').oninput=controls;$('context').oninput=controls;$('model').onchange=()=>{resetLocalCheck();$('providerConsent').checked=false;if($('model').value)state.globalModel=$('model').value;renderRouteAssignments();controls()};
 function readArtifactFilters(){state.artifactFilter={type:$('artifactType').value,status:$('artifactStatus').value,search:$('artifactSearch').value.trim().toLowerCase()};renderArtifacts()}
 function resetArtifactFilters(){state.artifactFilter={type:'',status:'',search:''};for(const id of ['artifactType','artifactStatus','artifactSearch'])$(id).value=''}
 for(const id of ['artifactType','artifactStatus'])$(id).onchange=readArtifactFilters;
@@ -661,7 +661,7 @@ function renderProviderStatus(){
  const box=$('providerStatus');box.replaceChildren();
  for(const p of state.providers){
   const st=state.providerState[p.id]??{status:p.hasKey?'configured':'not-configured',count:0,detail:''};
-  const label=st.status==='not-configured'?p.label+' · Not configured (no API key)':st.status==='verified'?p.label+' · Verified · '+st.count+' eligible model(s)':st.status==='error'?p.label+' · Verification failed · '+st.detail:p.label+' · Configured · unverified (load models to verify)';
+  const label=st.status==='not-configured'?p.label+(p.id==='ggcore'?' · Session token missing':' · Not configured (no API key)'):st.status==='verified'?p.label+' · Verified · '+st.count+' eligible model(s)':st.status==='error'?p.label+' · Verification failed · '+st.detail:p.label+' · Configured · unverified (load models to verify)';
   box.append(el('p',label));
  }
 }
@@ -710,18 +710,30 @@ $('deleteDesktopKey').onclick=()=>workspaceOperation(async()=>{
 });
 function routeSelectors(){const officer=$('routeOfficer'),provider=$('routeProvider');officer.replaceChildren();provider.replaceChildren();for(const a of state.agents){const o=el('option',a.name);o.value=a.id;officer.append(o)}for(const p of state.providers){const o=el('option',p.label+(p.hasKey?'':' · key missing'));o.value=p.id;provider.append(o)}renderRouteAssignments()}
 function renderInAppCredentials(){
- const show=state.inAppCredentials===true&&!tauriInvoke();
+ const show=state.localSession===true||state.inAppCredentials===true&&!tauriInvoke();
  $('inAppCredentialsSection').hidden=!show;
  if(!show)return;
+ if(state.localSession){
+  $('sessionKeyProvider').value='ggcore';
+  $('sessionKeyProvider').closest('label').hidden=true;
+  $('sessionAllowPaid').closest('label').hidden=true;
+  $('inAppCredentialsHeading').textContent='GG-CORE local session';
+ }
  $('sessionAllowPaid').checked=!!state.allowPaid;
  const pSel=$('sessionKeyProvider').value||'openrouter';
  $('ggContextLabel').hidden=pSel!=='ggcore';
+ $('sessionKeyValue').placeholder=pSel==='ggcore'?'Paste local daemon token':'Paste API key';
+ $('saveSessionKey').textContent=pSel==='ggcore'?'Save token for session':'Save key for session';
+ $('removeSessionKey').textContent=pSel==='ggcore'?'Remove token':'Remove key';
  $('sessionExtraModelsLabel').hidden=pSel!=='anthropic';
  $('sessionOpenaiModelsLabel').hidden=pSel!=='openai';
  const summary=state.providers.map(p=>p.label+': '+(p.hasKey?'configured in session':'not configured')).join(' · ');
  $('sessionKeyStatus').textContent=summary+' · Paid policy: '+(state.allowPaid?'allowed':'disabled (free-only)');
 }
 $('sessionKeyProvider').onchange=()=>{$('sessionKeyValue').value='';renderInAppCredentials()};
+function resetLocalCheck(){
+ $('ggResult').textContent='Uses a fixed prompt and up to 32 output tokens. No workspace data is sent.';
+}
 $('checkGG').onclick=()=>workspaceOperation(async()=>{
  const model=$('model').value;
  if(state.globalProvider!=='ggcore'||!model)throw Error('Choose a GG-CORE model first');
@@ -732,6 +744,7 @@ $('checkGG').onclick=()=>workspaceOperation(async()=>{
  }catch(e){$('ggResult').textContent='Local check failed. '+e.message}
 });
 async function applySessionCredentialResponse(d){
+ clearRoutes();resetLocalCheck();
  globalModelsEpoch++;
  routeModelsEpoch++;
  state.allowPaid=!!d.allowPaid;
@@ -763,7 +776,7 @@ $('saveSessionKey').onclick=()=>workspaceOperation(async()=>{
  $('sessionKeyValue').value='';
  $('paid').checked=false;
  await applySessionCredentialResponse(d);
- $('status').textContent='Session API key saved for '+provider;
+ $('status').textContent=provider==='ggcore'?'GG-CORE session token saved':'Session API key saved for '+provider;
 });
 $('removeSessionKey').onclick=()=>workspaceOperation(async()=>{
  const provider=$('sessionKeyProvider').value||'openrouter';
@@ -771,7 +784,7 @@ $('removeSessionKey').onclick=()=>workspaceOperation(async()=>{
  $('sessionKeyValue').value='';
  $('paid').checked=false;
  await applySessionCredentialResponse(d);
- $('status').textContent='Session API key removed for '+provider;
+ $('status').textContent=provider==='ggcore'?'GG-CORE session token removed':'Session API key removed for '+provider;
 });
 $('sessionAllowPaid').onchange=()=>workspaceOperation(async()=>{
  const allow=$('sessionAllowPaid').checked===true;
@@ -781,7 +794,7 @@ $('sessionAllowPaid').onchange=()=>workspaceOperation(async()=>{
 });
 $('globalProvider').onchange=()=>{
  const next=$('globalProvider').value||'openrouter';
- state.globalProvider=next;
+ state.globalProvider=next;resetLocalCheck();$('model').replaceChildren();$('modelSearch').value='';
  state.globalModel=next==='openrouter'?'openrouter/free':'';
  $('providerConsent').checked=false;
  state.models=[];
@@ -962,7 +975,7 @@ $('loadRouteModels').onclick=()=>workspaceOperation(async()=>{
   recheckAssignments(provider,d.models);filterRoutes();
   if(old)$('routeModel').value=old;
  }catch(e){
-  if(epoch===routeModelsEpoch&&p?.hasKey){state.providerState[provider]={status:'error',count:0,detail:e.message};renderProviderStatus();}
+  if(epoch===routeModelsEpoch&&p?.hasKey){if(provider==='ggcore')recheckAssignments(provider,[]);state.providerState[provider]={status:'error',count:0,detail:e.message};renderProviderStatus();}
   if(epoch===routeModelsEpoch)throw e;
  }
 });
@@ -1003,12 +1016,21 @@ async function loadGlobalModels(){
   const endpoint=provider==='openrouter'?'/api/models':'/api/models?provider='+encodeURIComponent(provider);
   const d=await api(endpoint);
   if(epoch!==globalModelsEpoch||provider!==state.globalProvider)return;
+  if(d.provider!==undefined&&d.provider!==provider||!Array.isArray(d.models))throw Error('Provider catalog mismatch');
+  if(provider==='ggcore'){
+   resetLocalCheck();recheckAssignments(provider,d.models);
+   if($('routeProvider').value===provider)clearRoutes();
+  }
   state.models=d.models;
   state.providerState[provider]={status:'verified',count:d.models.length,detail:''};
   renderProviderStatus();renderModels();
   if(!state.models.length)error('No eligible models returned.');
  }catch(e){
   if(epoch!==globalModelsEpoch||provider!==state.globalProvider)return;
+  if(provider==='ggcore'){
+   resetLocalCheck();recheckAssignments(provider,[]);
+   if($('routeProvider').value===provider)clearRoutes();
+  }
   state.providerState[provider]={status:'error',count:0,detail:e.message};
   renderProviderStatus();error(e.message);state.models=[];renderModels();
  }
