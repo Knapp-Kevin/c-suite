@@ -2,7 +2,7 @@
 
 ![C-Suite: nine executive seats around a conference table for strategic business guidance](docs/assets/boardroom-banner.svg)
 
-[![Node.js](https://img.shields.io/badge/Node.js-22%2B-35465a)](https://github.com/Knapp-Kevin/c-suite/blob/main/package.json) [![Status](https://img.shields.io/badge/status-source%20candidate-d2ae74)](https://github.com/Knapp-Kevin/c-suite/issues/1) [![Mode](https://img.shields.io/badge/mode-advisory%20only-35465a)](https://github.com/Knapp-Kevin/c-suite/issues/2)
+[![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-35465a)](https://github.com/Knapp-Kevin/c-suite/blob/main/package.json) [![Status](https://img.shields.io/badge/status-source%20candidate-d2ae74)](https://github.com/Knapp-Kevin/c-suite/issues/1) [![Mode](https://img.shields.io/badge/mode-advisory%20only-35465a)](https://github.com/Knapp-Kevin/c-suite/issues/2)
 
 Good business decisions need more than one opinion. A founder deciding where to invest must understand customer demand, revenue, product tradeoffs, delivery capacity, cash and risk before committing resources.
 
@@ -58,21 +58,21 @@ npm start
 
 No dependency installation step is required by the current standard-library implementation.
 
-**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Consult view should appear, with navigation to Consult, Briefing, Records, Documents, Workspace and Settings. Without an API key, the local workspace is available and inference stays disabled. The Windows checkout passes all 7 executable offline W1 gates (`types`, `syntax`, `native`, `readme-local`, `browser` at `1280×900` and `390×844`, `synthetic-browser`, `source-integrity`) plus two-viewport automated accessibility checks; interactive screen-reader assistive-technology review, rendered GitHub README Gold sign-off, and live provider trials remain open.
+**Expected result:** The local server prints the boardroom address. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The Consult view should appear, with navigation to Consult, Briefing, Records, Documents, Workspace and Settings. Without an API key, the local workspace is available and inference stays disabled.
 
 ### Try the workspace without inference
 
-1. In Organization, enter `Example Company` and context `Fictional onboarding exercise`. Choose **Create saved workspace**.
-2. Open **Knowledge**. Enter `Example operating constraint` as the source title and `This fictional company has one engineer.` as the source text. Choose **Add knowledge source**.
-3. Return to **Organization**. Choose **List saved workspaces**, select Example Company and choose **Open selected workspace**. Reopen **Knowledge** and confirm the source is still present.
+1. Open **Workspace**. Set **Company name** to `Example Company` and **Current context** to `Fictional onboarding exercise`. Choose **Create saved workspace**.
+2. Open **Documents** and expand **Paste text instead**. Enter `Example operating constraint` as the source title and `This fictional company has one engineer.` as the source text. Choose **Add knowledge source**.
+3. Return to **Workspace**. Choose **List saved workspaces**, select Example Company and choose **Open selected workspace**. Reopen **Documents** and confirm the source is still present.
 
-**Expected result:** Your saved organization context and source survive reopening. Consult remains available for navigation, with **Send** disabled until inference is configured. This exercise uses local storage and makes no model calls. Documents and decisions appear after a consultation produces them; an empty Artifacts view is expected here.
+**Expected result:** Your saved organization context and source survive reopening. Consult remains available for navigation, with **Send** disabled until inference is configured. This exercise uses local storage and makes no model calls. Documents and decisions appear after a consultation produces them; an empty Records view is expected here.
 
-**Want to test a consultation without a provider account?** With Python 3.9+, Playwright and Chromium installed, run `python -B tools/qualify-synthetic.py` from the repository root (or `python -B tools/qualify-first-use.py` to exercise the full `Start-C-Suite.cmd` first-use journey). Expect `1280 900 PASS` and `390 844 PASS`. It checks cancellation, document creation and recovery without sending your workspace to a provider. See the [synthetic browser guide](docs/qualification/offline-runner.md#synthetic-consultation-browser-gate).
+**Want to test a consultation without a provider account?** With Python 3.9+, Playwright and Chromium installed, run `python -B tools/qualify-synthetic.py` from the repository root. Expect `1280 900 PASS` and `390 844 PASS` for cancellation, document creation and recovery. To check provider routing and restart behavior with local mocks, run `python -B tools/qualify-first-use.py --out local/first-use-check`. It uses `Start-C-Suite.cmd` on Windows and `node tools/start-api.mjs --app` elsewhere. Look for `"status": "PASS"` in `first-use-receipt.json`. Neither check requires a live provider. See the [synthetic browser guide](docs/qualification/offline-runner.md#synthetic-consultation-browser-gate).
 
 ### Consult your first executive
 
-1. Launch [Start-C-Suite.cmd](Start-C-Suite.cmd). In **Organization**, enter a fictional business name and context and choose **Start unsaved session** or **Create saved workspace**.
+1. Launch [Start-C-Suite.cmd](Start-C-Suite.cmd). In **Workspace**, enter a fictional business name and context and choose **Start unsaved session** or **Create saved workspace**.
 2. Open **Settings**, save your `OPENROUTER_API_KEY` for the session, and confirm `openrouter/free` (free-only) is active.
 3. Open **Consult**, choose an executive (for example Alex Mercer or Daniel Reed), and submit a question, for example:
 
