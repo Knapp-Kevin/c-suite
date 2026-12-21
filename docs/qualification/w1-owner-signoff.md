@@ -7,7 +7,7 @@ Current remaining sign-offs (2026-12-18): #7, #12 and #16 are verified closed CO
 | Issue | Remaining owner/manual gate | How to verify |
 |---|---|---|
 | `#18` / `#1` | Manual screen-reader pass (Windows Narrator or NVDA) | Start `npm start`, navigate all 6 views with Tab/Enter, verify heading announcements, form labels, live status (`#consultReadiness`, `#providerStatus`, `#talentStatus`), and chart data tables. |
-| `#2` | Rendered GitHub README Gold & banner sign-off | Inspect the rendered `README.md` on GitHub desktop and mobile, confirm `docs/assets/boardroom-banner.svg` approval, and run a newcomer first-use walkthrough. |
+| `#2` | GitHub mobile layout | Desktop GitHub, local mobile reflow, owner banner approval and adversarial first use completed. See [review](../readme-qualification.md). Confirm the hosted mobile layout or record owner disposition. |
 | `#1` | W1 umbrella sign-off | Confirm retained #2 and applicable #18 build criteria; review actual assistive-technology results. |
 | `#18` | Deferred live provider smoke & release disposition (separate authorization required) | Supply a local OpenRouter or Anthropic key via `Start-C-Suite.cmd` or `.env`, run a bounded fictional consultation, verify usage/cost receipts, and record principal release approval. |
 
