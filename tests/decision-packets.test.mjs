@@ -43,6 +43,8 @@ test('cross-record inconsistencies and omitted repetitions cannot qualify',async
   (r,b)=>b.cases[0].sourceInventory=[],
   r=>r.trials[1].metrics.inputTokens=1,
   r=>r.trials[1].result.routing.usage.prompt_tokens=1,
+  r=>r.trials[1].result.routing.skillIds=[],
+  r=>r.trials[1].result.routing.supplementalSkillIds=['unknown-method'],
   r=>r.trials[1].result.results[0].id='daniel',
   r=>r.trials[0].calls[0].cost=1,
   r=>r.trials[0].result.receipts[0].skills=[],

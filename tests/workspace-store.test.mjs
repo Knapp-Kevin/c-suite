@@ -242,3 +242,23 @@ test('principal decision revisions retain immutable content, scope, lineage and 
   const untouched=s.decide(b.id,sharedId,1,'rejected');assert.equal(untouched.artifacts[0].editedBy,null);assert.equal(s.decisionHistory(b.id,sharedId).versions[0].editor,'officer');assert.equal(s.decisionHistory(b.id,sharedId).versions[0].revision,1);
  }finally{s.close()}
 });
+
+test('a retrieved gap carries revision provenance and revocation blocks approval',()=>{
+ const s=new WorkspaceStore(':memory:');
+ try{
+  const a=s.create('Fictional A','A').organization,b=s.create('Fictional B','B').organization;
+  s.addKnowledge(a.id,1,'Results','Throughput improved');
+  s.addKnowledge(a.id,1,'Limitations','Missing workload coverage');
+  s.addKnowledge(b.id,1,'Limitations','Missing workload coverage for B');
+  const records=s.retrieve(a.id,1,'Throughput').records;
+  assert.deepEqual(records.map(x=>x.body),['Throughput improved','Missing workload coverage']);
+  s.save(a.id,1,[draft('Check before expansion')],officers,records);
+  const [row]=s.open(a.id).artifacts;
+  assert.equal(row.sourceRefs.length,2);
+  assert.ok(row.sourceRefs.some(x=>x.sourceId===records[1].sourceId&&x.revision===1));
+  s.revokeKnowledge(a.id,records[1].sourceId,1);
+  assert.equal(s.open(a.id).artifacts[0].approvalBlocked,true);
+  assert.throws(()=>s.decide(a.id,sharedId,1,'principal-approved'));
+  assert.equal(s.open(a.id).decisions.length,0);
+ }finally{s.close()}
+});

@@ -176,7 +176,15 @@ function checkMeeting(c,t,model){
  const check=ok=>{if(!ok)throw Error('Meeting receipt mismatch: '+c.id+' / '+t.mode)};
  check(Array.isArray(r?.receipts)&&Array.isArray(r.results)&&r.results.length>0&&
   Array.isArray(r.errors)&&!r.errors.length&&r.calls===t.calls.length&&!!r.routing===routed);
- if(routed)check(r.routing.status==='SELECTED'&&r.routing.agentId===c.officer);
+ if(routed){
+  const route=r.routing,initial=r.receipts[0]?.skills?.map(s=>s.id);
+  check(route.status==='SELECTED'&&route.agentId===c.officer&&Array.isArray(initial)&&initial.length>0&&
+   isDeepStrictEqual(route.skillIds,initial));
+  if(Object.hasOwn(route,'supplementalSkillIds')){
+   const added=route.supplementalSkillIds;
+   check(Array.isArray(added)&&added.length>0&&new Set(added).size===added.length&&added.every(id=>initial.includes(id)));
+  }
+ }
  for(const row of r.receipts){
   check(row.authority==='advisory-only'&&row.provider==='openrouter'&&
    (t.mode==='primer'?['full-no-saving','lossless-primer-v1'].includes(row.context?.mode):row.context?.mode==='full')&&

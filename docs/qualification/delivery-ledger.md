@@ -420,3 +420,15 @@ Independent #2 lane from d670a9dd77eab94edc74aefcbe8fcc9f782e9cd7: closed a file
 Base e2e6a876f4485bf8ced0e7ae3a01f3ea54630280. Added the missing learning-evidence-progression 1.1.0 intake card from its pinned SKILL.md. All 17 runtime packages now have an exact version/tree and entrypoint match. The offline evolution comparator now rejects empty or padded case, model and receipt identities, including a copy of a receipt ID padded with spaces. Both gaps reproduced before correction.
 
 Node 24.24.0 Linux, scoped materialization, 71 targeted tests passed with no skips. The actual meeting assembler exercised all 61 officer-method bindings with required and helpful evidence, plus both branches for the 29 preference-capable bindings (180 direct synthetic consultations). It verified persona and method delivery, preference digest and scope, advisory authority, retention of supporting documents and withholding of unsupported decision drafts. Eight additional two-call councils checked that each specialist's required gap survives CEO synthesis with original attribution. Injected replies establish application behavior only. Live model judgment, independent review, Gold and release remain unqualified. No persona, skill package, workstation or renderer changes, live requests or CI dispatch. #2 and #18 remain open.
+
+### 2026-12-21 | #2 and #18 | Evidence retrieval and method coverage
+
+Base 55d73a0. Ordinary questions recovered both relevant records in 18/18
+fictional cases. Indexed and adaptive selection supplied all proposed
+methods after core-only route replies. Required versus helpful evidence
+checks passed across 72 synthetic meetings. Revoking a gap source blocked
+SQLite approval. See skill-selection-evidence.md for limits and reproduction.
+Scoped Linux Node 24.24.0 suite 129 passed, zero skips. Pinned TypeScript
+5.8.3 passed. Five-case ICM plan checked, zero live attempts. No change to
+Claude's asset work, core packages, personas or release authority. Gold,
+independent live outcome review and operational gates remain open.

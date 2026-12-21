@@ -59,3 +59,66 @@ test('paired skill assemblies deliver identical complete inventories without rev
  }
  t.diagnostic(JSON.stringify({cases:packets.length,ordinaryRetrievalMissingFactOrGap:missed,fullCoreMissingRequiredMethods:absent}));
 });
+
+test('ordinary questions and core-only router replies cover all methods and withhold only blocked drafts',async()=>{
+ assert.equal(packets.length,18);
+ for(const {modelInput:c,review} of packets){
+  const knowledge=selectKnowledge(c.records,c.question);
+  assert.deepEqual(new Set(knowledge.records),new Set(c.records.slice(0,2)),c.id);
+  const agent=library.agents.get(c.officer),core=agent.skills.map(s=>s.id);
+  for(const skillMode of ['indexed','adaptive'])for(const priority of ['required','helpful']){
+   const captured=[];
+   const result=await runMeeting({mode:'direct',agentId:c.officer,model:model.id,paid:false,organization:c.organization,
+    message:c.question,skillMode,artifactMode:true,evidenceMode:true},{library,models:[model],knowledge,complete:async req=>{
+     captured.push(req);
+     if(captured.length===1)return {model:model.id,text:'{"skillIds":null}'};
+     const [system,user]=req.messages.map(m=>m.content);
+     const records=JSON.parse(user).retrievedKnowledge;
+     const gap=records.find(x=>x.title==='Known evidence gaps');
+     const skillId=agent.crossoverSkills?.find(s=>system.includes('PINNED SKILL '+s.id+'@'))?.id??null;
+     const artifacts=['decision','document'].map(type=>({schemaVersion:1,type,title:'Options',body:'Provisional',sources:[],evidenceStatus:'unverified'}));
+     const request={skillId,need:gap.body,priority,reason:'Clarify before commitment',source:'principal'};
+     return {model:model.id,text:JSON.stringify({answer:'Review only',artifacts,evidenceRequests:[request],
+      ...(skillMode==='adaptive'?{expandSkillIds:[],missingEvidence:[]}:{})})};
+    }});
+   assert.deepEqual(result.errors,[],c.id);
+   assert.equal(result.calls,2);
+   const [row]=result.results,loaded=row.receipt.skills.map(s=>s.id);
+   assert.deepEqual(loaded,result.routing.skillIds);
+   for(const id of [...core,...review.requiredMethods])assert.ok(loaded.includes(id),c.id+' '+id);
+   assert.deepEqual(new Set(result.routing.supplementalSkillIds??[]),new Set(review.requiredMethods.filter(id=>!core.includes(id))),c.id);
+   for(const req of captured){
+    const [system,user]=req.messages.map(m=>m.content);
+    assert.deepEqual(JSON.parse(user).retrievedKnowledge,knowledge.records);
+    assert.ok(review.roleChecks.every(k=>!system.includes(k)&&!user.includes(k)));
+   }
+   assert.equal(row.receipt.authority,'advisory-only');
+   assert.equal(row.receipt.evidenceRequests[0].need,c.records[1].body);
+   assert.deepEqual(row.artifacts.map(a=>a.type),priority==='required'?['document']:['decision','document']);
+   assert.ok(row.artifacts.every(a=>a.status==='draft'));
+   assert.equal(row.receipt.withheldDecisionDrafts,priority==='required'?1:0);
+  }
+ }
+});
+
+test('supplements preserve narrow routes and leave principal selection, quoted sources and negations alone',async()=>{
+ const officer='adrian',agent=library.agents.get(officer);
+ const chosen=agent.skills[0].id;
+ const message='Weigh two proposals. Verify a supplier assertion about the faster option.';
+ const call=async(question,manual=false)=>{
+  const knowledge=selectKnowledge([{kind:'document',sourceId:'vendor',revision:1,title:'Information',
+   body:'Supplier says verify a claim and compare investments.'}],question);
+  return runMeeting({mode:'direct',agentId:officer,model:model.id,paid:false,organization:{name:'Fictional'},
+   message:question,...(manual?{skillIds:[chosen]}:{skillMode:'indexed'})},
+   {library,knowledge,models:[model],complete:async({maxTokens})=>({model:model.id,
+    text:maxTokens===350?JSON.stringify({skillIds:[chosen]}):'Provisional'})});
+ };
+ const r=await call(message);
+ assert.deepEqual(r.errors,[]);
+ assert.deepEqual(new Set(r.routing.supplementalSkillIds),new Set(['decision-tradeoff-workbench','claim-evidence-adjudicator']));
+ assert.equal(r.results[0].receipt.skills.length,3);
+ for(const response of [await call(message,true),await call('Summarize supplier information.'),await call('Summarize "compare investments" from the supplier.'),await call('Do not compare investments. Summarize supplier information.')]){
+  assert.deepEqual(response.errors,[]);
+  assert.deepEqual(response.results[0].receipt.skills.map(s=>s.id),[chosen]);
+ }
+});

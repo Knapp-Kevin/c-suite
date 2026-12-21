@@ -35,3 +35,34 @@ Scoped Node 24.24.0 run on Linux, 85 tests passed with no skips across
 context, persona, evolution, routing, capacity, talent, skill and decision
 packet checks. The pinned TypeScript 5.8.3 check passed. Exact-model
 capacity, live decision outcomes, independent review and Gold remain open.
+
+### Ordinary retrieval and crossover correction (2026-12-21)
+
+At 55d73a0, seven questions missed a gap record and seven cases needed
+methods outside core. On the same 18 cases the ordinary question now
+selects both facts and gaps, excluding the unrelated record. The lexical
+selector permits lower-ranked, explicitly unresolved document matches
+from bounded topic vocabulary only alongside a literal hit that fits.
+Whole-record limits, exclusions, and workspace scope still apply.
+This English heuristic can miss paraphrases or match an unrelated gap
+on the same topic. A match does not establish truth or completeness.
+
+Indexed and adaptive direct routes retain the model selection and add
+registered methods for explicit cross-functional tasks. The routing receipt
+identifies additions in supplementalSkillIds. Full core remains a control,
+with its original seven omissions. Manual choices remain exact. No dynamic
+package imports, extra calls, or context truncation. Check method fit and
+context size on actual models before judging the quality gain.
+
+The new ordinary-query test uses only a null (core) router reply, without
+feeding the expected method set to the router. Both routes covered every
+proposed method in all 18 cases. Across 72 synthetic meetings, required
+requests suppressed all 36 decision drafts and retained 36 provisional
+documents. Helpful requests retained 36 decision drafts and 36 documents.
+Priority was injected, so these checks establish response handling only.
+SQLite checks cover organization isolation, gap revision provenance and
+approval refusal after revocation. Separate tests cover a narrow selection,
+negation, quoted text, receipt mismatch, limits and an oversized anchor.
+
+Run node --test tests/skill-packet-delivery.test.mjs tests/knowledge.test.mjs
+tests/workspace-store.test.mjs tests/decision-packets.test.mjs as one command.
