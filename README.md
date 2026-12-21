@@ -132,6 +132,18 @@ The V1 adapter sends a single non-streaming ChatML prompt per call over authenti
 
 **Capacity matters.** GG-CORE's small default context can handle the test but cannot fit full executive instructions. C-Suite checks a conservative UTF-8 byte bound with output and overhead before each call. Use the reported requirement to assess the model and daemon. C-Suite never silently truncates skills or history. The check can reject prompts that would fit under a model-specific tokenizer.
 
+#### Local context budgets
+
+The daemon's V1 model list does not include verified tokenizer counts. Use the server environment variable `C_SUITE_GG_CORE_MODEL_LIMITS` for exact model ID limits, for example `{"local-model":65536,"large-model":131072}`. Each value can only lower the effective session and configured daemon ceilings. Unknown IDs use those ceilings. Duplicate IDs and invalid limits fail closed.
+
+C-Suite measures the escaped ChatML prompt in UTF-8 bytes, reserves the requested output and adds a 2,048-unit margin. This is conservative budgeting, not a tokenizer measurement. Each officer and the final synthesis are checked separately. A small default daemon context remains insufficient.
+
+Full instructions are delivered whenever they fit. Under pressure the local adapter can omit whole supplementary sections from known persona layouts, beginning with eligible bibliography inventories and then longer reference sections without matching heading terms. Heading overlap is a heuristic. The source persona, embedded core methods, selected skill packages, authority rules, evidence contracts, history and peer packet remain intact. Receipts distinguish the original persona digest from the delivered digest and record omitted section indexes. If the retained material cannot fit, the call is rejected.
+
+Direct meetings continue to offer full, indexed, adaptive and explicit method choices. In Council, open **GG-CORE council methods** below the invitations to select a complete method for a specific local officer for one turn. The default is the full stack. Only narrow a method when it covers the assignment. Cloud routes are unchanged. A missing specialist blocks a decision draft even if synthesis succeeds.
+
+Run `node --test tests/local-context.test.mjs` for deterministic delivery and evidence checks. The GG-CORE transport fixture in `tests/gg-core.test.mjs` additionally needs a host with local socket support. Fixtures test application behavior, not the judgment of a live model.
+
 ## Context and evidence
 
 The goal is **minimum sufficient context, not minimum possible context**.

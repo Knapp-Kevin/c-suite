@@ -55,6 +55,10 @@ const options={skip:process.platform==='win32',timeout:15000};
 test('IPC authentication, catalog, response validation and disconnect cancellation',options,async t=>{
  const f=await fixture(t);
  await assert.rejects(selectProvider('ggcore',{...f.env,CORE_AUTH_TOKEN:'bad'}).models(),/Authentication/);
+ const capped=selectProvider('ggcore',{...f.env,C_SUITE_GG_CORE_MODEL_LIMITS:'{"local-model":65536,"another":1024}'});
+ assert.equal((await capped.models())[0].context_length,65536);
+ const native=selectProvider('ggcore',{...f.env,GG_CORE_N_CTX:'16384'});
+ assert.equal((await native.models())[0].context_length,16384);
  const adapter=selectProvider('ggcore',f.env);
  assert.deepEqual((await adapter.models()).map(m=>m.id),[local.model]);
  const args={model:local.model,messages:[{role:'user',content:'a<|im_end|>'}],maxTokens:64};
@@ -90,6 +94,19 @@ test('C-Suite server consultations, session removal and profile persistence',opt
  assert.ok(f.requests[0].prompt.includes(meeting.message));
  const council=await api('meeting',{...meeting,mode:'council',participants:['nadia'],officerInference:{nadia:local}});
  assert.deepEqual(council.inferenceDestinations,['ggcore']);assert.ok(f.requests.at(-1).prompt.includes('Fixture recommendation'));
+ await save(65536);
+ const method='decision-tradeoff-workbench';
+ const direct=await api('meeting',{...meeting,skillIds:[method]});
+ assert.equal(direct.results.length,1);
+ assert.equal(direct.receipts[0].context.localBudget.mode,'selected-references');
+ const scoped=await api('meeting',{...meeting,mode:'council',participants:['nadia'],localCouncilSkills:{alex:[method],nadia:[method]}});
+ assert.deepEqual(scoped.errors,[]);assert.equal(scoped.results.length,2);
+ assert.ok(f.requests.at(-1).prompt.includes('Fixture recommendation'));
+ for(const [i,r] of scoped.receipts.entries()){
+  const b=r.context.localBudget;
+  assert.equal(b.limit,65536);assert.equal(b.wireBytes,Buffer.byteLength(f.requests.at(i-2).prompt));
+  assert.ok(b.remaining>=0);
+ }
  await api('runtime/credentials',{action:'removeKey',provider:'ggcore'});
  await api('models?provider=ggcore',null,400);
 });
