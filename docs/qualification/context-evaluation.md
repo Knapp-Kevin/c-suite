@@ -94,3 +94,11 @@ acceptance. The five-case ICM authorization and 25-attempt cap are unchanged.
 Run `node tools/context-evaluation.mjs assess-boardroom local/REVIEW_DIR` on existing evidence. Organize the ten standard cases by their IDs in benchmarks/context-cases.json. Each case directory contains private-evidence.json, blind-review.json and reviews.json. Only the blind packet goes to the reviewer. The command makes no model calls and grants no additional live trial authorization.
 
 The assessor revalidates each packet, requires one build, model and repetition count, and rejects reused trial IDs. A single repetition covers 45 direct trials and three council trials. Indexed and adaptive comparisons cover direct consultations only. Primer and broker include the council. Review the per-pair reasons in boardroom-comparison.json for quality regressions, reviewer mismatches, hard stops, unknown usage or insufficient savings. The output is created once and remains REVIEW_REQUIRED. Consistency checks cannot prove a reviewer was independent or a provider generated the replies. The separate ICM campaign retains its existing cap.
+
+## Saved council review integrity, 2026-12-21
+
+At 7492be3 the offline assessor accepted a response that hid a request recorded in the specialist receipt. It also accepted removal of an inherited blocker from both copies of the chair receipt and the blinded response. Both new regression tests failed against that version.
+
+The assessor now checks the principal question and delegated assignments, planning and response phases, and any repeated evidence fields against their receipts. It derives the required gaps from the specialist receipts and checks attribution in the chair's synthesis. A valid fictional request for an opening balance passed full, primer and broker review before the mutations. Rewritten assignments, changed response phases and omitted requests were rejected. The scoped Node run passed 162 tests with no skips.
+
+These checks establish consistency among saved records. They cannot authenticate an external provider, prove reviewer independence or show that a model recognized missing evidence. Existing trial and release requirements remain in force.

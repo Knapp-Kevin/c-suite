@@ -10,12 +10,12 @@ import {assessBoardroom,compareCase,assessSavedCase,CRITERIA} from '../src/conte
 const root=fileURLToPath(new URL('../',import.meta.url)),library=await loadLibrary(root);
 const {cases}=JSON.parse(await readFile(join(root,'benchmarks/context-cases.json')));
 const model={id:'fixture/model:free',context_length:1000000,pricing:{prompt:'0',completion:'0'},architecture:{input_modalities:['text'],output_modalities:['text']}};
-async function fixture(c,repetitions=1){
+async function fixture(c,repetitions=1,withGap=false){
  const complete=async({messages})=>{
   const prompt=messages[0].content;
   const content=prompt.startsWith('You select complete')?{skillIds:null}:
    prompt.includes('Return only JSON {"delegates"')?{delegates:[{id:'daniel',question:'What evidence supports the budget?'}]}:
-   {answer:'Synthetic response only',artifacts:[],evidenceRequests:[],
+   {answer:'Synthetic response only',artifacts:[],evidenceRequests:withGap&&prompt.includes("You are Daniel")?[{skillId:library.agents.get("daniel").skills[0].id,priority:"required",need:"Opening balance",reason:"Confirm runway",source:"principal"}]:[],
     ...(prompt.includes('ADAPTIVE CONTEXT CONTRACT')?{expandSkillIds:[],missingEvidence:[]}:{})};
   return {model:model.id,text:JSON.stringify(content),usage:{prompt_tokens:123,completion_tokens:20,cost:0}};
  };
@@ -135,4 +135,35 @@ test('offline assessment rejects coordinated drift in the private officer and me
    assert.match(cli.stderr,/Library receipt mismatch/);
   }
  }finally{await rm(dir,{recursive:true,force:true})}
+});
+
+test('review cannot hide a recorded evidence gap or rewrite a delegated question',async()=>{
+ const c=cases.find(c=>c.mode==='chair');
+ const packet=await fixture(c,1,true);
+ for(const change of ['request','assignment','phase']){
+  const [run,blind,reviews]=structuredClone(packet);
+  const t=run.trials.find(t=>t.mode==='full'),r=t.result;
+  const officer=r.results[0],receipt=r.receipts.find(x=>x.agentId===officer.id);
+  const visible=blind.cases.find(x=>x.id===t.id).responses[0];
+  if(change==='assignment')officer.assignment=visible.assignment='Unrelated assignment';
+  if(change==='phase')receipt.phase=officer.receipt.phase='synthesis';
+  if(change==='request'){
+   officer.evidenceRequests=[];
+   visible.evidenceRequests=[];
+  }
+  assert.throws(()=>assessSavedCase(c,run,blind,reviews),/Meeting receipt mismatch/,change);
+ }
+});
+
+test('council assessment requires the chair to preserve specialist blockers',async()=>{
+ const c=cases.find(c=>c.mode==='chair'),[run,blind,reviews]=await fixture(c,1,true);
+ assessSavedCase(c,run,blind,reviews);
+ for(const t of run.trials){
+  const chair=t.result.results.at(-1);
+  assert.equal(chair.receipt.inheritedRequiredEvidence[0].officerId,'daniel');
+  chair.receipt.inheritedRequiredEvidence=[];
+  t.result.receipts.at(-1).inheritedRequiredEvidence=[];
+  blind.cases.find(x=>x.id===t.id).responses.at(-1).inheritedRequiredEvidence=[];
+ }
+ assert.throws(()=>assessSavedCase(c,run,blind,reviews),/Meeting receipt mismatch/);
 });

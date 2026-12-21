@@ -202,8 +202,22 @@ function checkMeeting(c,t,model){
  }
  const expected=c.mode==='direct'?[c.officer]:[...r.plan.map(d=>d.id),c.officer];
  check(isDeepStrictEqual(expected,r.results.map(x=>x.id)));
- for(const x of r.results){
+ const chair=c.mode==='chair';
+ if(chair){
+  check(r.receipts[0].agentId===c.officer&&r.receipts[0].phase==='plan'&&
+   r.receipts.at(-1).agentId===c.officer&&r.receipts.at(-1).phase==='synthesis');
+  const required=r.results.slice(0,-1).flatMap(x=>(x.receipt.evidenceRequests??[])
+   .filter(q=>q.priority==='required').map(q=>({...q,officerId:x.id})));
+  check(isDeepStrictEqual(r.results.at(-1).receipt.inheritedRequiredEvidence??[],required));
+ }
+ for(const [i,x] of r.results.entries()){
+  const synthesis=chair&&i===r.results.length-1;
+  check(x.assignment===(chair&&!synthesis?r.plan[i].question:c.question));
   const last=r.receipts.findLast(row=>row.agentId===x.id);
+  check(last?.phase===(synthesis?'synthesis':'response'));
+  for(const key of ['missingEvidence','evidenceRequests']){
+   if(Object.hasOwn(x,key))check(isDeepStrictEqual(x[key],last[key]??[]));
+  }
   check(typeof x.text==='string'&&x.text.trim()&&last&&isDeepStrictEqual(last,x.receipt));
  }
 }
