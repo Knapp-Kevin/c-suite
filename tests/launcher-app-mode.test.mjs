@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
-import {existsSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -27,7 +27,7 @@ async function waitForLauncher(child,label){
 }
 
 test('app launcher enforces workspace-scoped instance identity across duplicate, multi-workspace, spoofed-port, stale-file, and shutdown cases',{timeout:35000},async()=>{
- const profileA=mkdtempSync(join(tmpdir(),'cs-app-a-'));
+ const profileA=mkdtempSync(join(tmpdir(),'Cs-App-A-'));
  const profileB=mkdtempSync(join(tmpdir(),'cs-app-b-'));
  const testPort='4273';
  const baseUrl='http://127.0.0.1:'+testPort;
@@ -51,6 +51,8 @@ test('app launcher enforces workspace-scoped instance identity across duplicate,
   const resA=await waitForLauncher(childA,'App A');
   assert.equal(resA.boundUrl,baseUrl);
   assert.ok(existsSync(instanceFileA),'Live instance metadata file must exist');
+  const identity=await (await fetch(baseUrl+'/api/instance')).json();
+  assert.equal(identity.workspaceDbHash,JSON.parse(readFileSync(instanceFileA,'utf8')).workspaceDbHash);
   const cfg=await (await fetch(baseUrl+'/api/config')).json();
   assert.equal(cfg.inAppCredentials,true);
   assert.equal(cfg.hasKey,false);

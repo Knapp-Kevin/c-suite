@@ -3,9 +3,9 @@ import {createHash,randomUUID,timingSafeEqual} from 'node:crypto';
 import {meetingEvents} from './meeting-events.mjs';
 import {meetingReplay,submissionId} from './meeting-replay.mjs';
 import {assertActive,meetingCancellation} from './meeting-cancellation.mjs';
-import {readFile,writeFile,rename,unlink,mkdir} from 'node:fs/promises';
+import {readFile,writeFile,rename,unlink,mkdir,realpath} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
-import {resolve,dirname} from 'node:path';
+import {resolve,dirname,basename} from 'node:path';
 import {WorkspaceStore,StoreError} from './workspace-store.mjs';
 import {loadLibrary} from './library.mjs';
 import {BoardError,isFree,knownPrice,textModel,runMeeting} from './meeting.mjs';
@@ -26,7 +26,10 @@ const dbResolvedPath=resolve(root,sessionEnv.C_SUITE_DB_PATH??'local/workspace.s
 const profileFilePath=dbResolvedPath+'.inference-profile.json';
 const voiceProfileFilePath=dbResolvedPath+'.voice-profile.json';
 const sessionVoice={endpoint:sessionEnv.C_SUITE_SONIC_RIFT_URL?validateSonicRiftUrl(sessionEnv.C_SUITE_SONIC_RIFT_URL):DEFAULT_SONIC_RIFT_URL,token:typeof sessionEnv.C_SUITE_SONIC_RIFT_TOKEN==='string'?sessionEnv.C_SUITE_SONIC_RIFT_TOKEN.trim():''};
-const workspaceDbHash=createHash('sha256').update(dbResolvedPath.toLowerCase()).digest('hex').slice(0,16);
+// Match the launcher's parent-directory identity without redirecting database I/O.
+const dbParent=dirname(dbResolvedPath);
+const canonicalDb=resolve(await realpath(dbParent).catch(()=>dbParent),basename(dbResolvedPath));
+const workspaceDbHash=createHash('sha256').update(process.platform==='win32'?canonicalDb.toLowerCase():canonicalDb).digest('hex').slice(0,16);
 function validateProfileJson(raw){
  if(typeof raw!=='string'||raw.length>16000)throw new BoardError('Invalid inference profile');
  let p;try{p=strictJson(raw)}catch{throw new BoardError('Invalid inference profile')}
