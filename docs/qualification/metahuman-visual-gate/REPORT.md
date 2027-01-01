@@ -27,14 +27,10 @@ Unmodified source archives and attribution are preserved in [`local/digital-huma
 ## 2. Fitting Methodology & Stage Results
 
 - **No shrinkwrap, no procedural garment generation, no hidden-geometry deletion.**
-- **Stage 1 (Dress Shirt — PASS visually in UE `5.9`):** Joined MotionStudioArts shirt panels + buttons/threads, aligned torso/collar/hips to Daniel's cm-space MetaHuman body (`BodyMesh_1_LOD0` + `FaceMesh_0_LOD0`), removed only the top collar button and gently opened the collar V, posed sleeves via smooth B-spline `ArmLat` lattices to match `upperarm -> lowerarm -> hand`, and transferred all 285 MetaHuman skeletal vertex groups (`POLYINTERP_NEAREST`).
-  - [`evidence/shirt_only_front.png`](evidence/shirt_only_front.png) and [`evidence/shirt_only_3q.png`](evidence/shirt_only_3q.png) show crisp light-blue Oxford cotton, authentic folded open collar, button placket, buttons, pocket, and natural folds.
-- **Stage 2 & 3 (Blazer + Layered Outfit — DEFECTS OBSERVED & REPORTED HONESTLY):**
-  - Extracted blazer fabric objects (`Object_10, 11, 12, 13, 14, 17`) and front/cuff buttons (`Object_26, 27, 4, 28..35, 3`) from `man_black_business_suit.glb`, separated and removed vest front islands (`Object_10.004/005`, `Object_14.000/001`), recolored to dark-navy wool (`M_WovenGarment` + 2K `T_Blazer_N.png`/`T_Blazer_R.png`), posed I-pose sleeves to Daniel's A-pose via temporary `BlazerFitArm`, applied `BlazerTorsoLat` shoulder/chest clearance, and transferred 285 skeletal weights.
-  - **Honest Defects Observed in UE `5.9` Renders:**
-    1. **Missing left-back blazer panel (`+X`):** In [`evidence/06_rear.png`](evidence/06_rear.png), the left-back half of the blazer is missing (the light-blue shirt back is exposed on the viewer's left), because that panel resided in one of the excluded Style3D suit objects (`Object_15` or an excluded island).
-    2. **Shoulder-armhole gaps & bicep shirt poke-through:** In [`evidence/01_front.png`](evidence/01_front.png), [`evidence/02_three_quarter_right.png`](evidence/02_three_quarter_right.png), [`evidence/04_profile_right.png`](evidence/04_profile_right.png), and [`evidence/09_seated_boardroom.png`](evidence/09_seated_boardroom.png), the I-pose-to-A-pose sleeve rotation opened a visible gap at the blazer armhole seam and left light-blue shirt fabric poking through the upper shoulders and biceps.
-    3. **Non-zero geometric intersections:** Multi-pose `BVHTree` polygon-overlap counts remain non-zero (especially `shirt_vs_blazer`).
+- **Stage 1 (Dress Shirt — PASS visually in UE `5.9`):** Fitted MotionStudioArts' `realistic_dress_shirt.glb` (light-blue Oxford cotton, open collar, button placket, buttons, pocket, cuffs). See [`evidence/shirt_only_front.png`](evidence/shirt_only_front.png) and [`evidence/shirt_only_3q.png`](evidence/shirt_only_3q.png).
+- **Stage 2 & 3 (Style3D Blazer — STOPPED AFTER 1 BOUNDED CORRECTIVE PASS):**
+  - Bounded corrective pass (`fit_stage2_blazer.py`): added `Object_15` (`+X` left-back panel, restoring 360° back coverage) and welded coincident seam vertices (`0.25 cm`) before sleeve posing, reducing `shirt_vs_blazer` BVH overlap from `7,439` → `4,335` (neutral) and `10,509` → `6,075` (seated).
+  - **Honest Defects Remaining (Route Stopped):** Welding `0.25 cm` across Style3D's multi-layer shell/lining produced faceted back/lapel shading, and rotating the I-pose sleeves to MetaHuman's A-pose still leaves bicep/back shirt poke-through. Per Track A's 1-pass rule, this Style3D I-pose blazer route is **STOPPED** rather than iterated further.
 
 ---
 
@@ -42,9 +38,9 @@ Unmodified source archives and attribution are preserved in [`local/digital-huma
 
 | Static Pose | `body_vs_shirt` | `face_vs_shirt` | `body_vs_blazer` | `face_vs_blazer` | `shirt_vs_blazer` |
 |---|---:|---:|---:|---:|---:|
-| Neutral A-Pose | 3,735 | 553 | 2,299 | 23 | 7,439 |
-| Seated Boardroom (`spine_02` 8°, arms forward) | 3,908 | 888 | 2,305 | 387 | 10,509 |
-| Arm Gesture Pose | 3,735 | 712 | 2,299 | 134 | 8,621 |
+| Neutral A-Pose | 3,735 | 553 | 1,180 | 51 | 4,335 |
+| Seated Boardroom (`spine_02` 8°, arms forward) | 3,908 | 888 | 1,191 | 195 | 6,075 |
+| Arm Gesture Pose | 3,735 | 712 | 1,184 | 72 | 5,068 |
 
 ---
 
