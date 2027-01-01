@@ -1,0 +1,56 @@
+{
+  "prototype": "prototype-a-trellis-threejs-r180",
+  "vramBaseline": {
+    "gpuName": "NVIDIA GeForce RTX 5070 Ti",
+    "vramUsedMiB": 3558,
+    "gpuUtilPct": 43
+  },
+  "gateC": {
+    "speaking": {
+      "loaded": true,
+      "mode": "speaking",
+      "gazeDeg": 0,
+      "reducedMotion": false,
+      "interruptedCount": 0,
+      "triangles": 5410,
+      "bones": 16,
+      "startupMs": 32
+    },
+    "afterInterrupt": {
+      "loaded": true,
+      "mode": "listening",
+      "gazeDeg": -14,
+      "reducedMotion": false,
+      "interruptedCount": 1,
+      "triangles": 5410,
+      "bones": 16,
+      "startupMs": 32
+    },
+    "reducedThinking": {
+      "loaded": true,
+      "mode": "thinking",
+      "gazeDeg": -14,
+      "reducedMotion": true,
+      "interruptedCount": 1,
+      "triangles": 5410,
+      "bones": 16,
+      "startupMs": 32
+    }
+  },
+  "gateE": {
+    "benchmark": {
+      "frames": 120,
+      "meanMs": 20.006,
+      "p50Ms": 20,
+      "p95Ms": 20.1,
+      "p99Ms": 20.1
+    },
+    "vramActive": {
+      "gpuName": "NVIDIA GeForce RTX 5070 Ti",
+      "vramUsedMiB": 3781,
+      "gpuUtilPct": 77
+    },
+    "vramDeltaMiB": 223
+  },
+  "errors": []
+}
