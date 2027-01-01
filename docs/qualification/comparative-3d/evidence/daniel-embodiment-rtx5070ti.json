@@ -1,0 +1,58 @@
+{
+  "prototype": "daniel-embodiment-blender5.3.1-threejs-r180",
+  "vramBaseline": {
+    "gpuName": "NVIDIA GeForce RTX 5070 Ti",
+    "vramUsedMiB": 2506,
+    "gpuUtilPct": 2
+  },
+  "state": {
+    "loaded": true,
+    "triangles": 6474,
+    "bones": [
+      "Root",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head",
+      "Eye_L",
+      "Eye_R",
+      "Jaw",
+      "Shoulder_L",
+      "UpperArm_L",
+      "Forearm_L",
+      "Shoulder_R",
+      "UpperArm_R",
+      "Forearm_R"
+    ],
+    "morphs": [
+      "blink_L",
+      "blink_R",
+      "mouth_open",
+      "viseme_aa",
+      "viseme_ee",
+      "viseme_oh",
+      "viseme_fv",
+      "smile",
+      "brow_focus"
+    ],
+    "startupMs": 28,
+    "reducedMotion": false,
+    "fallbackActive": false,
+    "draws": 15
+  },
+  "benchmark": {
+    "frames": 120,
+    "meanMs": 20.006,
+    "p50Ms": 20,
+    "p95Ms": 20.1,
+    "p99Ms": 20.2,
+    "fpsEst": 50
+  },
+  "vramActive": {
+    "gpuName": "NVIDIA GeForce RTX 5070 Ti",
+    "vramUsedMiB": 2642,
+    "gpuUtilPct": 4
+  },
+  "vramDeltaMiB": 136,
+  "errors": []
+}

@@ -1,0 +1,162 @@
+{
+  "url": "loopback only",
+  "views": [
+    {
+      "viewport": [
+        1280,
+        900
+      ],
+      "startupMs": 993.7000000011176,
+      "single": {
+        "mode": "single",
+        "profile": "full",
+        "buffer": [
+          1280,
+          900
+        ],
+        "frames": 60,
+        "frameP50": 16.700000000000728,
+        "frameP95": 299.90000000000055,
+        "drawCpuP95": 8.400000000372529,
+        "triangles": 4992,
+        "drawCalls": 2,
+        "draws": 60,
+        "loaded": 1,
+        "webglError": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "textureCount": 1,
+        "geometryCount": 2
+      },
+      "nine": {
+        "mode": "boardroom",
+        "profile": "full",
+        "buffer": [
+          1280,
+          900
+        ],
+        "frames": 60,
+        "frameP50": 33.29999999999927,
+        "frameP95": 750,
+        "drawCpuP95": 7.400000000372529,
+        "triangles": 43390,
+        "drawCalls": 10,
+        "draws": 60,
+        "loaded": 9,
+        "webglError": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "textureCount": 9,
+        "geometryCount": 11
+      },
+      "idleDraws": 0,
+      "rigState": {
+        "mouth": 1,
+        "blink": 0,
+        "yaw": 10,
+        "gaze": 0.7000000000000004,
+        "gesture": 1
+      },
+      "rig": {
+        "mode": "rig",
+        "profile": "full",
+        "buffer": [
+          1280,
+          900
+        ],
+        "frames": 60,
+        "frameP50": 33.400000000001455,
+        "frameP95": 283.40000000000146,
+        "drawCpuP95": 8.900000000372529,
+        "triangles": 8832,
+        "drawCalls": 13,
+        "draws": 60,
+        "loaded": 10,
+        "webglError": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "textureCount": 12,
+        "geometryCount": 23
+      },
+      "contextLossFallback": true,
+      "errors": [],
+      "externalRequests": []
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "startupMs": 408.40000000037253,
+      "single": {
+        "mode": "single",
+        "profile": "full",
+        "buffer": [
+          390,
+          844
+        ],
+        "frames": 60,
+        "frameP50": 16.800000000000182,
+        "frameP95": 266.60000000000036,
+        "drawCpuP95": 11.900000000372529,
+        "triangles": 4992,
+        "drawCalls": 2,
+        "draws": 60,
+        "loaded": 1,
+        "webglError": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "textureCount": 1,
+        "geometryCount": 2
+      },
+      "nine": {
+        "mode": "boardroom",
+        "profile": "full",
+        "buffer": [
+          390,
+          844
+        ],
+        "frames": 60,
+        "frameP50": 66.70000000000073,
+        "frameP95": 1266.6000000000022,
+        "drawCpuP95": 18.200000001117587,
+        "triangles": 43390,
+        "drawCalls": 10,
+        "draws": 60,
+        "loaded": 9,
+        "webglError": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "textureCount": 9,
+        "geometryCount": 11
+      },
+      "idleDraws": 0,
+      "rigState": {
+        "mouth": 1,
+        "blink": 0,
+        "yaw": 10,
+        "gaze": 0.7000000000000004,
+        "gesture": 1
+      },
+      "rig": {
+        "mode": "rig",
+        "profile": "full",
+        "buffer": [
+          390,
+          844
+        ],
+        "frames": 60,
+        "frameP50": 33.299999999995634,
+        "frameP95": 216.6999999999971,
+        "drawCpuP95": 7.900000000372529,
+        "triangles": 8832,
+        "drawCalls": 13,
+        "draws": 60,
+        "loaded": 10,
+        "webglError": 0,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "textureCount": 12,
+        "geometryCount": 23
+      },
+      "contextLossFallback": true,
+      "errors": [],
+      "externalRequests": []
+    }
+  ],
+  "browser": "156.0.8078.159"
+}

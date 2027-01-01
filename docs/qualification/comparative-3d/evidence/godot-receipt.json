@@ -1,0 +1,43 @@
+{
+  "blink": 1.0,
+  "display": "headless",
+  "engine": {
+    "build": "official",
+    "hash": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+    "hex": 264192,
+    "major": 4,
+    "minor": 8,
+    "patch": 0,
+    "status": "stable",
+    "string": "4.8-stable (official)",
+    "timestamp": 0
+  },
+  "errors": [],
+  "loaded_assets": 9,
+  "motion_weights": {
+    "BlinkProbe": 0.0,
+    "JawProbe": 1.0,
+    "NodDown": 0.0,
+    "NodUp": 0.5,
+    "TurnLeft": 0.0,
+    "TurnRight": 1.0
+  },
+  "nine_nodes": 9,
+  "reset": {
+    "blink": 0.0,
+    "gaze": 0.0,
+    "gesture": 0.0,
+    "mouth": 0.0,
+    "yaw": 0.0
+  },
+  "rig_state": {
+    "blink": 0.0,
+    "gaze": 0.70000005265077,
+    "gesture": 0.999999982970102,
+    "mouth": 1.0,
+    "yaw": 9.99999904632568
+  },
+  "single_nodes": 1,
+  "startupMs": 74,
+  "visual": "NOT_RUN"
+}

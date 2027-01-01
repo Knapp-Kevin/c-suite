@@ -1,0 +1,104 @@
+{
+  "engine": "csuite-webgl2-control",
+  "mode": "hardware-webgl",
+  "vramBaseline": {
+    "gpuName": "NVIDIA GeForce RTX 5070 Ti",
+    "driverVersion": "621.47",
+    "vramUsedMiB": 2494,
+    "vramTotalMiB": 16303,
+    "gpuUtilPct": 0
+  },
+  "views": [
+    {
+      "viewport": [
+        1280,
+        900
+      ],
+      "webgl": {
+        "ok": true,
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "vendor": "Google Inc. (NVIDIA)",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "boardroomLoadMs": 287.5,
+      "diagnostics": {
+        "backend": "browser-native-webgl2-gltf",
+        "renderer": "WebKit WebGL",
+        "loadedAssets": 10,
+        "drawCount": 2,
+        "startMs": 245,
+        "lastFrameMs": 0.19999998807907104,
+        "lost": false,
+        "reducedMotion": false,
+        "glError": 0
+      },
+      "rafBenchmark": {
+        "frames": 120,
+        "meanMs": 20.006,
+        "p50Ms": 20,
+        "p95Ms": 20.1,
+        "p99Ms": 20.1,
+        "maxMs": 20.2,
+        "fpsEst": 50
+      },
+      "vramActive": {
+        "gpuName": "NVIDIA GeForce RTX 5070 Ti",
+        "driverVersion": "621.47",
+        "vramUsedMiB": 2664,
+        "vramTotalMiB": 16303,
+        "gpuUtilPct": 0
+      },
+      "vramDeltaMiB": 170,
+      "edgeWorkingSetMB": 1128.2,
+      "contextLossHandled": true,
+      "errors": [],
+      "externalRequests": []
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "webgl": {
+        "ok": true,
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "vendor": "Google Inc. (NVIDIA)",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "boardroomLoadMs": 281.2,
+      "diagnostics": {
+        "backend": "browser-native-webgl2-gltf",
+        "renderer": "WebKit WebGL",
+        "loadedAssets": 10,
+        "drawCount": 2,
+        "startMs": 218.2999999821186,
+        "lastFrameMs": 0.09999999403953552,
+        "lost": false,
+        "reducedMotion": false,
+        "glError": 0
+      },
+      "rafBenchmark": {
+        "frames": 120,
+        "meanMs": 20.006,
+        "p50Ms": 20,
+        "p95Ms": 20.1,
+        "p99Ms": 20.2,
+        "maxMs": 20.2,
+        "fpsEst": 50
+      },
+      "vramActive": {
+        "gpuName": "NVIDIA GeForce RTX 5070 Ti",
+        "driverVersion": "621.47",
+        "vramUsedMiB": 2590,
+        "vramTotalMiB": 16303,
+        "gpuUtilPct": 2
+      },
+      "vramDeltaMiB": 96,
+      "edgeWorkingSetMB": 1167.1,
+      "contextLossHandled": true,
+      "errors": [],
+      "externalRequests": []
+    }
+  ],
+  "browser": "159.0.4402.78"
+}

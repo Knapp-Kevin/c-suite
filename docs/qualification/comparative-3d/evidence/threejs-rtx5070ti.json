@@ -1,0 +1,190 @@
+{
+  "engine": "threejs-r180",
+  "mode": "hardware-webgl",
+  "vramBaseline": {
+    "gpuName": "NVIDIA GeForce RTX 5070 Ti",
+    "driverVersion": "621.47",
+    "vramUsedMiB": 2527,
+    "vramTotalMiB": 16303,
+    "gpuUtilPct": 2
+  },
+  "views": [
+    {
+      "viewport": [
+        1280,
+        900
+      ],
+      "webgl": {
+        "ok": true,
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "vendor": "Google Inc. (NVIDIA)",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "navigationMs": 465.8,
+      "startupMs": 354.90000000596046,
+      "nineLoadMs": 149.3,
+      "single": {
+        "mode": "single",
+        "profile": "full",
+        "buffer": [
+          1280,
+          900
+        ],
+        "frames": 120,
+        "frameP50": 20,
+        "frameP95": 20.100000000000364,
+        "drawCpuP95": 0.20000001788139343,
+        "triangles": 4992,
+        "drawCalls": 2,
+        "draws": 120,
+        "loaded": 1,
+        "webglError": 0,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "textureCount": 1,
+        "geometryCount": 2
+      },
+      "nine": {
+        "mode": "boardroom",
+        "profile": "full",
+        "buffer": [
+          1280,
+          900
+        ],
+        "frames": 120,
+        "frameP50": 20,
+        "frameP95": 20.100000000000364,
+        "drawCpuP95": 0.20000001788139343,
+        "triangles": 43390,
+        "drawCalls": 10,
+        "draws": 120,
+        "loaded": 9,
+        "webglError": 0,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "textureCount": 9,
+        "geometryCount": 11
+      },
+      "rig": {
+        "mode": "rig",
+        "profile": "full",
+        "buffer": [
+          1280,
+          900
+        ],
+        "frames": 120,
+        "frameP50": 20,
+        "frameP95": 20.100000000000364,
+        "drawCpuP95": 0.20000001788139343,
+        "triangles": 8832,
+        "drawCalls": 13,
+        "draws": 120,
+        "loaded": 10,
+        "webglError": 0,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "textureCount": 12,
+        "geometryCount": 23
+      },
+      "idleDraws": 0,
+      "contextLossFallback": true,
+      "vramActive": {
+        "gpuName": "NVIDIA GeForce RTX 5070 Ti",
+        "driverVersion": "621.47",
+        "vramUsedMiB": 2623,
+        "vramTotalMiB": 16303,
+        "gpuUtilPct": 17
+      },
+      "vramDeltaMiB": 96,
+      "edgeWorkingSetMB": 1193.8,
+      "errors": [],
+      "externalRequests": []
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "webgl": {
+        "ok": true,
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "vendor": "Google Inc. (NVIDIA)",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "navigationMs": 132.2,
+      "startupMs": 71.69999998807907,
+      "nineLoadMs": 159.9,
+      "single": {
+        "mode": "single",
+        "profile": "full",
+        "buffer": [
+          390,
+          844
+        ],
+        "frames": 120,
+        "frameP50": 20,
+        "frameP95": 20.200000000000045,
+        "drawCpuP95": 0.20000001788139343,
+        "triangles": 4992,
+        "drawCalls": 2,
+        "draws": 120,
+        "loaded": 1,
+        "webglError": 0,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "textureCount": 1,
+        "geometryCount": 2
+      },
+      "nine": {
+        "mode": "boardroom",
+        "profile": "full",
+        "buffer": [
+          390,
+          844
+        ],
+        "frames": 120,
+        "frameP50": 20,
+        "frameP95": 20.100000000000364,
+        "drawCpuP95": 0.30000001192092896,
+        "triangles": 43390,
+        "drawCalls": 10,
+        "draws": 120,
+        "loaded": 9,
+        "webglError": 0,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "textureCount": 9,
+        "geometryCount": 11
+      },
+      "rig": {
+        "mode": "rig",
+        "profile": "full",
+        "buffer": [
+          390,
+          844
+        ],
+        "frames": 120,
+        "frameP50": 20,
+        "frameP95": 20.199999999999818,
+        "drawCpuP95": 0.30000001192092896,
+        "triangles": 8832,
+        "drawCalls": 13,
+        "draws": 120,
+        "loaded": 10,
+        "webglError": 0,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "textureCount": 12,
+        "geometryCount": 23
+      },
+      "idleDraws": 0,
+      "contextLossFallback": true,
+      "vramActive": {
+        "gpuName": "NVIDIA GeForce RTX 5070 Ti",
+        "driverVersion": "621.47",
+        "vramUsedMiB": 2542,
+        "vramTotalMiB": 16303,
+        "gpuUtilPct": 3
+      },
+      "vramDeltaMiB": 15,
+      "edgeWorkingSetMB": 1228.9,
+      "errors": [],
+      "externalRequests": []
+    }
+  ],
+  "browser": "159.0.4402.78"
+}
