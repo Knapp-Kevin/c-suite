@@ -1,0 +1,23 @@
+{
+  "viewer": "daniel-cc0-threejs-r180",
+  "vramBaseline": {
+    "gpuName": "NVIDIA GeForce RTX 5070 Ti",
+    "vramUsedMiB": 1977,
+    "gpuUtilPct": 0
+  },
+  "statusText": "Daniel ready \u2022 45136 tris \u2022 163 bones \u2022 180 ms",
+  "benchmark": {
+    "frames": 120,
+    "meanMs": 20.007,
+    "p50Ms": 20,
+    "p95Ms": 20.1,
+    "p99Ms": 20.1
+  },
+  "vramActive": {
+    "gpuName": "NVIDIA GeForce RTX 5070 Ti",
+    "vramUsedMiB": 2264,
+    "gpuUtilPct": 2
+  },
+  "vramDeltaMiB": 287,
+  "errors": []
+}
