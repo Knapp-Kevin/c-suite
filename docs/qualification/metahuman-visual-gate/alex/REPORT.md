@@ -1,27 +1,31 @@
-# Track B: Alex Mercer (`MH_Alex`) — Facial Identity Gate (v3)
+# Track B: Alex Mercer (`MH_Alex`) — Facial Identity Gate (v4)
 
 **Status:** **STOPPED AT MANDATORY OWNER LIKENESS ACCEPTANCE GATE**  
 **Target Executive:** Alex Mercer ([`public/portraits/alex.png`](../../../../public/portraits/alex.png))  
 **Engine & Workstation:** Unreal Engine `5.9.0` (`MetaHumanCharacter`, `MetaHumanSDK`, `HairStrands`), Windows 11 Pro, NVIDIA RTX 5070 Ti (16 GB VRAM), AMD Ryzen 7 7800X3D, 64 GB RAM.  
-**Reproducibility Scripts:**
-- Hair groom screening: [`screen_alex_hair.py`](../../../../local/digital-human-qual/prototype-c-metahuman/screen_alex_hair.py) (`WI_Hair_S_SweptUp`, `WI_Hair_S_RecedeMessy`, `WI_Hair_S_SlickBack`)
-- Character build & render: [`build_metahuman_alex.py`](../../../../local/digital-human-qual/prototype-c-metahuman/build_metahuman_alex.py) → `/Game/MetaHumans/Alex/MH_Alex`
+**Reproducibility Script:** [`build_metahuman_alex.py`](../../../../local/digital-human-qual/prototype-c-metahuman/build_metahuman_alex.py) → `/Game/MetaHumans/Alex/MH_Alex`
 
-**Preserved Checkpoints:** `9b9245b` facial landmarks, mature non-shiny skin (`face_texture_index = 4`, `u = 0.56`, `v = 0.52`, `roughness = 0.94`), eyes, eyebrows, matched studio lighting/camera, and neutral temporary `WI_DefaultGarment` are preserved unchanged. `v1` (`a857b2c`) and `v2` (`9b9245b`) renders are archived in [`evidence/v1/`](evidence/v1/) and [`evidence/v2/`](evidence/v2/). `MH_Daniel` (`13964bb`) and Daniel's wardrobe state remain untouched.
+**Preserved Checkpoints:** `v1` (`a857b2c`), `v2` (`9b9245b`), and `v3` (`a0f6dab`) are archived in [`evidence/v1/`](evidence/v1/), [`evidence/v2/`](evidence/v2/), and [`evidence/v3/`](evidence/v3/). `MH_Daniel` (`13964bb`) and Daniel's wardrobe state remain untouched.
 
 **Governance:** Budget `$0.00`. Production rendering architecture remains **UNDECIDED**. GitHub issues `#14` and `#15` remain **OPEN**. Remaining seven executives are held pending Owner approval of Alex's likeness.
 
 ---
 
-## 1. Hairstyle Correction (`v2` `9b9245b` → `v3`)
+## 1. Bounded Appearance Refinements (`v3` `a0f6dab` → `v4`)
 
-- **Groom Selection:** Screened `WI_Hair_S_SweptUp`, `WI_Hair_S_RecedeMessy`, and `WI_Hair_S_SlickBack` against [`public/portraits/alex.png`](../../../../public/portraits/alex.png); selected **`WI_Hair_S_SlickBack`** for its natural swept-back volume on top, soft waves, and clean temple/sideburn silhouette (avoiding tight coils).
-- **Salt-and-Pepper Parameters:** `Melanin = 0.94`, `Whiteness = 0.38`, `Redness = 0.02`, `Roughness = 0.54`, `bUseHighlights = False`.
-- **Shader Note:** Logged UE `5.9` `MetaHumanCharacter` hair groom instance parameters (`Melanin`, `Whiteness`, `Lightness`, `Ombre*`, `Highlights*`); the built-in groom shader does not expose an independent temple-region whitening mask, so `Whiteness = 0.38` provides balanced salt-and-pepper strands without uniform snow-white highlights (temple-specific graying would require a custom groom material/vertex-attribute mask post-export if desired).
+1. **Softer Dry Swept-Back Hair & Increased Silver-Gray (`WI_Hair_S_SlickBack`):**
+   - Increased hair `Roughness` from `0.54` → `0.78` to remove the overly slick sheen for natural dry waves.
+   - Increased `Whiteness` from `0.38` → `0.55` for stronger visible silver-gray salt-and-pepper strands (`Melanin = 0.94`, `Redness = 0.02`, `bUseHighlights = False`).
+2. **Warmer, Slightly Darker Olive-Tan Complexion:**
+   - Adjusted `skin.u` from `0.56` → `0.66` and `skin.v` from `0.52` → `0.56` (`face_texture_index = 4`, `body_texture_index = 3`, `roughness = 0.94`).
+3. **Softened Brow Tension & Subtle Closed-Mouth Smile:**
+   - Preserved `v3` jaw, chin, cheekbone, and nose structure unchanged.
+   - Relaxed glabella/inner-brow tension (`+0.12` inner brow lift, `-0.08` outer brow) and added gentle closed-mouth corner lift (`dz = +0.42`, `dx = +5.5%`, `dy = +0.18`) plus warm lower-lid lift (`+0.14`).
+4. **Matched-Reference Photography:** Preserved `v3` telephoto portrait framing (`FOV = 23.0°`, `12°` angle), `180×180` softboxes, cool navy-slate backdrop, and neutral temporary `WI_DefaultGarment`.
 
 ---
 
-## 2. Visual Acceptance Evidence (`v3`)
+## 2. Visual Acceptance Evidence (`v4`)
 
 | View | File |
 |---|---|
@@ -35,4 +39,11 @@
 
 ---
 
-**Next Action:** Awaiting Owner decision at the likeness acceptance gate for Alex Mercer (`v3`).
+## 3. Candid Visual Assessment
+
+- **Improvements:** `WI_Hair_S_SlickBack` now reads noticeably drier and more natural (`Roughness = 0.78`) with stronger silver-gray salt-and-pepper strands (`Whiteness = 0.55`); complexion (`u = 0.66, v = 0.56`) is warmer and closer to `public/portraits/alex.png`; brow tension is softer.
+- **Honest Note:** Static landmark translation produces a composed, relaxed mouth rather than a full rig-posed smile (which can be driven via facial rig/blendshapes once facial likeness is approved).
+
+---
+
+**Next Action:** Awaiting Owner decision at the likeness acceptance gate for Alex Mercer (`v4`).
