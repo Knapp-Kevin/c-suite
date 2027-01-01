@@ -97,3 +97,51 @@ Measured directly from evaluated `Body` skeletal sockets (`middle_01_l/r` palm b
 1. **Palm-to-Table Variance on Seats 4 & 7 (`13.3–16.5 mm`):** Left-right clavicle/shoulder asymmetry and `inner_daniel` arm calibration left Seats 4 and 7 `3–6 mm` above the strict `<= 10 mm` threshold after the single bounded corrective pass.
 2. **Neutral `WI_DefaultGarment` Cloth Sleeve Flare:** `ChaosClothComponent` remains in its A-pose rest shape on short sleeves when `ChaosCloth` simulation is disabled during Sequencer playback.
 3. **Individual Likenesses & Standalone `-game` Packaging:** Seats `2–7, 9` remain technical placeholders pending Owner visual approval of the 7 faces at `21f26c8`, and persistent Blueprint packaging (`build_meta_human`) remains gated on cloud auto-rigging.
+
+
+---
+
+## 7. Bounded Corrective Qualification (`v2` — Post-`2888140` Review)
+
+An independent review of `2888140` identified backward-extending lower-body legs in the nine-seat wide renders, `11/18` palms outside `0–10 mm`, and `WI_DefaultGarment` sleeve flare. One diagnostic pass (`diag_lower_body_and_cloth.py`) and one bounded corrective pass (`build_nine_seat_rehearsal.py`) were executed.
+
+### 7.1 Root-Cause Diagnosis & Lower-Body Fix
+
+- **Root Cause:** `thigh_l/r` (`-75°`) and `calf_l/r` (`+75°`) used inverted world-axis signs relative to UE's left-handed `q_axis_angle` convention, swinging thighs backward behind the chair instead of forward (`+Y` in actor local space).
+- **Correction:** Inverted lower-body flexion to **`thigh_l/r = +82°`**, **`calf_l/r = -82°`**, **`foot_l/r = 0°`**, and shifted seat roots `4–5 cm` back toward the chair backrests (`Seat 1: X=-253`, `Side Inner: Y=±108`, `Side Outer: Y=±100`).
+- **Verified Forward Projection:** All 9 seats now extend **`+47.5 cm` to `+50.3 cm` forward** beneath `SM_ConferenceTable`, with feet planted on `BoardroomShell` (`Z = 0 cm`) and zero legs behind any chair.
+
+| Before (`2888140`) vs. After (`v2`) Wide Comparison | After Wide Angle B (`v2`) |
+|---|---|
+| ![Before vs After Wide A](evidence/v2/before_after_wide_a.png) | ![After Wide B](evidence/v2/after_nine_seat_wide_b.png) |
+
+| Unobstructed Front (Table Hidden for Leg/Foot Check) | Unobstructed Side (Legs Under Table) | Unobstructed Rear (Zero Legs Behind Chair) |
+|---|---|---|
+| ![Diag Front](evidence/v2/diag_front.png) | ![Diag Side](evidence/v2/diag_side.png) | ![Diag Rear](evidence/v2/diag_rear.png) |
+
+| Preserved Seat 1 (`MH_Alex` v4) | Preserved Seat 8 (`MH_Daniel_TechTest` `13964bb`) |
+|---|---|
+| ![After Seat 1](evidence/v2/after_seat1_closeup.png) | ![After Seat 8](evidence/v2/after_seat8_closeup.png) |
+
+### 7.2 Evaluated Deformed Geometry & Raycast Surface Proximity (`v2`)
+
+Measured via `UE::SystemLibrary::LineTraceSingle` (`TRACE_TYPE_QUERY1`, `bTraceComplex=True`) from evaluated skeletal surface sockets against `ConferenceTable` and `BoardroomShell` (`nine_seat_metrics_v2.json`):
+
+| Seat | `calf_fwd` (cm) | `foot_fwd` (cm) | `foot_l / foot_r` Z (cm) | `foot` Raycast Hit | `palm_l` Gap (mm) | `palm_r` Gap (mm) | `palm` Raycast Hit |
+|---|---|---|---|---|---|---|---|
+| **1** (`alex`) | `+50.3` | `+48.6` | `9.03 / 9.30` | `BoardroomShell` | `+32.8` | `+33.5` | `ConferenceTable` |
+| **2** (`marcus`) | `+49.1` | `+47.5` | `9.57 / 9.66` | `BoardroomShell` | `+26.7` | `+26.9` | `ConferenceTable` |
+| **3** (`priya`) | `+50.3` | `+48.6` | `9.03 / 9.30` | `BoardroomShell` | `+29.8` | `+29.9` | `ConferenceTable` |
+| **4** (`elena`) | `+49.1` | `+47.5` | `9.57 / 9.66` | `BoardroomShell` | `+34.8` | `+35.3` | `ConferenceTable` |
+| **5** (`nadia`) | `+50.3` | `+48.6` | `9.03 / 9.30` | `BoardroomShell` | `+37.7` | `+38.4` | `ConferenceTable` |
+| **6** (`adrian`) | `+50.3` | `+48.6` | `9.03 / 9.30` | `BoardroomShell` | `+37.9` | `+38.6` | `ConferenceTable` |
+| **7** (`morgan`) | `+49.1` | `+47.5` | `9.57 / 9.66` | `BoardroomShell` | `+35.2` | `+35.7` | `ConferenceTable` |
+| **8** (`daniel`) | `+49.1` | `+47.5` | `9.57 / 9.66` | `BoardroomShell` | `+30.9` | `+31.3` | `ConferenceTable` |
+| **9** (`samira`) | `+50.3` | `+48.6` | `9.03 / 9.30` | `BoardroomShell` | `+26.9` | `+27.3` | `ConferenceTable` |
+
+### 7.3 `v2` Corrective Dispositions
+
+- **Lower-Body Orientation & Seat/Floor Contact:** **PASS** (9/9 seats extend `+47.5..+50.3 cm` forward under the table; feet planted on `BoardroomShell`; zero legs behind chairs).
+- **Nonpenetrating Palm Contact (`0–10 mm`):** **PARTIAL** (`18/18` palms are nonpenetrating over `ConferenceTable`, but torso/spine lean in `build_nine_seat_rehearsal.py` lifted resting palms to `+26.7..+38.6 mm` above the tabletop rather than within `0–10 mm`).
+- **Neutral Garment Sleeve Deformation (`WI_DefaultGarment`):** **FAIL / Unresolved** (enabling `ChaosClothComponent` simulation in Editor did not re-drape the A-pose cloth proxy in Sequencer playback; sleeve flare and vertical shorts clipping through the seat cushion remain).
+- **Checkpoint, Lip-Sync & Attention Preservation:** **PASS** (`MH_Daniel`, `MH_Alex`, all 7 pending faces untouched; `Seat 6 -> Seat 8` occlusion rerouted; peak head velocity `<= 35.9 deg/s`; 260-curve lip-sync preserved).
