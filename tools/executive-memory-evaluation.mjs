@@ -146,11 +146,13 @@ async function prepareCase(c,library,model){
   const selection=selected(org,c.selection.meetings.map(k=>meetings.get(k)),c.selection.decisions.map(k=>decisions.get(k)));
   const pool=buildReviewedMemoryPool(store,selection),input=inp(org,c.officer,c.question,model,c.currentPeers??[]);
   const common={store,selection,expectedPoolSha256:pool.receipt.sha256,library,model};
-  let q,prerequisiteBudgets=[];
+  let q,prerequisiteBudgets=[],prerequisitePrompts=[];
   if(c.currentPeers){
    const phases=[...c.currentPeers.map(p=>({input,officerId:p.id,phase:'response',task:p.question})),{input,officerId:'alex',phase:'synthesis',task:c.question,peers:c.currentPeers}];
    const round=qualifyExecutiveMemoryRound({...common,phases});
    prerequisiteBudgets=round.phases.slice(0,-1).map(p=>({officerId:p.receipt.officerId,phase:p.receipt.phase,qualificationSha256:p.receipt.sha256,baseline:p.receipt.baseline,memory:p.receipt.selected}));
+   prerequisitePrompts=round.phases.slice(0,-1).map((p,i)=>({officerId:p.receipt.officerId,phase:p.receipt.phase,task:phases[i].task,packetSha256:p.receipt.packetSha256,
+    baselineMessages:p.baselineMessages,memoryMessages:p.messages,baselinePromptSha256:hash(p.baselineMessages),memoryPromptSha256:hash(p.messages)}));
    q=round.phases.at(-1);
   }else q=qualifyExecutiveMemory({...common,input,officerId:c.officer,phase:'response'});
   const memory=q.messages,baseline=q.baselineMessages;
@@ -166,7 +168,7 @@ async function prepareCase(c,library,model){
   };
   const arms={baseline:{messages:baseline,wire:budget(model,baseline,3000)},memory:{messages:memory,wire:budget(model,memory,3000)}};
   ensure(arms.baseline.wire.remaining>=0&&arms.memory.wire.remaining>=0,'Protected pair cannot fit declared context');
-  return {references,reviewedPoolSha256:pool.receipt.sha256,qualificationSha256:q.receipt.sha256,packetSha256:q.receipt.packetSha256,counts:q.receipt.counts,ranking:q.receipt.ranking,prerequisiteBudgets,arms};
+  return {references,reviewedPoolSha256:pool.receipt.sha256,qualificationSha256:q.receipt.sha256,packetSha256:q.receipt.packetSha256,counts:q.receipt.counts,ranking:q.receipt.ranking,prerequisiteBudgets,prerequisitePrompts,arms};
  }finally{lane.dispose()}
 }
 export function memoryCorpus(){validateCorpus();return copy(corpus)}
@@ -190,7 +192,7 @@ export async function prepareMemoryEvaluation({model,repetitions=1}){
  // model catalog and bytes are inputs; actual model admission remains held.
  return stamp({schema:'executive-memory-pairs-v1',corpusSha256,scope:corpus.scope,model:copy(model),repetitions,cases,trials,requiredContext:Math.max(...trials.map(t=>t.wire.wireBytes+t.wire.output+t.wire.reserve),...cases.flatMap(c=>c.prerequisiteBudgets.flatMap(b=>[b.baseline,b.memory].map(v=>v.wireBytes+v.output+v.reserve))))});
 }
-function inspectPlan(plan){
+export function inspectPlan(plan){
  const p=unstamp(plan);ensure(p.schema==='executive-memory-pairs-v1'&&p.corpusSha256===validateCorpus()&&[1,2,3].includes(p.repetitions),'Invalid frozen plan');
  modelOkay(p.model);
  ensure(p.cases.length===caseIds.length&&JSON.stringify(p.cases.map(c=>c.caseId))===JSON.stringify(caseIds)&&p.trials.length===caseIds.length*2*p.repetitions&&unique(p.trials.map(t=>t.trialId)),'Incomplete or duplicate pair plan');

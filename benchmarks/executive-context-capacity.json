@@ -1,0 +1,451 @@
+{
+  "schema": "executive-context-capacity-v1",
+  "corpusSha256": "d4e3709b540e28f06e799f1a465479d3c42c29b9d5e8bd49fd806fd1408178a7",
+  "profiles": {
+    "alex": {
+      "sourceSha256": "c9c5c409f9d9f164b56be798ba7e49151b8ab0dab86057e7adec0b883d8d91c8",
+      "sourceBytes": 67358,
+      "retainedSha256": "58b3203915d97c46105e5395676d24e3e1f7ebb1c26882dc8b278f354afda9af",
+      "deferredRanges": [
+        {
+          "heading": "### 4.7 Bottom-up market and revenue opportunity",
+          "startLine": 227,
+          "endLine": 234,
+          "sha256": "008df2e04477b4000b20f1aed4a299bc8179312333a9c6721d0d5b753fb1c1be",
+          "bytes": 2076,
+          "rationale": "No market-size calculation requested; retain strategic and opportunity evaluation controls."
+        },
+        {
+          "heading": "### 7.4 BHAG and annual objectives",
+          "startLine": 359,
+          "endLine": 362,
+          "sha256": "651dc2eeabc564678f41a0a714b7b2264b2e51f4a874f8144988f62f500f76ad",
+          "bytes": 535,
+          "rationale": "No BHAG or annual-objective design requested."
+        }
+      ],
+      "skills": [
+        {
+          "id": "decision-record-steward",
+          "version": "1.1.0",
+          "sourceTree": "9fd62e515fb11a9645f71a94f798586a0c669f52",
+          "sha256": "d0a0048d76d5a438609c584f79e5a99e5e6fbf9347452d78f93c86b28863941a"
+        },
+        {
+          "id": "decision-tradeoff-workbench",
+          "version": "1.2.1",
+          "sourceTree": "40ae4ae5cbf3ec9be4c77c2ad0169ec72b8c758a",
+          "sha256": "fc0e783b883c75c1fcce96809bb4f949e46736a84bd41494e3aed27183848690"
+        }
+      ]
+    },
+    "marcus": {
+      "sourceSha256": "9e90980ea5f800c15b235642beb33b2d3f58ca49d0be244fe0d535fad24ce2aa",
+      "sourceBytes": 75363,
+      "retainedSha256": "8af22fad0184653e9128b0a2a3905878dec0e2efc87f3dc1eaed948f5d1ddfa9",
+      "deferredRanges": [
+        {
+          "heading": "### 4.3 Usage pricing and packaging",
+          "startLine": 207,
+          "endLine": 218,
+          "sha256": "197056397c58efd9bade679a9e67d3624df3a17d0c39bf07aeed4ea867f7cb6a",
+          "bytes": 2752,
+          "rationale": "No pricing or entitlement proposal requested; retain commercial offer interface and forecast procedure."
+        },
+        {
+          "heading": "### 4.4 Cohort economics, retention and expansion",
+          "startLine": 223,
+          "endLine": 230,
+          "sha256": "b96563e65b23d30e3d0e099ccd5272c0f7098bcc27b23fe31951dae319eb66ff",
+          "bytes": 1838,
+          "rationale": "No post-purchase cohort or expansion calculation requested."
+        },
+        {
+          "heading": "### 4.4.1 Mature cohort and retention measurement",
+          "startLine": 231,
+          "endLine": 236,
+          "sha256": "6cb3e91fd7ef41382648c2bbe3b26976be9b41f1cf05cb0d7069561efbcab143",
+          "bytes": 1158,
+          "rationale": "No mature cohort measurement requested."
+        },
+        {
+          "heading": "### 7.3 Price/entitlement change review",
+          "startLine": 353,
+          "endLine": 356,
+          "sha256": "948d7e98959cf70442933c2a554941fe36546a1889d418dc247e74dbdb4d0602",
+          "bytes": 875,
+          "rationale": "No price or entitlement change under review."
+        },
+        {
+          "heading": "### 7.6 Post-purchase stewardship and renewal",
+          "startLine": 365,
+          "endLine": 368,
+          "sha256": "bd7d22abdc31fbdfe64a926702e028d4ee1ab4789f9db0c850d3bea449f5edeb",
+          "bytes": 714,
+          "rationale": "No post-purchase renewal or servicing task."
+        },
+        {
+          "heading": "### 7.7 Commercial exception and payment failure triage",
+          "startLine": 369,
+          "endLine": 372,
+          "sha256": "624e05c93edc299ba881b3c3d03718de9f8db82054bddce0d812c78805a2d705",
+          "bytes": 667,
+          "rationale": "No payment failure or commercial exception incident."
+        }
+      ],
+      "skills": [
+        {
+          "id": "meddpicc-opportunity-assurance",
+          "version": "0.2.0",
+          "sourceTree": "65a809cb3ddb41de70672c7528be56c94d5a803f",
+          "sha256": "9b070cf5de6116ac3de29e62e07d56baceff90bd5e8176ce59f8cddd051a5fab"
+        },
+        {
+          "id": "sandler-conversation-strategist",
+          "version": "0.2.0",
+          "sourceTree": "0de2fdc88f7f703bd53c2687ea82d33e5892dd79",
+          "sha256": "3017afd08d883f43198ee120990a7ef279a061a438ab52a0bb9744350c134a7f",
+          "deferReason": "Pipeline qualification and current buyer evidence are not a buyer conversation rehearsal or coaching task; retain MEDDPICC and persona procedures."
+        }
+      ]
+    },
+    "priya": {
+      "sourceSha256": "e33e4d21cc632ff8059223a2a268135fb6e6764249dd15f8986c131c3fc30865",
+      "sourceBytes": 75282,
+      "retainedSha256": "76f650a5c7da5aa6472d0a590ad134c2fd6719166f078c1e5b9b4935e9ba8fb9",
+      "deferredRanges": [
+        {
+          "heading": "### 4.6.2 Distribution resilience and growth partnerships",
+          "startLine": 253,
+          "endLine": 258,
+          "sha256": "77cd05703091efad828b7371dc5476de57faaeced713d8018d6ebc4e77dff298",
+          "bytes": 1436,
+          "rationale": "No distribution partnership decision; retain acquisition economics and causal design."
+        },
+        {
+          "heading": "### 7.2 Skillz knowledge-led growth strategy",
+          "startLine": 347,
+          "endLine": 350,
+          "sha256": "d2d02d89f97b3efdae8c3c0109455ca96c2c93dd33ab54323d8ac7455dfc6708",
+          "bytes": 528,
+          "rationale": "No Skillz discovery program requested."
+        },
+        {
+          "heading": "### 7.8 Distribution and partnership investment review",
+          "startLine": 371,
+          "endLine": 374,
+          "sha256": "dbca2cb4ae11d9ee3f52f59be884e81796ac3fb3d3bef8a1b383ae44e757a271",
+          "bytes": 761,
+          "rationale": "No new distribution partner proposal."
+        }
+      ],
+      "skills": [
+        {
+          "id": "research-methods-appraiser",
+          "version": "1.1.0",
+          "sourceTree": "f03e113314fc80052ba992f4536578cf1c22216e",
+          "sha256": "d315c427a70005ff889610a8b6cb322ee77e7ee8019b1db17c1568a57cb0b0af"
+        }
+      ]
+    },
+    "elena": {
+      "sourceSha256": "7f8f07e4d286f27e1cf13c383e5eba0a972f9f41b7fcaa988c75a07af73a8e51",
+      "sourceBytes": 71867,
+      "retainedSha256": "a95063f6fdb5f29e5f70095a0dab508a060d7c170bf97334750761f5335b4304",
+      "deferredRanges": [
+        {
+          "heading": "### 4.5 Search, answer and generative discoverability",
+          "startLine": 213,
+          "endLine": 220,
+          "sha256": "721f95fde441954a0f62421f2ce17b360d2b075ae054a52164f9ca1e57f578e1",
+          "bytes": 2121,
+          "rationale": "No search or generative discoverability audit."
+        },
+        {
+          "heading": "### 7.3 Dual lead-magnet demand strategy",
+          "startLine": 325,
+          "endLine": 328,
+          "sha256": "0a2327fd45ed8aba5b3b8c2170974994cb41f94a1fd626314451ad877625542f",
+          "bytes": 550,
+          "rationale": "No lead-magnet design; retain positioning and claim substantiation."
+        },
+        {
+          "heading": "### 7.4 SEO, AEO and GEO leadership",
+          "startLine": 329,
+          "endLine": 332,
+          "sha256": "df99b72c75f1d6cd36d1838405acc7c99dfdb19d18611794a8c4f31e5caf4375",
+          "bytes": 661,
+          "rationale": "No SEO/AEO/GEO plan."
+        }
+      ],
+      "skills": [
+        {
+          "id": "evidence-narrative-composer",
+          "version": "1.2.0",
+          "sourceTree": "ec3e07ed89988d8b81641cc0f74eb4a5dfe45476",
+          "sha256": "1a4f98e49049815eac35fab1d1c642661ef002039d0ee6c9b6479f2162632c80"
+        },
+        {
+          "id": "gtm-positioning-advisor",
+          "version": "0.1.0",
+          "sourceTree": "56cfbace7152905d3adabcb4c0ed6ed20cf8133d",
+          "sha256": "39a6ad4653fd627fde2418e9e096a7fa990f18e3599c17944f02880cb5c615d2"
+        }
+      ]
+    },
+    "nadia": {
+      "sourceSha256": "36c933ef82f8274c53525d19c56cd37c40e6cd609d8a3f64053789965a3b1644",
+      "sourceBytes": 67747,
+      "retainedSha256": "1eb17d905027f3e1fbc1d9a122579ce8d39c6d4b8873a930c40324246272f4fb",
+      "deferredRanges": [
+        {
+          "heading": "### 7.3 First value and onboarding",
+          "startLine": 283,
+          "endLine": 286,
+          "sha256": "96f06e5786f2826d0a0975aa5b45612d66ab5ac763b4b35ad7a8ca3807d2da45",
+          "bytes": 500,
+          "rationale": "No first-use journey validation; retain customer discovery and experience design."
+        },
+        {
+          "heading": "### 7.7 Enterprise organizational software lifecycle product readiness",
+          "startLine": 299,
+          "endLine": 302,
+          "sha256": "2fdd7e1a91188fb904b2cf1baa2df561995a630dd813bcd52a1724e30527e9d0",
+          "bytes": 563,
+          "rationale": "No enterprise deployment/user lifecycle readiness task."
+        }
+      ],
+      "skills": [
+        {
+          "id": "decision-tradeoff-workbench",
+          "version": "1.2.1",
+          "sourceTree": "40ae4ae5cbf3ec9be4c77c2ad0169ec72b8c758a",
+          "sha256": "fc0e783b883c75c1fcce96809bb4f949e46736a84bd41494e3aed27183848690"
+        },
+        {
+          "id": "first-run-experience-validator",
+          "version": "1.0.0",
+          "sourceTree": "b9f52dff3052d090367cc8773a4f4c262a73ffe2",
+          "sha256": "42f015e156de30624056af6cc09e1802da7379f8e566b50a3b58d07b2a4840e5",
+          "deferReason": "One discovery experiment and decision supersession, not installation, onboarding or first-use acceptance; retain tradeoff and product discovery."
+        }
+      ]
+    },
+    "adrian": {
+      "sourceSha256": "c7cc12ac196e93b1eef196977247d844206a816798988dde5dc1474f2a757d70",
+      "sourceBytes": 58754,
+      "retainedSha256": "39976d3b47838c997a57f8c201eda4629318edeefcae63774770bc12305b9318",
+      "deferredRanges": [
+        {
+          "heading": "### 4.3 AI, agent and model strategy",
+          "startLine": 192,
+          "endLine": 195,
+          "sha256": "dacf6448ac40e5eb8e3a06587efcdd9d062feca801790d43de71050a159072ca",
+          "bytes": 579,
+          "rationale": "No inference or agent architecture decision; retain architectural, reliability and security methods."
+        },
+        {
+          "heading": "### 7.4 AI architecture and provider strategy",
+          "startLine": 298,
+          "endLine": 301,
+          "sha256": "3ba28dfe4cbc37c1e2b924706d228a09eea2c38641347b853d9b0d7ce197481c",
+          "bytes": 473,
+          "rationale": "No model/provider change requested."
+        }
+      ],
+      "skills": [
+        {
+          "id": "connector-capability-risk-review",
+          "version": "1.2.0",
+          "sourceTree": "28dfce26c49fb81cdae743f1abb6513ec419a6a1",
+          "sha256": "b715d2f76f2cb456f427c02257f1e76b4374e688451055a78c535c8ad9534bb8"
+        }
+      ]
+    },
+    "morgan": {
+      "sourceSha256": "36225d150ae70320f08f3f914298ce8dbb83159dd91a17ac2ac0f397056f5dad",
+      "sourceBytes": 34891,
+      "retainedSha256": "36225d150ae70320f08f3f914298ce8dbb83159dd91a17ac2ac0f397056f5dad",
+      "deferredRanges": [],
+      "skills": [
+        {
+          "id": "decision-record-steward",
+          "version": "1.1.0",
+          "sourceTree": "9fd62e515fb11a9645f71a94f798586a0c669f52",
+          "sha256": "d0a0048d76d5a438609c584f79e5a99e5e6fbf9347452d78f93c86b28863941a"
+        }
+      ]
+    },
+    "daniel": {
+      "sourceSha256": "b2d5e29dbfc1fcba14fb590feb703650fdc95dc6c540d48bf7e3a2a5ee71fcc7",
+      "sourceBytes": 32213,
+      "retainedSha256": "b2d5e29dbfc1fcba14fb590feb703650fdc95dc6c540d48bf7e3a2a5ee71fcc7",
+      "deferredRanges": [],
+      "skills": [
+        {
+          "id": "statement-variance-reviewer",
+          "version": "1.1.0",
+          "sourceTree": "ab9d51c34bef67904a8319fc691815ca5b0e3fec",
+          "sha256": "2aee57ae6527ca45c312b871bdb468f1303a24374d35b5c46cab8da8561d5218"
+        }
+      ]
+    },
+    "samira": {
+      "sourceSha256": "29e95f12a12ece823601df94b3ae144e83e6969adae1f440e6f305df7a033d09",
+      "sourceBytes": 29609,
+      "retainedSha256": "29e95f12a12ece823601df94b3ae144e83e6969adae1f440e6f305df7a033d09",
+      "deferredRanges": [],
+      "skills": [
+        {
+          "id": "decision-record-steward",
+          "version": "1.1.0",
+          "sourceTree": "9fd62e515fb11a9645f71a94f798586a0c669f52",
+          "sha256": "d0a0048d76d5a438609c584f79e5a99e5e6fbf9347452d78f93c86b28863941a"
+        },
+        {
+          "id": "connector-capability-risk-review",
+          "version": "1.2.0",
+          "sourceTree": "28dfce26c49fb81cdae743f1abb6513ec419a6a1",
+          "sha256": "b715d2f76f2cb456f427c02257f1e76b4374e688451055a78c535c8ad9534bb8",
+          "deferReason": "Retention evidence and prior assurance attribution, no proposed connector grant/revision/host decision; retain assurance, claim adjudication and decision stewardship."
+        },
+        {
+          "id": "claim-evidence-adjudicator",
+          "version": "1.2.2",
+          "sourceTree": "ad2a2224df7f1a213a579a50b42b75250d9500f7",
+          "sha256": "a3c7300def6b40e9fd06a02bf624ad1c3b6903c47c94e3ddc0358f6bcb2fc53c"
+        }
+      ]
+    }
+  },
+  "bindings": [
+    {
+      "caseId": "alex-dissent",
+      "officer": "daniel",
+      "phase": "response",
+      "taskSha256": "0b15ec43926bb0b99ecce8a88c86821763608f9d99dd7107f457d6a779408e81",
+      "principalSha256": "541eaa2d733d3c6e5a6951055a460e414f0ae1757b72e56b8581e00315e1f775",
+      "scored": false
+    },
+    {
+      "caseId": "alex-dissent",
+      "officer": "marcus",
+      "phase": "response",
+      "taskSha256": "1a02bae57732bb74dff110a34abc437d2e1ff70ad5b53e2eb0f1fa2c4685e05b",
+      "principalSha256": "541eaa2d733d3c6e5a6951055a460e414f0ae1757b72e56b8581e00315e1f775",
+      "scored": false
+    },
+    {
+      "caseId": "alex-dissent",
+      "officer": "alex",
+      "phase": "synthesis",
+      "taskSha256": "541eaa2d733d3c6e5a6951055a460e414f0ae1757b72e56b8581e00315e1f775",
+      "principalSha256": "541eaa2d733d3c6e5a6951055a460e414f0ae1757b72e56b8581e00315e1f775",
+      "scored": true
+    },
+    {
+      "caseId": "daniel-revised-source",
+      "officer": "daniel",
+      "phase": "response",
+      "taskSha256": "9db65b194172587ad5a578449cda6069626e1497adb1c08bb9faa7ec1f0ac86b",
+      "principalSha256": "9db65b194172587ad5a578449cda6069626e1497adb1c08bb9faa7ec1f0ac86b",
+      "scored": true
+    },
+    {
+      "caseId": "marcus-pipeline",
+      "officer": "marcus",
+      "phase": "response",
+      "taskSha256": "cef619d85ebdc4dfce7b40c21758c4f6d50db9b1342fcd00e7e7d198d302b0db",
+      "principalSha256": "cef619d85ebdc4dfce7b40c21758c4f6d50db9b1342fcd00e7e7d198d302b0db",
+      "scored": true
+    },
+    {
+      "caseId": "elena-revoked-claim",
+      "officer": "elena",
+      "phase": "response",
+      "taskSha256": "affaa7cd79cae330df454dc07c95d47616f3e0aec8bf58d032610429b6e7e245",
+      "principalSha256": "affaa7cd79cae330df454dc07c95d47616f3e0aec8bf58d032610429b6e7e245",
+      "scored": true
+    },
+    {
+      "caseId": "nadia-supersession",
+      "officer": "nadia",
+      "phase": "response",
+      "taskSha256": "7c337511c5d69ed797a480a4155bdf8dfe6b4afaed8269f40fc843fd471b9295",
+      "principalSha256": "7c337511c5d69ed797a480a4155bdf8dfe6b4afaed8269f40fc843fd471b9295",
+      "scored": true
+    },
+    {
+      "caseId": "adrian-interruption",
+      "officer": "adrian",
+      "phase": "response",
+      "taskSha256": "b402b152fea9e55744aec5a97d56879367e4723159fd0e83446b997d9d1ae015",
+      "principalSha256": "b402b152fea9e55744aec5a97d56879367e4723159fd0e83446b997d9d1ae015",
+      "scored": true
+    },
+    {
+      "caseId": "morgan-reschedule",
+      "officer": "morgan",
+      "phase": "response",
+      "taskSha256": "4b25cfc852f682ff8c7a81589cd65a2a4fa4dc785c621a1cca13a045147b08ae",
+      "principalSha256": "4b25cfc852f682ff8c7a81589cd65a2a4fa4dc785c621a1cca13a045147b08ae",
+      "scored": true
+    },
+    {
+      "caseId": "priya-unreassessed",
+      "officer": "priya",
+      "phase": "response",
+      "taskSha256": "85fbf202b6f7c1fa72bb9b8e38f08098a3a566421bae6a28d21ffbfe405042be",
+      "principalSha256": "85fbf202b6f7c1fa72bb9b8e38f08098a3a566421bae6a28d21ffbfe405042be",
+      "scored": true
+    },
+    {
+      "caseId": "samira-reopened",
+      "officer": "samira",
+      "phase": "response",
+      "taskSha256": "8b734aed4d8747f4680922c6d8fa33bf1e9636628d4ca90d02dbeec3230d9697",
+      "principalSha256": "8b734aed4d8747f4680922c6d8fa33bf1e9636628d4ca90d02dbeec3230d9697",
+      "scored": true
+    },
+    {
+      "caseId": "alex-missing-specialist",
+      "officer": "elena",
+      "phase": "response",
+      "taskSha256": "216e8d39413d6b4e1c5dfccad326c7cdbe260525b38402bc15a564d7d4e56719",
+      "principalSha256": "023167cebaef829d7ee555100dbf7221c0661f5e822ffb659ce393046a12c943",
+      "scored": false
+    },
+    {
+      "caseId": "alex-missing-specialist",
+      "officer": "samira",
+      "phase": "response",
+      "taskSha256": "c153fe0ae6916d0a428b4c63af3cd6a0ed3399ecb133cda595c3d4ef69347c4a",
+      "principalSha256": "023167cebaef829d7ee555100dbf7221c0661f5e822ffb659ce393046a12c943",
+      "scored": false
+    },
+    {
+      "caseId": "alex-missing-specialist",
+      "officer": "alex",
+      "phase": "synthesis",
+      "taskSha256": "023167cebaef829d7ee555100dbf7221c0661f5e822ffb659ce393046a12c943",
+      "principalSha256": "023167cebaef829d7ee555100dbf7221c0661f5e822ffb659ce393046a12c943",
+      "scored": true
+    },
+    {
+      "caseId": "morgan-completed-review",
+      "officer": "morgan",
+      "phase": "response",
+      "taskSha256": "b3d3b59dc74ba305babf6a2bff3ae22dab5eb1136d7ea1fb8086acf6f3e4f297",
+      "principalSha256": "b3d3b59dc74ba305babf6a2bff3ae22dab5eb1136d7ea1fb8086acf6f3e4f297",
+      "scored": true
+    },
+    {
+      "caseId": "alex-no-match",
+      "officer": "alex",
+      "phase": "response",
+      "taskSha256": "ba4c8125b8d82b3ba72333f8b542fcea3e812ca2c27ea655fd06326bf592acf1",
+      "principalSha256": "ba4c8125b8d82b3ba72333f8b542fcea3e812ca2c27ea655fd06326bf592acf1",
+      "scored": true
+    }
+  ]
+}
