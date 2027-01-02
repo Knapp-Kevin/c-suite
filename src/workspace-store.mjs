@@ -178,7 +178,7 @@ export class WorkspaceStore{
     this.recordRequirements(o,c.meetingId,ordinal,turn.result.results,officers,refs,now);
     this.db.prepare('UPDATE meeting_sessions SET turn_count=?,history=?,source_refs=? WHERE org_id=? AND id=?').run(ordinal,JSON.stringify(history),JSON.stringify(refs),o.id,c.meetingId);
    }
-   return prepared.map(a=>({...a.proposal,organizationId:o.id,artifactId:a.artifactId,officerId:a.officerId,revision:1,status:'draft',createdAt:now,updatedAt:now,contextRevision:o.revision,sourceRefs:refs,meetingId:turn?.context.meetingId??null,turnOrdinal:turn?turn.context.expectedTurn+1:null,approvalBlocked:false}));
+   return prepared.map(a=>({...a.proposal,organizationId:o.id,artifactId:a.artifactId,officerId:a.officerId,revision:1,status:'draft',createdAt:now,updatedAt:now,contextRevision:o.revision,sourceRefs:refs,meetingId:turn?.context.meetingId??null,turnOrdinal:turn?turn.context.expectedTurn+1:null,approvalBlocked:a.proposal.type==='decision'&&!this.reassessmentCurrent(o.id,turn?.context.meetingId??null,turn?turn.context.expectedTurn+1:null)}));
   })
  }
  decide(orgId,artifactId,revision,action){
@@ -326,7 +326,25 @@ export class WorkspaceStore{
      OR EXISTS (SELECT 1 FROM json_each(t.payload,'$.errors') WHERE json_extract(value,'$.phase')='synthesis')
     ))
    )`).get(orgId,meetingId,ordinal);
-  return !blocked;
+  if(blocked)return false;
+  // Saved turns inherit earlier required gaps. A later disposition alone cannot
+  // repair a draft: the accepted revision must have been explicitly reassessed
+  // in this meeting before or on the decision's own turn. Reopening or changing
+  // that revision invalidates inherited advice through turnEvidenceCurrent.
+  const inherited=this.db.prepare(`SELECT 1 FROM evidence_requirements r
+   WHERE r.org_id=? AND r.meeting_id=? AND r.turn_ordinal<?
+    AND json_extract(r.request,'$.priority')='required'
+    AND NOT EXISTS (
+     SELECT 1 FROM meeting_turns t WHERE t.org_id=r.org_id AND t.meeting_id=r.meeting_id
+      AND t.ordinal>r.turn_ordinal AND t.ordinal<=?
+      AND json_extract(t.payload,'$.reassessment.id')=r.id
+      AND json_extract(t.payload,'$.reassessment.revision')=r.revision
+      AND json_extract(t.payload,'$.reassessment.status')='principal-accepted'
+      AND json_array_length(t.payload,'$.errors')=0
+      AND EXISTS (SELECT 1 FROM json_each(t.payload,'$.results') v
+       WHERE json_extract(v.value,'$.id')=r.officer_id)
+    ) LIMIT 1`).get(orgId,meetingId,ordinal,ordinal);
+  return !inherited;
  }
  reassessmentCurrent(orgId,meetingId,ordinal){
   if(!this.decisionEvidenceCurrent(orgId,meetingId,ordinal))return false;
