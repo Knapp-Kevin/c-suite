@@ -173,7 +173,7 @@ function qualifyCandidate({store,selection,expectedPoolSha256,input,library,offi
   packetBytes:candidate.receipt.bytes,maxMemoryBytes,ranking:candidate.ranking,counts:candidate.receipt.counts,
   promptSha256:digest(result.messages),officerId,phase,contextMode:result.mode,
   baseline:baseline.chosen,full:result.full,selected:result.chosen};
- return {packet:candidate.packet,messages:result.messages,receipt:{...record,sha256:digest(record)}};
+ return {packet:candidate.packet,messages:result.messages,baselineMessages:baseline.messages,receipt:{...record,sha256:digest(record)}};
 }
 export function qualifyExecutiveMemory(options){return qualifyCandidate(options)}
 export function revalidateExecutiveMemory(options,expectedSha256){
