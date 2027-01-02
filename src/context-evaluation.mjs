@@ -3,6 +3,7 @@ import {admitted,exactModel,validUsage} from './qualification-provider.mjs';
 import {parsePrice} from './pricing.mjs';
 import {selectKnowledge,knowledgeRefs} from './knowledge.mjs';
 import {createContextBroker} from './context-broker.mjs';
+import {validateArtifacts} from './artifacts.mjs';
 import {createHash,randomUUID,randomInt} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 export const MODES=Object.freeze({
@@ -178,12 +179,67 @@ export function assessIcmSuite(cases,suite,packets){
  return {schemaVersion:1,provider:transport(suite),sourceCommit:suite.sourceCommit,model:suite.model,attempted,candidates,disposition:'REVIEW_REQUIRED',note:'Consistency and paired-review evidence only; no provider authentication, reviewer authentication or promotion.'};
 }
 
+// All evaluation inputs are drawn from the frozen fictional case. Reconcile
+// claimed source coverage with its selected baseline and per-call broker additions;
+// this is receipt consistency, not proof a provider actually read a source.
+function checkSourceLineage(c,t,r,check){
+ const base=selectKnowledge(c.records,c.question),refs=knowledgeRefs(base.records),inventory=knowledgeRefs(c.records);
+ const contains=(rows,ref)=>rows.some(x=>isDeepStrictEqual(x,ref));
+ const valid=rows=>Array.isArray(rows)&&rows.every((x,i)=>contains(inventory,x)&&!contains(rows.slice(0,i),x));
+ const expected={algorithm:base.algorithm,refs,matched:base.matched,omitted:base.omitted};
+ if(t.mode!=='broker'){
+  check(isDeepStrictEqual(r.knowledge,expected)&&r.receipts.every(row=>!Object.hasOwn(row,'sourceRefs')));
+  return;
+ }
+ const k=r.knowledge,b=k?.broker;
+ check(k?.algorithm===expected.algorithm&&k.matched===expected.matched&&k.omitted===expected.omitted&&
+  b?.algorithm==='skill-broker-v1'&&Array.isArray(b.attempts)&&valid(k.refs)&&valid(b.refs));
+ const union=refs.slice();
+ for(const row of r.receipts){
+  check(valid(row.sourceRefs)&&Array.isArray(row.brokerCoverage));
+  const packet=refs.slice();
+  for(const entry of row.brokerCoverage){
+   check(entry?.officerId===row.agentId&&['assignment','required-evidence'].includes(entry.reason)&&
+    valid(entry.added)&&contains(b.attempts,entry));
+   packet.push(...entry.added);
+  }
+  check(isDeepStrictEqual(row.sourceRefs,packet));
+  for(const ref of packet)if(!contains(union,ref))union.push(ref);
+ }
+ check(b.attempts.every(entry=>valid(entry?.added))&&isDeepStrictEqual(k.refs,union)&&isDeepStrictEqual(b.refs,union));
+}
+
+// Model artifacts in an unsaved evaluation are draft proposals only. The
+// blind packet strips storage metadata, so verify it BEFORE comparing the
+// visible proposal. A required evidence gap blocks every decision in the turn.
+function checkDraftArtifacts(results,check){
+ const blocked=results.some(x=>x.receipt.evidenceRequests?.some(q=>q.priority==='required'));
+ const ids=new Set();
+ for(const x of results){
+  check(Array.isArray(x.artifacts));
+  const proposals=[];
+  for(const a of x.artifacts){
+   check(a&&typeof a==='object'&&typeof a.artifactId==='string'&&
+    /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(a.artifactId)&&
+    !ids.has(a.artifactId)&&a.officerId===x.id&&a.revision===1&&a.status==='draft'&&
+    (!blocked||a.type!=='decision'));
+   ids.add(a.artifactId);
+   const {artifactId,officerId,revision,status,...proposal}=a;
+   proposals.push(proposal);
+  }
+  let canonical;
+  try{canonical=validateArtifacts(proposals)}catch{check(false)}
+  check(isDeepStrictEqual(proposals,canonical));
+ }
+}
+
 // Cross-check the saved meeting against the separately recorded transport attempts.
 function checkMeeting(c,t,model,provider){
  const r=t.result, routed=['indexed','adaptive'].includes(t.mode);
  const check=ok=>{if(!ok)throw Error('Meeting receipt mismatch: '+c.id+' / '+t.mode)};
  check(Array.isArray(r?.receipts)&&Array.isArray(r.results)&&r.results.length>0&&
   Array.isArray(r.errors)&&!r.errors.length&&r.calls===t.calls.length&&!!r.routing===routed);
+ checkSourceLineage(c,t,r,check);
  if(routed){
   const route=r.routing,initial=r.receipts[0]?.skills?.map(s=>s.id);
   check(route.status==='SELECTED'&&route.agentId===c.officer&&Array.isArray(initial)&&initial.length>0&&
@@ -216,7 +272,8 @@ function checkMeeting(c,t,model,provider){
    r.receipts.at(-1).agentId===c.officer&&r.receipts.at(-1).phase==='synthesis');
   const required=r.results.slice(0,-1).flatMap(x=>(x.receipt.evidenceRequests??[])
    .filter(q=>q.priority==='required').map(q=>({...q,officerId:x.id})));
-  check(isDeepStrictEqual(r.results.at(-1).receipt.inheritedRequiredEvidence??[],required));
+  check(isDeepStrictEqual(r.results.at(-1).receipt.inheritedRequiredEvidence??[],required)&&
+   isDeepStrictEqual(r.results.at(-1).receipt.incompleteSpecialists??[],[]));
  }
  for(const [i,x] of r.results.entries()){
   const synthesis=chair&&i===r.results.length-1;
@@ -228,6 +285,7 @@ function checkMeeting(c,t,model,provider){
   }
   check(typeof x.text==='string'&&x.text.trim()&&last&&isDeepStrictEqual(last,x.receipt));
  }
+ checkDraftArtifacts(r.results,check);
 }
 
 export function assessSavedCase(c,run,blind,reviews){
