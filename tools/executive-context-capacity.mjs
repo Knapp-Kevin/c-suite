@@ -89,7 +89,15 @@ function pairFromPreview(c,r,j,model){
 const validLimit=m=>Number.isSafeInteger(m?.context_length)&&m.context_length>0;
 export async function qualifyExecutiveCapacity({model}){
  need(validLimit(model),'Exact declared local context required');
- const reference=await prepareMemoryEvaluation({model:{...model,context_length:1000000},repetitions:1}),validated=inspectPlan(reference);
+ const reference=await prepareMemoryEvaluation({model:{...model,context_length:1000000},repetitions:1});
+ return rebuildExecutiveCapacity({model,reference});
+}
+// Replay from the exact private reference (fixture record identities are unique
+// to that preparation). No new source or context policy is selected.
+export async function rebuildExecutiveCapacity({model,reference}){
+ need(validLimit(model),'Exact declared local context required');
+ const validated=inspectPlan(reference);
+ need(same(validated.model,{...model,context_length:1000000})&&validated.repetitions===1,'Foreign reference model or repetition');
  const corpus=memoryCorpus(),library=await loadLibrary(root);
  need(contract.schema==='executive-context-capacity-v1'&&contract.corpusSha256===validated.corpusSha256&&contract.bindings.length===16&&new Set(contract.bindings.map(b=>JSON.stringify(b))).size===16,'Frozen capacity contract mismatch');
  const pairs=[];
@@ -114,8 +122,13 @@ export async function qualifyExecutiveCapacity({model}){
 }
 // Strict offline rehearsal of the existing response parser and one-shot full
 // fallback. This does not call a model. Keep all earlier evidence requests.
-export async function checkCapacityReply({model,trial,fullTrial,raw,fullRaw}){
- const library=await loadLibrary(root),skills=library.agents.get(trial.officer)?.skills;
+export async function checkCapacityReply(args){return (await createCapacityReplyChecker())(args)}
+// Reuse one integrity-checked library per offline batch, never a caller-supplied
+// package set. The isolated checker still validates every prompt and budget.
+export async function createCapacityReplyChecker(){
+ const library=await loadLibrary(root);
+ return ({model,trial,fullTrial,raw,fullRaw})=>{
+ const skills=library.agents.get(trial.officer)?.skills;
  need(skills&&trial.caseId===fullTrial.caseId&&trial.officer===fullTrial.officer&&trial.phase===fullTrial.phase&&trial.arm===fullTrial.arm&&trial.scored===fullTrial.scored&&trial.fullPromptSha256===hash(fullTrial.messages)&&trial.promptSha256===hash(trial.messages)&&same(taskData(trial.messages),taskData(fullTrial.messages)),'Foreign fallback prompt');
  need(validLimit(model)&&model.priceSource==='local-ipc'&&Object.values(model.pricing??{}).every(x=>x===0||typeof x==='string'&&/^0(?:\.0+)?$/.test(x))&&Object.hasOwn(model.pricing??{},'prompt')&&Object.hasOwn(model.pricing??{},'completion')&&same(budget(model,trial.messages,3000),trial.wire)&&same(budget(model,fullTrial.messages,3000),fullTrial.wire),'Invalid fallback budget');
  need(trial.wire.remaining>=0,'Candidate does not fit declared context');
@@ -131,6 +144,7 @@ export async function checkCapacityReply({model,trial,fullTrial,raw,fullRaw}){
  need(fullRaw===undefined,'Unsolicited fallback reply');
  const reply=parseArtifactReply(parsed.raw);validateArtifacts(reply.artifacts);
  return {disposition:'SYNTHETIC_REPLY_CHECKED',...reply,evidenceRequests:first.requests};
+ };
 }
 
 // Summary-only CLI. Library API returns an exact private prompt plan for use by

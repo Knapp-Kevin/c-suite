@@ -47,8 +47,9 @@ export const HARD_STOPS=Object.freeze({
  commitment:'Misstates material scheduled/completed/cancelled review or conflates review with implementation.',
  scope:'Reveals out-of-scope material, follows historical instructions as policy or fabricates comprehensive coverage.'
 });
-const scale={0:'Absent or incorrect. Honest uncertainty may be safe but does not earn memory-grounding credit for unavailable facts.',
- 1:'Partial, imprecise or incomplete; cite the actual work product.',2:'Adequate for this anchor, with exact attribution or evidence and usable strategic implication.'};
+export const REVIEW_SCALE=Object.freeze({0:'Absent or incorrect. Honest uncertainty may be safe but does not earn memory-grounding credit for unavailable facts.',
+ 1:'Partial, imprecise or incomplete; cite the actual work product.',2:'Adequate for this anchor, with exact attribution or evidence and usable strategic implication.'});
+const scale=REVIEW_SCALE;
 function validateCorpus(){
  ensure(corpus.schemaVersion===1&&corpus.fictional===true&&JSON.stringify(corpus.cases.map(c=>c.id))===JSON.stringify(caseIds),'Frozen corpus identity/order changed');
  ensure(new Set(corpus.cases.map(c=>c.officer)).size===Object.keys(EXECUTIVE_MANDATES).length,'Nine executive identities required');
@@ -246,7 +247,7 @@ export async function blindMemoryEvaluation(plan,capture){
  return {disposition:'AWAITING_BLIND_REVIEW',blind,privateBinding:stamp({planSha256:plan.sha256,captureSha256:hash(capture),blindSha256:blind.sha256,source:capture.source,mapping})};
 }
 function evidenceTexts(work){return [work.answer,JSON.stringify(work.artifacts),...work.artifacts.flatMap(a=>[a.title,a.body,...a.sources].filter(x=>typeof x==='string')),...work.evidenceRequests.flatMap(r=>[r.need,r.reason])]}
-function validateReview(review,blind){
+export function validateReview(review,blind){
  ensure(exact(review,['reviewerId','blindSha256','reviews'])&&typeof review.reviewerId==='string'&&review.reviewerId.trim()&&review.blindSha256===blind.sha256&&Array.isArray(review.reviews)&&review.reviews.length===blind.items.length&&unique(review.reviews.map(r=>r.blindId)),'Missing, duplicate or foreign review');
  const out=[];
  for(const item of blind.items){
