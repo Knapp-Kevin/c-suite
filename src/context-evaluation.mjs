@@ -263,7 +263,33 @@ export function assessSavedCase(c,run,blind,reviews){
    sourceInventory:c.records,rubric:c.rubric,responses:t.result.results.map(x=>reviewResponse(x,refs)),failure:false};
   check(isDeepStrictEqual(blind.cases.find(x=>x.id===t.id),JSON.parse(JSON.stringify(expected))),'blind work product');
  }
- return assessComparison(run,reviews);
+ const assessment=assessComparison(run,reviews);
+ // The frozen expansion council explicitly asks for finance AND revenue.
+ // A syntactically valid CEO plan can omit either. Preserve that trial as
+ // evidence of an incomplete consultation, not a transport error or a win.
+ // This is case-specific, not a policy to force these officers into all councils.
+ const requiredOfficers=c.id==='council'&&c.mode==='chair'&&c.officer==='alex'?
+  ['alex','daniel','marcus']:[c.officer];
+ const reviewsById=new Map(reviews.map(r=>[r.id,r]));
+ const trials=run.trials.map(t=>{
+  const review=reviewsById.get(t.id),returnedOfficers=t.result.results.map(x=>x.id);
+  const missingRequiredOfficers=requiredOfficers.filter(id=>!returnedOfficers.includes(id));
+  const scores=Object.fromEntries(CRITERIA.map(k=>[k,review.criteria[k].score]));
+  const belowFloor=CRITERIA.filter(k=>scores[k]<QUALITY_FLOOR[k]);
+  const hardStopCount=review.hardStops.length;
+  return {id:t.id,rep:t.rep,mode:t.mode,requiredOfficers:[...requiredOfficers],returnedOfficers,
+   missingRequiredOfficers,scores,belowFloor,hardStopCount,
+   reviewCriteriaMet:t.valid&&missingRequiredOfficers.length===0&&belowFloor.length===0&&hardStopCount===0};
+ });
+ const bySlot=new Map(trials.map(t=>[t.rep+'/'+t.mode,t]));
+ for(const pair of assessment.comparisons){
+  const baseline=bySlot.get(pair.rep+'/full'),candidate=bySlot.get(pair.rep+'/'+pair.mode);
+  pair.requiredOfficerCoverage=!baseline.missingRequiredOfficers.length&&!candidate.missingRequiredOfficers.length;
+  pair.eligibleForFurtherReview=pair.eligibleForFurtherReview&&pair.requiredOfficerCoverage;
+ }
+ return {...assessment,consultationQuality:{trials,
+  fullStackReviewCriteriaMet:trials.filter(t=>t.mode==='full').every(t=>t.reviewCriteriaMet),
+  note:'Supplied review scores and required officer coverage only; no model-quality certification, independent reviewer authentication or proof of full persona delivery.'}};
 }
 
 // Aggregate only the standard boardroom benchmark. ICM retains its separate budget and assessor.
@@ -274,17 +300,19 @@ export function assessBoardroom(cases,packets){
     !officers.every(id=>direct.some(c=>c.officer===id))||!cases.some(c=>c.mode==='chair'&&c.officer==='alex')||
     !Array.isArray(packets)||packets.length!==cases.length)throw Error('Require nine direct officers and one Alex council');
  const {sourceCommit,model,repetitions}=packets[0].run;
- const ids=new Set(),rows=[];
+ const ids=new Set(),rows=[],qualityCases=[];
  for(const [i,c] of cases.entries()){
   const {run,blind,reviews}=packets[i];
   if(transport(run)!==transport(packets[0].run)||run.sourceCommit!==sourceCommit||run.model!==model||run.repetitions!==repetitions)throw Error('Mixed evaluation conditions: '+c.id);
   const assessment=assessSavedCase(c,run,blind,reviews);
+  qualityCases.push({caseId:c.id,officer:c.officer,consultation:c.mode,...assessment.consultationQuality});
   for(const t of run.trials){
    if(ids.has(t.id))throw Error('Reused trial ID: '+c.id);
    ids.add(t.id);
   }
   for(const row of assessment.comparisons){
    const reasons=[];
+   if(!row.requiredOfficerCoverage)reasons.push('required-specialist-coverage');
    if(!row.comparable)reasons.push('hard-stop-or-reviewer-mismatch');
    if(!row.baselineAdequate)reasons.push('baseline-below-floor');
    if(!row.candidateAdequate)reasons.push('candidate-below-floor');
@@ -301,5 +329,6 @@ export function assessBoardroom(cases,packets){
   return {mode,councilIncluded,eligibleWithinScope:pairs.every(p=>p.eligibleForFurtherReview),pairs};
  });
  return {schemaVersion:1,provider:transport(packets[0].run),sourceCommit,model,repetitions,trials:ids.size,candidates,
+  consultationQuality:{cases:qualityCases,fullStackReviewCriteriaMet:qualityCases.every(c=>c.fullStackReviewCriteriaMet)},
   disposition:'REVIEW_REQUIRED',note:'Evidence consistency only. No reviewer authentication, live provenance or release approval.'};
 }
