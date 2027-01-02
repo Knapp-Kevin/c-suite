@@ -1,0 +1,213 @@
+{
+  "generatedAt": "2027-01-02T06:16:36.790Z",
+  "appCommit": "388a63d3ca45867acc7d6e42b06de5b826990533",
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "gpuId": "GPU-fc02420a-db6c-17b9-f81b-6261983a23de",
+    "vramTotalMiB": 16303,
+    "cpu": "AMD Ryzen 7 7800X3D",
+    "ramTotalMiB": 64599,
+    "os": "Windows 11 Pro"
+  },
+  "hashes": {
+    "sceneSha256": "cd2c0374af61deee8eb5320d753257cde186ac9209c791dd8cb7adf13c4a9d74",
+    "voiceModelSha256": "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4",
+    "workloadSha256": "a304e5b0b66a9bf9c7a902e1c098cf43a565ad33d0f75f9e1a9c7d606f4f4f13"
+  },
+  "runs": [
+    {
+      "name": "idle",
+      "durationMs": 15612,
+      "vramTotalMiB": 16303,
+      "peakVramMiB": 2447,
+      "minVramHeadroomMiB": 13856,
+      "meanGpuUtilPct": 5.9,
+      "peakGpuUtilPct": 31,
+      "meanCpuPct": 13.9,
+      "peakCpuPct": 42,
+      "peakRamMiB": 34246,
+      "frames": null,
+      "voice": null,
+      "errors": [],
+      "remoteCalls": 0,
+      "evidenceSha256": "6029703fcfa7b377413ae04be8a8560c8d0305cff9eb5f561a9c44e3d3fc9d36"
+    },
+    {
+      "name": "voice_only",
+      "durationMs": 31478,
+      "vramTotalMiB": 16303,
+      "peakVramMiB": 3547,
+      "minVramHeadroomMiB": 12756,
+      "meanGpuUtilPct": 5.2,
+      "peakGpuUtilPct": 81,
+      "meanCpuPct": 10.9,
+      "peakCpuPct": 36.3,
+      "peakRamMiB": 37023,
+      "frames": null,
+      "voice": {
+        "turns": 3,
+        "synthesisMs": [
+          237,
+          269,
+          166
+        ],
+        "playbackStartMs": [
+          238,
+          279,
+          167
+        ],
+        "maxSynthesisMs": 269,
+        "maxPlaybackStartMs": 279,
+        "interruptionMs": null,
+        "queuedCleared": null,
+        "staleAudioPlayed": null
+      },
+      "errors": [],
+      "remoteCalls": 0,
+      "evidenceSha256": "6d2d383b258829fd379a6773d9b8aa0a2ae95c04602a4a1d94831719140e9591"
+    },
+    {
+      "name": "render_only",
+      "durationMs": 20335,
+      "vramTotalMiB": 16303,
+      "peakVramMiB": 5611,
+      "minVramHeadroomMiB": 10692,
+      "meanGpuUtilPct": 7.8,
+      "peakGpuUtilPct": 22,
+      "meanCpuPct": 10.7,
+      "peakCpuPct": 40,
+      "peakRamMiB": 44981,
+      "frames": {
+        "count": 61,
+        "p50Ms": 333.29,
+        "p95Ms": 334.55,
+        "p99Ms": 336.67,
+        "meanFps": 3
+      },
+      "voice": null,
+      "errors": [],
+      "remoteCalls": 0,
+      "evidenceSha256": "ac8303e6569323f09377ae3a07db270ecfd8a6f3af2b9f574208c3e2b90dadea"
+    },
+    {
+      "name": "unreal_voice_trial_1",
+      "durationMs": 26335,
+      "vramTotalMiB": 16303,
+      "peakVramMiB": 6736,
+      "minVramHeadroomMiB": 9567,
+      "meanGpuUtilPct": 5.4,
+      "peakGpuUtilPct": 47,
+      "meanCpuPct": 12.5,
+      "peakCpuPct": 36.3,
+      "peakRamMiB": 47636,
+      "frames": {
+        "count": 79,
+        "p50Ms": 333.35,
+        "p95Ms": 334.64,
+        "p99Ms": 336.24,
+        "meanFps": 3
+      },
+      "voice": {
+        "turns": 3,
+        "synthesisMs": [
+          239,
+          200,
+          306
+        ],
+        "playbackStartMs": [
+          252,
+          213,
+          317
+        ],
+        "maxSynthesisMs": 306,
+        "maxPlaybackStartMs": 317,
+        "interruptionMs": 14,
+        "queuedCleared": 1,
+        "staleAudioPlayed": false
+      },
+      "errors": [],
+      "remoteCalls": 0,
+      "evidenceSha256": "c14278701069c89c1cb78252a77395f834a51de73984448cfa7edcb50514ca56"
+    },
+    {
+      "name": "unreal_voice_trial_2",
+      "durationMs": 26570,
+      "vramTotalMiB": 16303,
+      "peakVramMiB": 7058,
+      "minVramHeadroomMiB": 9245,
+      "meanGpuUtilPct": 32.5,
+      "peakGpuUtilPct": 92,
+      "meanCpuPct": 26.8,
+      "peakCpuPct": 67.5,
+      "peakRamMiB": 48299,
+      "frames": {
+        "count": 840,
+        "p50Ms": 11.67,
+        "p95Ms": 331.38,
+        "p99Ms": 335.4,
+        "meanFps": 31.6
+      },
+      "voice": {
+        "turns": 3,
+        "synthesisMs": [
+          172,
+          223,
+          498
+        ],
+        "playbackStartMs": [
+          185,
+          237,
+          512
+        ],
+        "maxSynthesisMs": 498,
+        "maxPlaybackStartMs": 512,
+        "interruptionMs": 10,
+        "queuedCleared": 1,
+        "staleAudioPlayed": false
+      },
+      "errors": [],
+      "remoteCalls": 0,
+      "evidenceSha256": "a12c92b04bde96da49b83cfc6d394f684e08dca2b06731b6ed11bed631cb5043"
+    },
+    {
+      "name": "unreal_voice_trial_3",
+      "durationMs": 26001,
+      "vramTotalMiB": 16303,
+      "peakVramMiB": 6617,
+      "minVramHeadroomMiB": 9686,
+      "meanGpuUtilPct": 12.9,
+      "peakGpuUtilPct": 65,
+      "meanCpuPct": 21.4,
+      "peakCpuPct": 57,
+      "peakRamMiB": 48365,
+      "frames": {
+        "count": 78,
+        "p50Ms": 333.19,
+        "p95Ms": 335.5,
+        "p99Ms": 336.37,
+        "meanFps": 3
+      },
+      "voice": {
+        "turns": 3,
+        "synthesisMs": [
+          213,
+          146,
+          170
+        ],
+        "playbackStartMs": [
+          227,
+          160,
+          181
+        ],
+        "maxSynthesisMs": 213,
+        "maxPlaybackStartMs": 227,
+        "interruptionMs": 10,
+        "queuedCleared": 1,
+        "staleAudioPlayed": false
+      },
+      "errors": [],
+      "remoteCalls": 0,
+      "evidenceSha256": "5b292966edd43f3a68ab4b510303b53f27f491963ce58b3fe74253ccc780e125"
+    }
+  ]
+}
