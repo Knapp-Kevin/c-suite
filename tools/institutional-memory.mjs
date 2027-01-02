@@ -5,6 +5,7 @@ import {StoreError} from '../src/workspace-store.mjs';
 import {messages,validate} from '../src/meeting.mjs';
 
 export const MEMORY_LIMITS=Object.freeze({meetings:2,decisions:4,adviceReturns:24,evidenceRequirements:32,bytes:32768,turns:32});
+export const MEMORY_POOL_LIMITS=Object.freeze({meetings:6,decisions:12,adviceReturns:96,evidenceRequirements:96,bytes:262144,turns:32});
 export const MEMORY_SCHEMA='executive-institutional-memory-v1';
 const fail=(message,status=400)=>{throw new StoreError(message,status)};
 const shape=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -12,13 +13,13 @@ const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 const positive=v=>Number.isSafeInteger(v)&&v>=1;
 const digest=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
-function validateSelection(s){
+function validateSelection(s,limits=MEMORY_LIMITS){
  if(!shape(s,['organizationId','organizationRevision','meetings','decisions'])||!uuid(s.organizationId)||!positive(s.organizationRevision)||
-  !Array.isArray(s.meetings)||!Array.isArray(s.decisions)||s.meetings.length>MEMORY_LIMITS.meetings||
-  s.decisions.length>MEMORY_LIMITS.decisions||!s.meetings.length&&!s.decisions.length)fail('Explicit bounded institutional memory selection required');
+  !Array.isArray(s.meetings)||!Array.isArray(s.decisions)||s.meetings.length>limits.meetings||
+  s.decisions.length>limits.decisions||!s.meetings.length&&!s.decisions.length)fail('Explicit bounded institutional memory selection required');
  const seen=new Set();
  for(const m of s.meetings){
-  if(!shape(m,['meetingId','expectedTurn','fromTurn'])||!uuid(m.meetingId)||!positive(m.expectedTurn)||m.expectedTurn>MEMORY_LIMITS.turns||
+  if(!shape(m,['meetingId','expectedTurn','fromTurn'])||!uuid(m.meetingId)||!positive(m.expectedTurn)||m.expectedTurn>limits.turns||
    !positive(m.fromTurn)||m.fromTurn>m.expectedTurn||seen.has(m.meetingId))fail('Invalid or duplicate selected meeting cursor');
   seen.add(m.meetingId);
  }
@@ -88,8 +89,8 @@ function priorDecision(store,org,workspace,selection){
   classification:'historical-principal-decision-not-verified-fact',followUp};
 }
 
-export function buildInstitutionalMemory(store,selection){
- validateSelection(selection);
+function snapshot(store,selection,limits,coverage,reviewPool=false){
+ validateSelection(selection,limits);
  // WorkspaceStore.tx gives a coherent read snapshot; no data is written.
  return store.tx(()=>{
   const org=store.assertRevision(selection.organizationId,selection.organizationRevision);
@@ -103,13 +104,26 @@ export function buildInstitutionalMemory(store,selection){
    outstandingReviews:decisions.filter(d=>d.followUp?.outstanding).length};
   const packet={schema:MEMORY_SCHEMA,organizationId:org.id,organizationRevision:org.revision,
    authority:'historical-advisory-only-principal-controls-decisions',
-   coverage:'explicit-selection-only-other-meetings-and-decisions-not-searched',
-   counts,meetings,decisions};
+   coverage,
+   counts,meetings,decisions,...(reviewPool?{linkCoverage:meetings.map(m=>({meetingId:m.meetingId,
+    unselectedApprovedDecisions:workspace.artifacts.filter(a=>a.meetingId===m.meetingId&&a.type==='decision'&&
+     ['principal-approved','superseded'].includes(a.status)&&!decisions.some(d=>d.artifactId===a.artifactId)).length}))}:{})};
   const bytes=Buffer.byteLength(JSON.stringify(packet));
-  if(counts.adviceReturns>MEMORY_LIMITS.adviceReturns||counts.evidenceRequirements>MEMORY_LIMITS.evidenceRequirements||bytes>MEMORY_LIMITS.bytes)
+  if(counts.adviceReturns>limits.adviceReturns||counts.evidenceRequirements>limits.evidenceRequirements||bytes>limits.bytes)
    fail('Institutional memory exceeds bounded packet; narrow advice or selected records, required gaps cannot be silently truncated',409);
   return {packet,receipt:{sha256:digest(packet),bytes,counts}};
  });
+}
+export function buildInstitutionalMemory(store,selection){
+ return snapshot(store,selection,MEMORY_LIMITS,'explicit-selection-only-other-meetings-and-decisions-not-searched');
+}
+// A larger explicit inventory for offline relevance screening, never a prompt.
+// Demand complete meeting ranges here: the selector cannot guess which earlier
+// advice mattered, and must not hide dissent through a narrowed input range.
+export function buildReviewedMemoryPool(store,selection){
+ validateSelection(selection,MEMORY_POOL_LIMITS);
+ if(selection.meetings.some(m=>m.fromTurn!==1))fail('Relevance qualification requires complete selected meeting histories',409);
+ return snapshot(store,selection,MEMORY_POOL_LIMITS,'explicit-reviewed-pool-only-not-a-prompt-other-records-not-searched',true);
 }
 export function revalidateInstitutionalMemory(store,selection,expectedSha256){
  if(typeof expectedSha256!=='string'||!/^[0-9a-f]{64}$/.test(expectedSha256))fail('Exact institutional memory receipt required');
@@ -122,7 +136,14 @@ export function revalidateInstitutionalMemory(store,selection,expectedSha256){
 // intentionally not called by runMeeting/server and does not send a model call.
 export function assembleInstitutionalMemoryPrompt({store,selection,expectedSha256,input,library,officerId,phase,task,peers=[]}){
  const {packet,receipt}=revalidateInstitutionalMemory(store,selection,expectedSha256);
+ return assembleMemoryCandidatePrompt({store,selection,packet,receipt,input,library,officerId,phase,task,peers});
+}
+// Internal offline helper only. Callers must rebuild/validate the packet from
+// the authorized store snapshot before passing it here. Never a transport.
+export function assembleMemoryCandidatePrompt({store,selection,packet,receipt,input,library,officerId,phase,task,peers=[]}){
  const org=store.assertRevision(selection.organizationId,selection.organizationRevision);
+ if(packet!==undefined&&(packet.organizationId!==org.id||packet.organizationRevision!==org.revision||receipt?.sha256!==digest(packet)))
+  fail('Memory candidate receipt or scope changed',409);
  const req=validate(input,library,false);
  if(req.organization.name!==org.name||req.organization.context!==org.context||
   input.organizationId!==undefined&&input.organizationId!==org.id||input.organizationRevision!==undefined&&input.organizationRevision!==org.revision||
@@ -130,7 +151,9 @@ export function assembleInstitutionalMemoryPrompt({store,selection,expectedSha25
   fail('Qualification requires exact organization and full core methods');
  const agent=library.agents.get(officerId);
  if(!agent||!['plan','response','synthesis'].includes(phase)||phase!=='response'&&officerId!=='alex'||
-  req.mode==='direct'&&(phase!=='response'||officerId!==req.agentId)||req.mode==='council'&&phase==='plan')fail('Invalid qualification officer or phase');
+  req.mode==='direct'&&(phase!=='response'||officerId!==req.agentId)||
+  req.mode==='chair'&&phase==='response'&&officerId==='alex'||
+  req.mode==='council'&&(phase==='plan'||phase==='response'&&!req.participants.includes(officerId)))fail('Invalid qualification officer or phase');
  const assembled=messages(agent,{...req,qualificationMemory:packet},task??req.message,phase,peers,agent.skills,library);
  return {messages:assembled,receipt};
 }
