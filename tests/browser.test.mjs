@@ -25,8 +25,21 @@ test('workspace focus recovery stays with the exact artifact without stealing su
 
 class Element {
  constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.value='';this.checked=false;this.disabled=false;this.hidden=false;this.textContent='';this.attributes={}}
- append(...items){this.children.push(...items);if(this.tag==='select'&&!this.value&&items[0]?.value)this.value=items[0].value}
+ append(...items){const first=this.children.length===0;this.children.push(...items);if(this.tag==='select'&&first&&items.length)this.value=items[0]?.value??''}
  replaceChildren(...items){this.children=items;this.value=''}
+ querySelectorAll(selector){
+  assert.match(selector,/^[a-z][a-z0-9-]*$/i,'DOM fixture supports tag selectors only');
+  const matches=[];
+  const visit=node=>{
+   for(const child of node.children??[]){
+    if(child.tag===selector.toLowerCase())matches.push(child);
+    visit(child);
+   }
+  };
+  visit(this);
+  return matches;
+ }
+ get childElementCount(){return this.children.filter(c=>c instanceof Element).length}
  get options(){return this.children}
  setAttribute(key,value){this.attributes[key]=value}
  addEventListener(){}
@@ -472,4 +485,41 @@ test('executive briefing reports consultation records without data entry',async(
  assert.match(sections[1].children[1].children[1].textContent,/^Morgan · required · pending/);
  const review=sections[0].children[2];review.onclick();assert.equal(state.view,'artifacts');assert.deepEqual(state.artifactFilter,{type:'decision',status:'draft',search:''});assert.equal($('artifactList').children.length,1);
  const before=$('briefingReport').children;controls();assert.equal($('briefingReport').children,before,'unchanged records do not re-render the report');
+});
+
+test('local council methods stay officer-scoped, invalidate consent, and clear after submission (DOM fixture)',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new Element(id==='model'||id==='mode'?'select':'div'));return ids.get(id)};
+ $('mode').value='council';
+ const officers=['alex','daniel','elena'].map(id=>({id,name:id,role:'fixture',version:'1',skills:[{id:id+'-core',version:'1',preferenceOptions:{}}],crossoverSkills:[{id:id+'-cross',version:'1',preferenceOptions:{}}]}));
+ const invited=[{value:'daniel'},{value:'elena'}],calls=[];
+ const document={getElementById:$,createElement:t=>new Element(t),createTextNode:t=>t,querySelectorAll:q=>q==='#inviteList input:checked'?invited:q==='.officer'?$('board').children:[]};
+ const fetch=async(path,options)=>{
+  calls.push({path,options});
+  return {ok:true,json:async()=>path==='/api/config'?{agents:officers,hasKey:false}:path==='/api/models'?{models:[]}:{results:[],receipts:[],errors:[],calls:0}};
+ };
+ const AF=Object.getPrototypeOf(async function(){}).constructor;
+ const {state,controls}=await new AF('document','fetch','confirm',source+'\nreturn {state,controls};')(document,fetch,()=>true);
+ state.globalProvider='ggcore';state.providers=[{id:'ggcore',hasKey:true},{id:'openrouter',hasKey:true}];
+ state.models=[{id:'fixture-local',free:true}];$('model').value='fixture-local';
+ state.officerInference.elena={provider:'openrouter',model:'fixture-remote',verified:true,paid:false};
+ $('org').value='Fixture';$('apply').onclick();controls();
+ const selectors=()=>$('localChoices').querySelectorAll('select');
+ assert.deepEqual(selectors().map(s=>s.dataset.officer),['alex','daniel']);
+ assert.deepEqual(selectors()[1].children.map(s=>s.value),['','daniel-core','daniel-cross']);
+ $('providerConsent').checked=true;selectors()[1].value='daniel-cross';selectors()[1].onchange();
+ assert.equal($('providerConsent').checked,false);assert.equal(selectors()[1].value,'daniel-cross');
+ state.busy=true;controls();assert.ok(selectors().every(s=>s.disabled));state.busy=false;controls();
+ assert.ok(selectors().every(s=>!s.disabled));assert.equal(selectors()[1].value,'daniel-cross');
+ // Remove the remote invite so this submission is explicitly local-only.
+ invited.pop();controls();assert.equal(selectors()[1].value,'daniel-cross');delete state.officerInference.elena;
+ $('prompt').value='Fixture council question';await $('form').onsubmit({preventDefault(){}});
+ assert.equal(calls.filter(c=>c.path==='/api/meeting').length,0);
+ $('providerConsent').checked=true;await $('form').onsubmit({preventDefault(){}});
+ const requests=calls.filter(c=>c.path==='/api/meeting');assert.equal(requests.length,1);
+ const request=JSON.parse(requests[0].options.body);
+ assert.equal(request.defaultProvider,'ggcore');assert.equal(request.paid,false);assert.deepEqual(request.participants,['daniel']);
+ assert.deepEqual(request.localCouncilSkills,{daniel:['daniel-cross']});assert.deepEqual(request.officerInference,{});
+ assert.ok(selectors().every(s=>s.value===''));assert.equal($('providerConsent').checked,false);
+ invited.length=0;controls();assert.deepEqual(selectors().map(s=>s.dataset.officer),['alex']);
+ assert.equal(selectors()[0].value,'');
 });
